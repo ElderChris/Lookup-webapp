@@ -3706,48 +3706,26 @@ a:hover { color: var(--color-burgundy-dk); }
   .library-filter { grid-template-columns: 1fr; gap: var(--sp-2); }
 }
 
-/* ---- Picker delle 15 grafiche cover (profile-setup) ---- */
-.cover-picker {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: var(--sp-2);
+/* ---- Anteprima della copertina (profile-setup) ----
+   Stessa copertina delle schede "Librerie vicino a te": colore del tema
+   scelto, disegno del tipo di libreria. */
+.cover-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  margin-top: var(--sp-5);
+  flex-wrap: wrap;
 }
-.cover-picker__item {
-  position: relative;
-  appearance: none;
-  background: var(--color-paper-dark);
-  border: 2px solid var(--color-line);
-  padding: 0;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  overflow: hidden;
-  aspect-ratio: 5 / 3;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+.cover-preview__art {
+  width: min(100%, 300px);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px var(--color-shadow);
 }
-.cover-picker__item svg {
-  width: 100%; height: 100%;
-  color: rgba(244, 239, 230, 0.9);
-  display: block;
-}
-.cover-picker__item:hover { transform: translateY(-2px); border-color: var(--color-burgundy); }
-.cover-picker__item.is-selected {
-  border-color: var(--color-burgundy);
-  box-shadow: 0 0 0 3px rgba(122, 30, 43, 0.20);
-}
-.cover-picker__caption {
-  position: absolute;
-  bottom: 4px; left: 4px;
-  font-size: 0.6rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: rgba(244, 239, 230, 0.85);
-  background: rgba(0, 0, 0, 0.18);
-  padding: 1px 5px;
-  border-radius: 2px;
-  pointer-events: none;
-}
-@media (max-width: 600px) {
-  .cover-picker { grid-template-columns: repeat(3, 1fr); }
+.cover-preview__note {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--color-ink-soft);
 }
 
 /* =====================================================================
@@ -3806,8 +3784,7 @@ a:hover { color: var(--color-burgundy-dk); }
 .nav-avatar.cover--classic   { background: linear-gradient(135deg, #7a1e2b, #5a141f); }
 .nav-avatar.cover--bordeaux  { background: linear-gradient(135deg, #7a1e2b, #3d342e); }
 .nav-avatar.cover--sage      { background: linear-gradient(135deg, #6e7a5a, #3d342e); }
-.nav-avatar.cover--nocturne,
-.nav-avatar.cover--notturno  { background: linear-gradient(135deg, #1a1512, #3d342e); }
+.nav-avatar.cover--midnight  { background: linear-gradient(135deg, #1a1512, #3d342e); }
 
 /* =====================================================================
    37. Librerie vicine: numero centrato, layout più equilibrato
@@ -4262,8 +4239,7 @@ a:hover { color: var(--color-burgundy-dk); }
 .review-card__avatar.cover--classic   { background: linear-gradient(135deg, #7a1e2b, #5a141f); }
 .review-card__avatar.cover--bordeaux  { background: linear-gradient(135deg, #7a1e2b, #3d342e); }
 .review-card__avatar.cover--sage      { background: linear-gradient(135deg, #6e7a5a, #3d342e); }
-.review-card__avatar.cover--nocturne,
-.review-card__avatar.cover--notturno  { background: linear-gradient(135deg, #1a1512, #3d342e); }
+.review-card__avatar.cover--midnight  { background: linear-gradient(135deg, #1a1512, #3d342e); }
 .review-card__author-info {
   display: flex; flex-direction: column; gap: 1px;
 }
@@ -4924,8 +4900,7 @@ a:hover { color: var(--color-burgundy-dk); }
 .chat-msg__avatar.cover--classic   { background: linear-gradient(135deg, #7a1e2b, #5a141f); }
 .chat-msg__avatar.cover--bordeaux  { background: linear-gradient(135deg, #7a1e2b, #3d342e); }
 .chat-msg__avatar.cover--sage      { background: linear-gradient(135deg, #6e7a5a, #3d342e); }
-.chat-msg__avatar.cover--nocturne,
-.chat-msg__avatar.cover--notturno  { background: linear-gradient(135deg, #1a1512, #3d342e); }
+.chat-msg__avatar.cover--midnight  { background: linear-gradient(135deg, #1a1512, #3d342e); }
 
 .chat-msg__bubble {
   max-width: 70%;

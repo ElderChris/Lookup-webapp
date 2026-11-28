@@ -8,14 +8,11 @@
    ============================================================================= */
 
 import { UI } from './ui.js';
-import { LIBRARY_COVER_DESIGNS } from './coverDesigns.js';
 
 /* -----------------------------------------------------------------
    GLOBALI USATI DAGLI SCRIPT DELLE PAGINE
    ----------------------------------------------------------------- */
 window.UI = UI;
-// Selettore della copertina in profile-setup.html
-window.LIBRARY_COVER_DESIGNS = LIBRARY_COVER_DESIGNS;
 
 /* -----------------------------------------------------------------
    DATI DEL PROTOTIPO NEL BROWSER

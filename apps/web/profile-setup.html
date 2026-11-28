@@ -70,7 +70,7 @@
             <strong id="preview-views">0</strong>
           </div>
           <div class="profile-preview__stat">
-            <span>Tema scelto</span>
+            <span>Colore</span>
             <strong id="preview-theme">Classico</strong>
           </div>
           <div class="profile-preview__stat">
@@ -182,68 +182,12 @@
             </form>
           </section>
 
-          <!-- =========== Avatar =========== -->
-          <section class="builder-section" aria-labelledby="sec-avatar">
-            <h3 id="sec-avatar">Avatar</h3>
-            <p class="builder-section__lead">
-              Scegli come rappresentarti visivamente. Un'iniziale del tuo nome o
-              un simbolo tipografico.
-            </p>
-
-            <div class="choice-group" role="radiogroup" aria-label="Stile dell'avatar">
-              <label class="choice-card">
-                <input type="radio" name="avatar_style" value="initials" checked />
-                <span class="choice-card__icon">A</span>
-                <span class="choice-card__title">Iniziale</span>
-                <span class="choice-card__desc">prima lettera del nome</span>
-              </label>
-              <label class="choice-card">
-                <input type="radio" name="avatar_style" value="symbol" />
-                <span class="choice-card__icon">§</span>
-                <span class="choice-card__title">Simbolo</span>
-                <span class="choice-card__desc">un glifo tipografico</span>
-              </label>
-            </div>
-
-            <!-- Selettore simbolo (visibile solo se avatar_style = symbol) -->
-            <div class="form__group" id="symbol-picker" style="margin-top: var(--sp-5); display: none;">
-              <label class="form__label">Scegli un simbolo</label>
-              <div style="display: flex; gap: var(--sp-2); flex-wrap: wrap;">
-                <!-- Una serie di simboli ispirati alla tradizione tipografica -->
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="§" checked />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">§</span>
-                </label>
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="¶" />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">¶</span>
-                </label>
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="❦" />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">❦</span>
-                </label>
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="✦" />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">✦</span>
-                </label>
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="❧" />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">❧</span>
-                </label>
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="∴" />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">∴</span>
-                </label>
-              </div>
-            </div>
-          </section>
-
           <!-- =========== Tema cromatico =========== -->
           <section class="builder-section" aria-labelledby="sec-theme">
-            <h3 id="sec-theme">Tema cromatico</h3>
+            <h3 id="sec-theme">Colore della libreria</h3>
             <p class="builder-section__lead">
-              Quattro palette ispirate alla tradizione editoriale. Il tema scelto
-              colora la copertina della tua libreria e il tuo avatar.
+              Quattro palette ispirate alla tradizione editoriale. Il colore scelto
+              fa da sfondo alla copertina della tua libreria e al tuo avatar.
             </p>
 
             <div class="theme-swatches" role="radiogroup" aria-label="Tema cromatico">
@@ -267,6 +211,14 @@
                 <span class="theme-swatch__name">Notturno</span>
                 <span class="theme-swatch__desc">scuro</span>
               </label>
+            </div>
+
+            <!-- Anteprima della copertina: il disegno dipende dal tipo di
+                 libreria (persona, lettore, categoria dell'ente), il colore
+                 dal tema scelto qui sopra -->
+            <div class="cover-preview">
+              <div class="nearby-card__cover cover-preview__art" id="cover-preview" aria-hidden="true"></div>
+              <p class="cover-preview__note" id="cover-preview-note"></p>
             </div>
           </section>
 
@@ -303,19 +255,6 @@
                 <span class="choice-card__title">Cronologia</span>
                 <span class="choice-card__desc">per anno di pubblicazione</span>
               </label>
-            </div>
-
-            <!-- =========== Decorazione della copertina ===========
-                 15 grafiche minimali (5 pattern + 5 icone + 5 glifi
-                 tipografici) selezionabili come copertina della propria
-                 libreria. La selezione viene salvata nelle preferenze (coverDesign)
-                 e si applica a tutte le anteprime e card nearby. -->
-            <div class="form__group" style="margin-top: var(--sp-6);">
-              <label class="form__label">Decorazione della libreria</label>
-              <p style="font-size: var(--fs-xs); color: var(--color-ink-soft); margin: 0 0 var(--sp-3);">
-                Scegli la grafica della copertina della tua libreria. Patterns, icone o glifi tipografici — 15 alternative tra cui scegliere.
-              </p>
-              <div id="cover-picker" class="cover-picker" role="radiogroup" aria-label="Decorazione della copertina"></div>
             </div>
 
             <div class="form__group" style="margin-top: var(--sp-5);">
@@ -680,47 +619,36 @@
         document.getElementById('org-hours').value = org.openingHours || '';
       }
 
-      // Scelte a pulsanti: stile dell'avatar, tema, modalità di visualizzazione
+      // Scelte a pulsanti: tema, modalità di visualizzazione
       function setRadio(name, value) {
         const r = document.querySelector(`input[name="${name}"][value="${value}"]`);
         if (r) r.checked = true;
       }
-      setRadio('avatar_style', prefs.avatarStyle);
-      setRadio('avatar_symbol', prefs.avatarSymbol);
       setRadio('theme',        prefs.theme);
       setRadio('view_mode',    prefs.viewMode);
       document.getElementById('sort-by').value = prefs.sortBy;
 
-      /* ----- Picker delle 15 grafiche cover -----
-         Renderizza una griglia di anteprime: ciascuna mostra il design
-         in miniatura con i colori del tema scelto. Click → seleziona. */
-      const picker = document.getElementById('cover-picker');
-      const defaultCover = window.LB_UI.isOrganization(currentUser) ? 'i-shelf' : 'g-section';
-      let selectedCover = prefs.coverDesign || defaultCover;
-      const initialLetter = (currentUser.displayName || currentUser.username || 'A').trim()[0].toUpperCase();
-      function paintCoverPicker() {
-        const themeClass = `cover--${prefs.theme || 'classic'}`;
-        picker.innerHTML = LIBRARY_COVER_DESIGNS.map(d => `
-          <button type="button" role="radio"
-                  class="cover-picker__item ${themeClass} ${d.key === selectedCover ? 'is-selected' : ''}"
-                  data-key="${d.key}" title="${d.name}" aria-checked="${d.key === selectedCover}">
-            <svg viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice"
-                 xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              ${d.render({ letter: initialLetter })}
-            </svg>
-            <span class="cover-picker__caption">${d.name}</span>
-          </button>`).join('');
-        picker.querySelectorAll('.cover-picker__item').forEach(btn => {
-          btn.addEventListener('click', () => {
-            selectedCover = btn.dataset.key;
-            paintCoverPicker();
-          });
-        });
+      /* ----- Anteprima della copertina -----
+         Disegno del tipo di libreria (per gli enti segue la categoria scelta
+         qui sopra, anche prima di salvare) sul colore del tema scelto. */
+      function paintCoverPreview() {
+        const theme = document.querySelector('input[name="theme"]:checked').value;
+        const orgCategory = isOrg ? document.getElementById('org-category').value : null;
+        const { themeClass, design } =
+          window.LB_UI.libraryCoverData(currentUser, { theme }, { orgCategory });
+        const box = document.getElementById('cover-preview');
+        box.className = `nearby-card__cover cover-preview__art ${themeClass}`;
+        box.innerHTML = `<svg class="nearby-card__art" viewBox="0 0 200 140"
+            preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            ${design.render()}</svg>`;
+        document.getElementById('cover-preview-note').innerHTML =
+          `Il disegno indica il tipo di libreria: <strong>${UI._escapeHtml(design.name)}</strong>.` +
+          (isOrg ? ' Segue la categoria indicata nei dati dell\'ente.' : '');
       }
-      paintCoverPicker();
-      // re-disegna se cambia il tema cromatico (per coerenza visiva)
-      document.querySelectorAll('input[name="theme"]').forEach(r =>
-        r.addEventListener('change', () => { prefs.theme = r.value; paintCoverPicker(); }));
+      paintCoverPreview();
+      document.querySelectorAll('input[name="theme"]').forEach((r) =>
+        r.addEventListener('change', paintCoverPreview));
+      if (isOrg) document.getElementById('org-category').addEventListener('change', paintCoverPreview);
 
       /* ----- Validazione live sul form identità ----- */
       if (isOrg) UI.attachLiveValidation(orgForm);
@@ -758,14 +686,10 @@
         const motto = document.getElementById('motto').value;
         const theme = document.querySelector('input[name="theme"]:checked').value;
         const viewMode = document.querySelector('input[name="view_mode"]:checked').value;
-        const avatarStyle = document.querySelector('input[name="avatar_style"]:checked').value;
-        const symbol = document.querySelector('input[name="avatar_symbol"]:checked')?.value || '§';
 
-        // Avatar
+        // Avatar: l'iniziale del nome nel colore scelto
         const avatar = document.getElementById('preview-avatar');
-        avatar.textContent = avatarStyle === 'initials'
-          ? name.trim()[0].toUpperCase()
-          : symbol;
+        avatar.textContent = name.trim()[0].toUpperCase();
         const [c1, c2] = themeColors[theme];
         avatar.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
 
@@ -780,10 +704,6 @@
         document.getElementById('preview-books').textContent = userBooks.length;
         document.getElementById('preview-views').textContent =
           userBooks.reduce((s, b) => s + (b.viewCount || 0), 0).toLocaleString('it-IT');
-
-        // Mostra/nascondi selettore simbolo
-        document.getElementById('symbol-picker').style.display =
-          avatarStyle === 'symbol' ? 'block' : 'none';
 
         // Anteprima della libreria nella modalità scelta
         renderLibraryPreview(viewMode, userBooks);
@@ -904,9 +824,6 @@
         const newPrefs = {
           viewMode: document.querySelector('input[name="view_mode"]:checked').value,
           theme: document.querySelector('input[name="theme"]:checked').value,
-          avatarStyle: document.querySelector('input[name="avatar_style"]:checked').value,
-          avatarSymbol: document.querySelector('input[name="avatar_symbol"]:checked')?.value || '§',
-          coverDesign: selectedCover,
           motto: document.getElementById('motto').value.trim() || null,
           sortBy: document.getElementById('sort-by').value,
         };

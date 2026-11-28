@@ -451,6 +451,31 @@ describe("PATCH /api/me/prefs: valori dell'interfaccia", () => {
     });
     expect(res.statusCode).toBe(400);
   });
+
+  it("decorazione e simbolo non sono piu' preferenze: la copertina dipende dal tipo", async () => {
+    const app = await buildTestApp();
+    // Un client di una versione precedente li manda ancora: vengono ignorati
+    const res = await app.inject({
+      method: 'PATCH',
+      url: '/api/me/prefs',
+      headers: await authHeaders(SEED.USER_LUCA),
+      payload: {
+        theme: 'midnight',
+        coverDesign: 'g-section',
+        avatarStyle: 'symbol',
+        avatarSymbol: '§',
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.theme).toBe('midnight');
+    expect(body).not.toHaveProperty('coverDesign');
+    expect(body).not.toHaveProperty('avatarStyle');
+    const list = await app.inject({ method: 'GET', url: '/api/libraries?limit=50' });
+    const luca = list.json().data.find((l) => l.id === SEED.USER_LUCA);
+    expect(luca).toMatchObject({ theme: 'midnight', accountType: 'person' });
+    expect(luca).not.toHaveProperty('coverDesign');
+  });
 });
 
 describe('GET /api/users/:id/library', () => {

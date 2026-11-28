@@ -14,7 +14,7 @@ export function updateMe(patch) {
   return apiClient.patch('/api/me/prefs', { body: patch });
 }
 
-/** Preferenze pubbliche di un utente (theme, motto, coverDesign, avatar). */
+/** Preferenze pubbliche di un utente (tema, motto). */
 export function getPublic(userId, options = {}) {
   return apiClient.get(`/api/users/${encodeURIComponent(userId)}/prefs`, options);
 }
