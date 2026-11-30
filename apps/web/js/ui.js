@@ -1694,7 +1694,7 @@ export const UI = {
     // lib: elemento di GET /api/libraries (distanza sulla posizione pubblica)
     const esc = (v) => this._escapeHtml(v);
     // L'elemento porta sia i dati dell'utente sia le sue preferenze grafiche
-    const { themeClass, design, letter } = window.LB_UI.libraryCoverData(lib, lib);
+    const { themeClass, design } = window.LB_UI.libraryCoverData(lib, lib);
     const isOrg = lib.accountType === 'organization';
 
     /* Distanza in linguaggio naturale (solo se c'e' un punto di riferimento
@@ -1747,7 +1747,7 @@ export const UI = {
         <div class="nearby-card__cover ${themeClass}">
           <svg class="nearby-card__art" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice"
                xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            ${design.render({ letter: esc(letter) })}
+            ${design.render()}
           </svg>
           <span class="nearby-card__type">
             <span class="nearby-card__type-ico" aria-hidden="true">${typeIcon}</span>
@@ -2012,7 +2012,7 @@ export const UI = {
     const userEl = wrap.querySelector('.nav-avatar__menu-user');
     const logoutBtn = wrap.querySelector('#nav-logout-btn');
 
-    // Preferenze (tema, simbolo) lette dal server una volta per pagina
+    // Preferenze (tema) lette dal server una volta per pagina
     let prefs = {};
     async function loadPrefs() {
       if (!window.LB_UI.currentUser()) return;
@@ -2028,17 +2028,13 @@ export const UI = {
       const me = window.LB_UI.currentUser();
       if (!me) return;
       const themeClass = `cover--${prefs.theme || 'classic'}`;
-      // Foto profilo se presente, altrimenti iniziale o simbolo scelto
+      // Foto profilo se presente, altrimenti l'iniziale
       if (me.avatarUrl) {
         button.className = `nav-avatar nav-avatar--photo ${themeClass}`;
         glyph.innerHTML = `<img class="nav-avatar__img" src="${UI._escapeHtml(me.avatarUrl)}" alt="">`;
       } else {
-        const symbol =
-          prefs.avatarStyle === 'symbol' && prefs.avatarSymbol
-            ? prefs.avatarSymbol
-            : (me.displayName || me.username || '?').trim()[0].toUpperCase();
         button.className = `nav-avatar ${themeClass}`;
-        glyph.textContent = symbol;
+        glyph.textContent = (me.displayName || me.username || '?').trim()[0].toUpperCase();
       }
       button.title = me.displayName || me.username || '';
       nameEl.textContent = me.displayName || '';

@@ -12,16 +12,15 @@
 //   window.LB_UI.getWelcomeMessage(user);
 // =============================================================================
 
+// Disegni delle copertine delle librerie, uno per tipo di libreria
+import { LIBRARY_COVER_DESIGN_MAP } from './coverDesigns.js';
+
 // -----------------------------------------------------------------------------
 // Welcome message rotation
 // -----------------------------------------------------------------------------
 
 /** Messaggi di benvenuto, neutri rispetto al genere (niente
     "Bentornato/Bentornata"); rotazione basata su user.welcomeIndex. */
-// Disegni delle copertine (con le funzioni render) e le loro chiavi: un'unica
-// fonte, usata anche dal selettore delle impostazioni
-import { LIBRARY_COVER_DESIGN_MAP } from './coverDesigns.js';
-
 export const WELCOME_MESSAGES = [
   'Ciao {name}, buona lettura.',
   'Eccoti, {name}.',
@@ -58,22 +57,33 @@ export function getWelcomeMessage(user) {
 // -----------------------------------------------------------------------------
 
 /**
- * Restituisce i dati grafici della cover libreria: theme class, glyph,
- * design object, letter iniziale.
- * @param {object} user - l'utente proprietario ({ displayName, username, accountType })
- * @param {object} prefs - preferenze dal server (theme, avatarStyle, avatarSymbol, coverDesign)
+ * Tipo della libreria, che decide il disegno della copertina:
+ * 'lettore', 'personale' o la categoria dell'ente ('altro' se mancante).
+ * @param {object} user - { accountType, libraryRole, orgCategory? }
+ * @param {string} [orgCategory] - categoria dell'ente, se non e' in user
  */
-export function libraryCoverData(user, prefs) {
+export function libraryCoverType(user, orgCategory) {
+  if (isOrganization(user)) {
+    const cat = orgCategory || user.orgCategory;
+    return LIBRARY_COVER_DESIGN_MAP[cat] ? cat : 'altro';
+  }
+  return isBorrower(user) ? 'lettore' : 'personale';
+}
+
+/**
+ * Dati grafici della copertina della libreria: classe del tema (colore di
+ * fondo scelto dall'utente), iniziale e disegno del tipo di libreria.
+ * @param {object} user - il proprietario ({ displayName, username, accountType, libraryRole, orgCategory? })
+ * @param {object} prefs - preferenze dal server (theme)
+ * @param {object} [opts] - { orgCategory } quando la categoria non e' in user
+ */
+export function libraryCoverData(user, prefs, opts = {}) {
   prefs = prefs || {};
   const themeClass = `cover--${prefs.theme || 'classic'}`;
   const letter = (user.displayName || user.username || '?').trim()[0].toUpperCase();
-  const glyph = prefs.avatarStyle === 'symbol' ? prefs.avatarSymbol || '§' : letter;
-
-  const defaultKey = isOrganization(user) ? 'i-shelf' : 'g-section';
-  const designKey = prefs.coverDesign || defaultKey;
-  const design = LIBRARY_COVER_DESIGN_MAP[designKey] || LIBRARY_COVER_DESIGN_MAP[defaultKey];
-
-  return { themeClass, glyph, design, designKey, letter };
+  const designKey = libraryCoverType(user, opts.orgCategory);
+  const design = LIBRARY_COVER_DESIGN_MAP[designKey];
+  return { themeClass, glyph: letter, design, designKey, letter };
 }
 
 // -----------------------------------------------------------------------------

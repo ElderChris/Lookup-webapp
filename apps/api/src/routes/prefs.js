@@ -1,31 +1,27 @@
 // =============================================================================
 // src/routes/prefs.js — User preferences
 // =============================================================================
-// Endpoint per gestire il record UserPreference (theme, motto, cover design,
-// avatar style, view mode, sort default, ecc.). Sostituisce il legacy
-// API.getProfilePrefs / setProfilePrefs (localStorage).
+// Endpoint per gestire il record UserPreference (tema, motto, modalita' di
+// visualizzazione e ordinamento predefinito della libreria). Il disegno della
+// copertina non e' una preferenza: dipende dal tipo di libreria.
 //
 // Route:
 //   GET  /api/me/prefs           → ritorna le proprie preferenze
 //   PATCH /api/me/prefs          → aggiorna una o piu' preferenze
 //   GET  /api/users/:id/prefs    → preferenze pubbliche di un altro utente
-//                                  (subset: theme, motto, coverDesign,
-//                                  avatarStyle/avatarSymbol per rendering)
+//                                  (subset: theme, motto)
 // =============================================================================
 
 import { requireUserId } from '../lib/authHelpers.js';
 
-const PUBLIC_PREF_FIELDS = ['theme', 'motto', 'coverDesign', 'avatarStyle', 'avatarSymbol'];
+const PUBLIC_PREF_FIELDS = ['theme', 'motto'];
 
 /** Default record se l'utente non ha ancora una riga UserPreference */
 const DEFAULT_PREFS = {
   viewMode: 'grid',
   theme: 'classic',
-  avatarStyle: 'initials',
-  avatarSymbol: null,
   motto: null,
   sortBy: 'recent',
-  coverDesign: null,
 };
 
 function toDto(row, userId) {
@@ -33,11 +29,8 @@ function toDto(row, userId) {
     userId,
     viewMode: row?.viewMode ?? DEFAULT_PREFS.viewMode,
     theme: row?.theme ?? DEFAULT_PREFS.theme,
-    avatarStyle: row?.avatarStyle ?? DEFAULT_PREFS.avatarStyle,
-    avatarSymbol: row?.avatarSymbol ?? null,
     motto: row?.motto ?? null,
     sortBy: row?.sortBy ?? DEFAULT_PREFS.sortBy,
-    coverDesign: row?.coverDesign ?? null,
     updatedAt: (row?.updatedAt ?? new Date()).toISOString(),
   };
 }
@@ -72,11 +65,8 @@ export default async function prefsRoutes(fastify) {
             viewMode: { type: 'string', enum: ['grid', 'list', 'shelf', 'timeline'] },
             // Stessi valori dell'interfaccia (classi CSS cover--<tema>)
             theme: { type: 'string', enum: ['classic', 'bordeaux', 'sage', 'midnight'] },
-            avatarStyle: { type: 'string', enum: ['initials', 'symbol', 'photo'] },
-            avatarSymbol: { type: ['string', 'null'], maxLength: 8 },
             motto: { type: ['string', 'null'], maxLength: 120 },
             sortBy: { type: 'string', enum: ['recent', 'title', 'author', 'year'] },
-            coverDesign: { type: ['string', 'null'], maxLength: 40 },
           },
         },
       },
@@ -98,7 +88,7 @@ export default async function prefsRoutes(fastify) {
   // ===========================================================================
   // GET /api/users/:id/prefs — Preferenze pubbliche di un altro utente
   // ===========================================================================
-  // Ritorna solo il subset "visibile" (theme, motto, coverDesign, avatar).
+  // Ritorna solo il subset "visibile" (theme, motto).
   // Il resto (viewMode, sortBy) resta privato.
   fastify.get(
     '/api/users/:id/prefs',

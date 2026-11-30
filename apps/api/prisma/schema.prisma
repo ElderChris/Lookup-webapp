@@ -132,11 +132,8 @@ model UserPreference {
 
   viewMode      String   @default("grid") @map("view_mode") @db.VarChar(20)
   theme         String   @default("classic") @db.VarChar(20)
-  avatarStyle   String   @default("initials") @map("avatar_style") @db.VarChar(20)
-  avatarSymbol  String?  @map("avatar_symbol") @db.VarChar(8)
   motto         String?  @db.VarChar(120)
   sortBy        String   @default("recent") @map("sort_by") @db.VarChar(20)
-  coverDesign   String?  @map("cover_design") @db.VarChar(40)
 
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
 

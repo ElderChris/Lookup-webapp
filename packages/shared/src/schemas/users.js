@@ -62,25 +62,19 @@ export const UpdateOrgProfileBody = z.object({
 /** DTO letto dal backend (allineato al modello Prisma UserPreference) */
 export const UserPreferencesDto = z.object({
   userId: UserId,
-  viewMode: z.enum(['grid', 'list']).default('grid'),
-  theme: z.enum(['classic', 'bordeaux', 'verde', 'notturno']).default('classic'),
-  avatarStyle: z.enum(['initials', 'symbol', 'photo']).default('initials'),
-  avatarSymbol: z.string().max(8).nullable(),
+  viewMode: z.enum(['grid', 'list', 'shelf', 'timeline']).default('grid'),
+  theme: z.enum(['classic', 'bordeaux', 'sage', 'midnight']).default('classic'),
   motto: z.string().max(120).nullable(),
   sortBy: z.enum(['recent', 'title', 'author', 'year']).default('recent'),
-  coverDesign: z.string().max(40).nullable(),
   updatedAt: IsoDateTime,
 });
 
 /** Body per patchare le proprie preferenze */
 export const UpdatePrefsBody = z.object({
-  viewMode: z.enum(['grid', 'list']).optional(),
-  theme: z.enum(['classic', 'bordeaux', 'verde', 'notturno']).optional(),
-  avatarStyle: z.enum(['initials', 'symbol', 'photo']).optional(),
-  avatarSymbol: z.string().max(8).nullable().optional(),
+  viewMode: z.enum(['grid', 'list', 'shelf', 'timeline']).optional(),
+  theme: z.enum(['classic', 'bordeaux', 'sage', 'midnight']).optional(),
   motto: z.string().max(120).nullable().optional(),
   sortBy: z.enum(['recent', 'title', 'author', 'year']).optional(),
-  coverDesign: z.string().max(40).nullable().optional(),
 }).strict();
 
 // -----------------------------------------------------------------------------
