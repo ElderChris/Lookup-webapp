@@ -2,7 +2,8 @@
 # scripts/verify.ps1 - Verifica completa dello stack Lookup su Windows
 # =============================================================================
 # Esegue in sequenza: prerequisiti, npm ci, pull/build delle immagini, avvio
-# dei container con attesa degli healthcheck, migrazioni Prisma, controllo
+# dei container con attesa degli healthcheck (l'API ricreata a ogni giro, per
+# partire con i limiti di richiesta azzerati), migrazioni Prisma, controllo
 # delle versioni dentro i container, smoke test HTTP (infrastruttura e
 # applicativo: login, prestiti, SSE), test suite Vitest e test end-to-end
 # nel browser (Playwright).
@@ -267,6 +268,12 @@ Invoke-Step 'Build immagine API' $SkipBuild.IsPresent {
 Invoke-Step 'Avvio container + healthcheck' $false {
     $r = Invoke-Native 'docker compose --profile backend up -d'
     if ($r.Code -ne 0) { return @{ Status = 'FAIL'; Detail = 'docker compose up fallito, vedi log' } }
+    # L'API si ricrea sempre: i limiti di Better Auth (es. 3 richieste di
+    # reset password ogni 5 minuti per IP) stanno nella memoria del processo
+    # e, con due verify ravvicinati sullo stesso container, il secondo
+    # trovava i contatori del primo e il test del reset falliva
+    $r = Invoke-Native 'docker compose --profile backend up -d --force-recreate --no-deps api'
+    if ($r.Code -ne 0) { return @{ Status = 'FAIL'; Detail = 'ricreazione del container api fallita, vedi log' } }
     $targets = @('lookup-postgres', 'lookup-redis', 'lookup-mailpit', 'lookup-web', 'lookup-api')
     $left = Wait-Healthy $targets $HealthTimeoutSec
     if ($left.Count -gt 0) {
