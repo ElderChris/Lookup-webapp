@@ -7177,10 +7177,12 @@ a:hover { color: var(--color-burgundy-dk); }
   box-shadow: 0 2px 6px rgba(0,0,0,0.20);
 }
 
-/* ---- Libreria "appena aperta" badge sulla cover ----------------- */
+/* ---- Libreria "appena aperta" badge sulla cover -----------------
+   In basso a destra: in alto si sovrapponeva all'etichetta del tipo
+   sulle schede strette (tre colonne, telefono). */
 .nearby-card__fresh {
   position: absolute;
-  top: 10px; right: 10px;
+  bottom: 12px; right: 12px;
   background: rgba(244, 239, 230, 0.95);
   color: var(--color-burgundy);
   font-family: var(--font-mono);
@@ -7191,21 +7193,14 @@ a:hover { color: var(--color-burgundy-dk); }
   border-radius: 999px;
   border: 1px solid var(--color-burgundy);
   box-shadow: 0 2px 4px rgba(0,0,0,0.10);
-  z-index: 2;
+  z-index: 4;
 }
 
-/* ---- Fix spacing card senza recensioni -------------------------- */
+/* ---- Riga delle stelle: stessa altezza in tutte le schede ------- */
 .nearby-card__stars {
   min-height: 22px;     /* placeholder altezza fissa per allineare cards */
   display: flex;
   align-items: center;
-}
-.nearby-card__stars--empty .nearby-card__no-reviews {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--color-ink-soft);
-  font-style: italic;
-  letter-spacing: 0.02em;
 }
 
 /* ---- Popover conferma su top-user-item (stats page) ------------- */
