@@ -70,7 +70,10 @@ export const UI = {
       else state = 'empty';
       stars.push(this._starSVG(state));
     }
-    const avgLbl = showAverage && r > 0 ? `<span class="stars__avg">${r.toFixed(1)}</span>` : '';
+    const avgLbl =
+      showAverage && r > 0
+        ? `<span class="stars__avg">${r.toFixed(1).replace('.', ',')}</span>`
+        : '';
     const countLbl =
       count !== undefined && count !== null
         ? `<span class="stars__count">${
@@ -1736,11 +1739,17 @@ export const UI = {
     const blockClass = lowStock ? ' nearby-card__avail-block--low' : '';
     const availLbl = available === 1 ? 'libro disponibile' : 'libri disponibili';
 
-    const stars = lib.reviewsCount
-      ? `<div class="nearby-card__stars">
-          ${UI.renderStars(lib.avgRating || 0, { count: lib.reviewsCount, size: 'sm', showAverage: true })}
-        </div>`
-      : '<div class="nearby-card__stars nearby-card__stars--empty"><span class="nearby-card__no-reviews">Nessuna recensione ancora</span></div>';
+    /* Sempre cinque stelle, riempite secondo la media delle recensioni
+       (vuote se non ce ne sono); media e numero solo se ci sono recensioni.
+       Le stelle sono disegni: il valore si legge dall'etichetta. */
+    const reviews = lib.reviewsCount || 0;
+    const avg = reviews ? lib.avgRating || 0 : 0;
+    const starsLabel = reviews
+      ? `Media ${avg.toFixed(1).replace('.', ',')} su 5, ${reviews} ${reviews === 1 ? 'recensione' : 'recensioni'}`
+      : 'Nessuna recensione';
+    const stars = `<div class="nearby-card__stars" role="img" aria-label="${starsLabel}">
+          ${UI.renderStars(avg, { count: reviews || undefined, size: 'sm', showAverage: reviews > 0 })}
+        </div>`;
 
     return `
       <a href="library.html?id=${encodeURIComponent(lib.id)}" class="nearby-card ${typeClass}">
