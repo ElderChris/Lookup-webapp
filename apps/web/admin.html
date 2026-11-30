@@ -57,8 +57,11 @@
       <div class="admin-tabs" role="tablist" aria-label="Sezioni admin">
         <button type="button" class="admin-tab is-active" data-pane="users" role="tab" aria-selected="true">Utenti</button>
         <button type="button" class="admin-tab" data-pane="books" role="tab" aria-selected="false">Volumi</button>
+        <button type="button" class="admin-tab" data-pane="moderation" role="tab" aria-selected="false">
+          Librerie segnalate <span class="admin-tab__badge" id="moderation-count" hidden></span>
+        </button>
         <button type="button" class="admin-tab" data-pane="reports" role="tab" aria-selected="false">
-          Segnalazioni <span class="admin-tab__badge" id="reports-count" hidden></span>
+          Post segnalati <span class="admin-tab__badge" id="reports-count" hidden></span>
         </button>
         <button type="button" class="admin-tab" data-pane="auditlog" role="tab" aria-selected="false">Log</button>
         <button type="button" class="admin-tab" data-pane="system" role="tab" aria-selected="false">Sistema</button>
@@ -118,6 +121,25 @@
           <button type="button" class="btn btn--ghost btn--small" id="books-more" hidden>Mostra altri</button></p>
       </div>
 
+      <!-- ====== LIBRERIE SEGNALATE ====== -->
+      <div class="admin-pane" id="pane-moderation" role="tabpanel" hidden>
+        <div class="admin-pane__head">
+          <h3 style="font-family: var(--font-display); margin: 0;">Librerie segnalate dagli utenti</h3>
+          <select id="moderation-state" class="form__input" style="max-width: 260px;" aria-label="Quali casi mostrare">
+            <option value="review">Da decidere</option>
+            <option value="defense">In attesa della risposta</option>
+            <option value="closed">Decisi</option>
+          </select>
+        </div>
+        <p style="color: var(--color-ink-soft); margin-bottom: var(--sp-4);">
+          Una segnalazione si decide dopo la risposta della libreria o allo scadere dei 3 giorni.
+          <strong>Avvertimento</strong>: vale 12 mesi, la motivazione la legge la libreria.
+          <strong>Archivia</strong>: nessuna violazione. Chi ha segnalato riceve l'esito; la libreria
+          non vede mai i nomi di chi l'ha segnalata.
+        </p>
+        <div id="moderation-list" aria-live="polite"></div>
+      </div>
+
       <!-- ====== SEGNALAZIONI ====== -->
       <div class="admin-pane" id="pane-reports" role="tabpanel" hidden>
         <div class="admin-pane__head">
@@ -145,6 +167,7 @@
             <option value="">Tutte le azioni</option>
             <option value="user.update">Utente modificato</option>
             <option value="user.delete">Utente eliminato</option>
+            <option value="moderation.decide">Segnalazione di una libreria decisa</option>
             <option value="post.clear_reports">Segnalazioni archiviate</option>
             <option value="post.delete">Post eliminato</option>
             <option value="book.update">Volume modificato</option>
@@ -383,7 +406,12 @@
       // Caricamento alla prima apertura
       if (!loaded.has(name)) {
         loaded.add(name);
-        ({ books: () => loadBooks(), auditlog: renderAuditLog, system: renderJobsStatus })[name]?.();
+        ({
+          books: () => loadBooks(),
+          moderation: renderModeration,
+          auditlog: renderAuditLog,
+          system: renderJobsStatus,
+        })[name]?.();
       }
     }
     document.querySelectorAll('.admin-tab').forEach((tab) =>
@@ -848,10 +876,156 @@
       }
     });
 
+    // ============= LIBRERIE SEGNALATE =============
+    const PHASES = {
+      defense: ['In attesa della risposta', 'defense'],
+      review: ['Da decidere', 'review'],
+      warned: ['Avvertimento', 'warned'],
+      dismissed: ['Archiviata', 'dismissed'],
+    };
+    async function renderModerationCount() {
+      try {
+        const res = await api.admin.listModerationCases({ state: 'review', limit: 1 });
+        const badge = document.getElementById('moderation-count');
+        badge.hidden = !res.counts.review;
+        badge.textContent = res.counts.review;
+      } catch (_) {
+        /* il conteggio non e' essenziale */
+      }
+    }
+    renderModerationCount();
+
+    async function renderModeration() {
+      const list = document.getElementById('moderation-list');
+      const state = document.getElementById('moderation-state').value;
+      let res;
+      try {
+        res = await api.admin.listModerationCases({ state, limit: 100 });
+      } catch (err) {
+        list.innerHTML = `<p>Segnalazioni non disponibili: ${esc(errText(err))}</p>`;
+        return;
+      }
+      const badge = document.getElementById('moderation-count');
+      badge.hidden = !res.counts.review;
+      badge.textContent = res.counts.review;
+      if (!res.data.length) {
+        list.innerHTML = '<p style="color: var(--color-ink-soft); padding: var(--sp-4);">Nessun caso in questo elenco.</p>';
+        return;
+      }
+      list.innerHTML = res.data.map((c) => {
+        const [label, key] = PHASES[c.phase] || [c.phase, 'review'];
+        const reasons = c.reasons.map((r) => `${r.count}× ${esc(r.label)}`).join(' · ');
+        const due = c.phase === 'defense' ? ` · risposta entro ${fmtDateTime(c.defenseDueAt)}` : '';
+        return `
+          <article class="mod-case" data-case-id="${c.id}">
+            <div class="mod-case__head">
+              <h4 class="mod-case__title">
+                <a href="library.html?id=${encodeURIComponent(c.target.id)}">${esc(c.target.displayName)}</a>
+              </h4>
+              <span class="mod-case__state mod-case__state--${key}">${label}</span>
+            </div>
+            <p class="mod-case__meta">
+              Aperto il ${fmtDateTime(c.createdAt)}${due} ·
+              ${c.reportsCount} ${c.reportsCount === 1 ? 'segnalazione' : 'segnalazioni'} ·
+              ${c.hasDefense ? 'la libreria ha risposto' : 'nessuna risposta'} ·
+              avvertimenti in corso: <strong>${c.targetActiveWarnings}</strong>
+            </p>
+            <p class="mod-case__meta"><strong>Motivi:</strong> ${reasons}</p>
+            <button type="button" class="btn btn--ghost btn--small" data-open-case="${c.id}" aria-expanded="false">Mostra i dettagli</button>
+            <div class="mod-case__detail" hidden></div>
+          </article>`;
+      }).join('');
+    }
+    document.getElementById('moderation-state').addEventListener('change', renderModeration);
+
+    async function openCase(article) {
+      const box = article.querySelector('.mod-case__detail');
+      const btn = article.querySelector('[data-open-case]');
+      if (!box.hidden) {
+        box.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+        btn.textContent = 'Mostra i dettagli';
+        return;
+      }
+      let c;
+      try {
+        c = await api.admin.getModerationCase(article.dataset.caseId);
+      } catch (err) {
+        UI.toast('Caso non disponibile: ' + errText(err), 'error');
+        return;
+      }
+      const reports = c.reports.map((r) => `
+        <li>
+          <span class="mod-reports__reason">${esc(r.label)}</span>
+          <span class="mod-reports__who">${esc(r.reporter.displayName)} (@${esc(r.reporter.username)}) · ${fmtDateTime(r.createdAt)}</span>
+          ${r.note ? `<span class="mod-reports__note">${esc(r.note)}</span>` : ''}
+        </li>`).join('');
+      const defense = c.defense
+        ? `<div class="mod-block"><span class="mod-block__label">Risposta della libreria · ${fmtDateTime(c.defenseAt)}</span><p>${esc(c.defense)}</p></div>`
+        : `<div class="mod-block"><span class="mod-block__label">Risposta della libreria</span><p>${c.phase === 'defense' ? `Può rispondere fino al ${fmtDateTime(c.defenseDueAt)}.` : 'Nessuna risposta entro i 3 giorni.'}</p></div>`;
+      const history = `<p class="mod-case__meta">Altri casi su questa libreria: ${c.targetPreviousCases} · avvertimenti in corso: ${c.targetActiveWarnings.length}</p>`;
+      let action = '';
+      if (c.phase === 'review') {
+        action = `
+          <form class="mod-decision form" novalidate>
+            <label class="form__label" for="decision-note-${c.id}">Motivazione (obbligatoria per l'avvertimento, la legge la libreria)</label>
+            <textarea id="decision-note-${c.id}" class="form__textarea" rows="3" maxlength="1000"></textarea>
+            <div class="admin-modal__actions">
+              <button type="button" class="btn btn--ghost btn--small" data-decide="dismiss">Archivia: nessuna violazione</button>
+              <button type="button" class="btn btn--primary btn--small btn--danger" data-decide="warn">Avvertimento</button>
+            </div>
+          </form>`;
+      } else if (c.decidedAt) {
+        action = `<div class="mod-block"><span class="mod-block__label">Decisione · ${fmtDateTime(c.decidedAt)}</span><p>${c.status === 'warned' ? 'Avvertimento' : 'Archiviata'}${c.decisionNote ? `: ${esc(c.decisionNote)}` : ''}</p></div>`;
+      }
+      box.innerHTML = `${history}<ul class="mod-reports">${reports}</ul>${defense}${action}`;
+      box.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      btn.textContent = 'Nascondi i dettagli';
+    }
+
+    async function decideCase(article, outcome) {
+      const id = article.dataset.caseId;
+      const note = article.querySelector('textarea').value.trim();
+      if (outcome === 'warn' && note.length < 10) {
+        UI.toast("Per l'avvertimento scrivi la motivazione (almeno 10 caratteri).", 'error');
+        article.querySelector('textarea').focus();
+        return;
+      }
+      const run = async () => {
+        try {
+          await api.admin.decideModerationCase(id, note ? { outcome, note } : { outcome });
+          UI.toast(outcome === 'warn' ? 'Avvertimento inviato.' : 'Segnalazione archiviata.', 'success');
+          await renderModeration();
+        } catch (err) {
+          UI.toast('Decisione non riuscita: ' + errText(err), 'error');
+        }
+      };
+      if (outcome === 'warn') {
+        askConfirm(
+          'Dare un avvertimento?',
+          'La libreria riceve la motivazione via email e nel profilo; l\'avvertimento vale 12 mesi.',
+          run,
+          { okLabel: 'Avvertimento' }
+        );
+      } else {
+        run();
+      }
+    }
+
+    document.getElementById('moderation-list').addEventListener('click', (e) => {
+      const article = e.target.closest('.mod-case');
+      if (!article) return;
+      if (e.target.closest('[data-open-case]')) openCase(article);
+      const decide = e.target.closest('[data-decide]');
+      if (decide) decideCase(article, decide.dataset.decide);
+    });
+
     // ============= LOG =============
     const ACTIONS = {
       'user.update': 'Utente modificato',
       'user.delete': 'Utente eliminato',
+      'moderation.decide': 'Segnalazione di una libreria decisa',
       'post.clear_reports': 'Segnalazioni archiviate',
       'post.delete': 'Post eliminato',
       'book.create': 'Volume aggiunto',

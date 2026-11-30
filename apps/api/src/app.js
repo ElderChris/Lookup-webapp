@@ -164,6 +164,11 @@ export async function buildApp(opts = {}) {
         { name: 'Posts', description: 'Micro-blog + reactions + reports' },
         { name: 'Notifications', description: 'Notifiche personali (cross-cutting emission)' },
         {
+          name: 'Moderation',
+          description:
+            'Segnalazioni di librerie, risposta della libreria segnalata, decisione e avvertimenti (12 mesi)',
+        },
+        {
           name: 'Stats',
           description: 'Aggregazioni statistiche (featured, ridgeline, top, BISAC)',
         },

@@ -29,6 +29,7 @@ export { stats } from './endpoints/stats.js';
 export * as prefs from './endpoints/prefs.js';
 export * as orgProfile from './endpoints/orgProfile.js';
 export * as library from './endpoints/library.js';
+export * as moderation from './endpoints/moderation.js';
 
 // Amministrazione
 export * as admin from './endpoints/admin.js';

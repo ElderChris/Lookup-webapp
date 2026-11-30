@@ -56,6 +56,9 @@
                 class="tab-btn" data-tab="requests">Richieste ricevute</button>
         <button role="tab" aria-selected="false" aria-controls="panel-reviews" id="tab-reviews"
                 class="tab-btn" data-tab="reviews">Recensioni</button>
+        <!-- Compare solo se la libreria ha ricevuto segnalazioni o avvertimenti -->
+        <button role="tab" aria-selected="false" aria-controls="panel-moderation" id="tab-moderation"
+                class="tab-btn" data-tab="moderation" hidden>Moderazione</button>
         <button role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings"
                 class="tab-btn" data-tab="settings">Impostazioni</button>
       </div>
@@ -137,6 +140,17 @@
           </p>
           <div id="my-written-reviews-list" class="reviews-list"></div>
         </div>
+      </div>
+
+      <!-- Pannello: moderazione (segnalazioni ricevute, risposta, avvertimenti) -->
+      <div role="tabpanel" id="panel-moderation" aria-labelledby="tab-moderation" hidden>
+        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Moderazione</h2>
+        <p class="builder-section__lead" style="margin-bottom: 1.5rem;">
+          Le segnalazioni ricevute dalla tua libreria, senza il nome di chi le ha fatte.
+          Puoi rispondere una volta entro 3 giorni; poi la segnalazione viene esaminata.
+          Un avvertimento vale 12 mesi.
+        </p>
+        <div id="moderation-content"></div>
       </div>
 
       <!-- Pannello: impostazioni (solo impostazioni reali, salvate sul server) -->
@@ -654,6 +668,102 @@
         });
       }
 
+      /* =========================================================
+         MODERAZIONE: segnalazioni ricevute, risposta, avvertimenti
+         ========================================================= */
+      const fmtDay = (d) => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+      const fmtDayTime = (d) => new Date(d).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+      async function loadModeration(open) {
+        let data;
+        try {
+          data = await window.LB_API.moderation.mine();
+        } catch (_) {
+          return;
+        }
+        if (!data.cases.length && !data.activeWarnings.length) return;
+        document.getElementById('tab-moderation').hidden = false;
+        renderModeration(data);
+        if (open) document.getElementById('tab-moderation').click();
+      }
+
+      function renderModeration(data) {
+        const box = document.getElementById('moderation-content');
+        const STATE = {
+          defense: ['In attesa della tua risposta', 'defense'],
+          review: ['In esame', 'review'],
+          warned: ['Avvertimento', 'warned'],
+          dismissed: ['Archiviata', 'dismissed'],
+        };
+        const warnings = data.activeWarnings;
+        const summary = `
+          <div class="mod-summary">
+            <span class="mod-warnings">Avvertimenti in corso: <strong>${warnings.length}</strong></span>
+            ${warnings.map((w) => `<span class="mod-case__meta">uno valido fino al ${fmtDay(w.expiresAt)}</span>`).join('')}
+          </div>`;
+        const cases = data.cases.map((c) => {
+          const [stateLabel, stateKey] = STATE[c.phase] || [c.phase, 'review'];
+          const reports = c.reports.map((r) => `
+            <li>
+              <span class="mod-reports__reason">${esc(r.label)}</span>
+              ${r.note ? `<span class="mod-reports__note">${esc(r.note)}</span>` : ''}
+            </li>`).join('');
+          let answer = '';
+          if (c.defense) {
+            answer = `<div class="mod-block"><span class="mod-block__label">La tua risposta · ${fmtDayTime(c.defenseAt)}</span><p>${esc(c.defense)}</p></div>`;
+          } else if (c.phase === 'defense') {
+            answer = `
+              <form class="mod-defense-form form" data-case="${c.id}" novalidate>
+                <label class="form__label" for="defense-${c.id}">La tua risposta (una sola volta, entro il ${fmtDayTime(c.defenseDueAt)})</label>
+                <textarea id="defense-${c.id}" class="form__textarea" rows="4" minlength="10" maxlength="2000" required
+                          placeholder="Spiega la tua versione dei fatti: verrà letta da chi esamina la segnalazione."></textarea>
+                <div class="form__actions"><button type="submit" class="btn btn--primary btn--small">Invia la risposta</button></div>
+              </form>`;
+          }
+          const decision = c.decidedAt
+            ? `<div class="mod-block"><span class="mod-block__label">Decisione · ${fmtDay(c.decidedAt)}</span>
+                 <p>${c.status === 'warned'
+                   ? `Avvertimento, valido fino al ${fmtDay(c.warning.expiresAt)}.`
+                   : 'Nessuna violazione: segnalazione archiviata.'}${c.decisionNote ? `\n${esc(c.decisionNote)}` : ''}</p></div>`
+            : '';
+          return `
+            <article class="mod-case">
+              <div class="mod-case__head">
+                <h3 class="mod-case__title">Segnalazione del ${fmtDay(c.createdAt)}</h3>
+                <span class="mod-case__state mod-case__state--${stateKey}">${stateLabel}</span>
+              </div>
+              <p class="mod-case__meta">${c.reports.length === 1 ? '1 segnalazione' : `${c.reports.length} segnalazioni`}</p>
+              <ul class="mod-reports">${reports}</ul>
+              ${answer}
+              ${decision}
+            </article>`;
+        }).join('');
+        box.innerHTML = summary + cases;
+
+        box.querySelectorAll('.mod-defense-form').forEach((form) => {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const area = form.querySelector('textarea');
+            const text = area.value.trim();
+            if (text.length < 10) {
+              UI.toast('Scrivi almeno 10 caratteri.', 'error');
+              area.focus();
+              return;
+            }
+            const btn = form.querySelector('button');
+            btn.disabled = true;
+            try {
+              await window.LB_API.moderation.defend(form.dataset.case, text);
+              UI.toast('Risposta inviata.', 'success');
+              renderModeration(await window.LB_API.moderation.mine());
+            } catch (err) {
+              btn.disabled = false;
+              UI.toast(err.message || 'Invio non riuscito. Riprova.', 'error');
+            }
+          });
+        });
+      }
+
       // Gestione tab (accessibile da tastiera)
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -833,6 +943,8 @@
       // dalle stelle o dalle notifiche, #panel-posts dalle reazioni, ...)
       const hashTab = location.hash.match(/^#panel-([a-z]+)$/);
       if (hashTab) document.getElementById(`tab-${hashTab[1]}`)?.click();
+      // La scheda Moderazione compare dopo la risposta del server
+      loadModeration(hashTab && hashTab[1] === 'moderation');
       // Link interni alle schede (es. dal riquadro "prestiti in pausa")
       document.addEventListener('click', (e) => {
         const link = e.target.closest('[data-open-tab]');
