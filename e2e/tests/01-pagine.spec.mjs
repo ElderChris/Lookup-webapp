@@ -17,6 +17,7 @@ const PUBLIC_PAGES = [
   'login.html',
   'reset-password.html',
   'verify-email.html',
+  'account-bloccato.html',
   'privacy.html',
   'terms.html',
 ];

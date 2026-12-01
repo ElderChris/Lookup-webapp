@@ -5,11 +5,14 @@
 //   - log delle azioni admin dopo 12 mesi (contiene IP e browser)
 //   - iscrizioni mai confermate dopo 30 giorni
 //   - sessioni e token di verifica scaduti
+//   - account bloccati per avvertimenti, 30 giorni dopo il blocco (resta
+//     l'impronta dell'email per 3 anni) e impronte scadute
 // I periodi si cambiano con RETENTION_AUDIT_MONTHS e RETENTION_PENDING_DAYS
 // e sono quelli dichiarati nell'informativa privacy.
 // =============================================================================
 
 import { prisma } from '../lib/prisma.js';
+import { deleteExpiredBans } from '../lib/accountBan.js';
 
 /**
  * Pulizia notturna dei dati scaduti:
@@ -38,6 +41,8 @@ export async function processRetentionPurge(job, logger) {
     prisma.session.deleteMany({ where: { expiresAt: { lt: now } } }),
     prisma.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
   ]);
+  const bannedAccounts = await deleteExpiredBans(prisma, logger, now);
+  const bannedEmails = await prisma.bannedEmail.deleteMany({ where: { expiresAt: { lt: now } } });
 
   logger.info(
     {
@@ -45,6 +50,8 @@ export async function processRetentionPurge(job, logger) {
       pendingAccounts: pending.count,
       expiredSessions: sessions.count,
       expiredVerifications: verifications.count,
+      bannedAccounts,
+      expiredBannedEmails: bannedEmails.count,
       cutoff: cutoff.toISOString(),
       retentionMonths: months,
       pendingDays,
@@ -60,5 +67,7 @@ export async function processRetentionPurge(job, logger) {
     pendingDays,
     expiredSessions: sessions.count,
     expiredVerifications: verifications.count,
+    bannedAccounts,
+    expiredBannedEmails: bannedEmails.count,
   };
 }

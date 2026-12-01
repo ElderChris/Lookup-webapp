@@ -2311,6 +2311,8 @@ export const UI = {
       moderation_warning: ['alert', 'danger'],
       moderation_dismissed: ['checkCircle', 'success'],
       moderation_outcome: ['flag', 'neutral'],
+      moderation_appeal: ['flag', 'neutral'],
+      loan_party_blocked: ['alert', 'danger'],
     };
     const icon = (t) => {
       const [glyph, tone] = ICONS[t] || ['info', 'neutral'];
@@ -2352,7 +2354,14 @@ export const UI = {
       if (n.type === 'new_review') return 'profile.html#panel-reviews';
       if (n.type === 'post_reaction') return 'profile.html#panel-posts';
       // Segnalazioni ricevute e loro esito: scheda Moderazione del profilo
-      if (['moderation_report', 'moderation_warning', 'moderation_dismissed'].includes(n.type)) {
+      if (
+        [
+          'moderation_report',
+          'moderation_warning',
+          'moderation_dismissed',
+          'moderation_appeal',
+        ].includes(n.type)
+      ) {
         return 'profile.html#panel-moderation';
       }
       if ((n.type === 'new_follower' || n.type === 'moderation_outcome') && n.actor) {

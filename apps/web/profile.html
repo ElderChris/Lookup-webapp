@@ -148,7 +148,8 @@
         <p class="builder-section__lead" style="margin-bottom: 1.5rem;">
           Le segnalazioni ricevute dalla tua libreria, senza il nome di chi le ha fatte.
           Puoi rispondere una volta entro 3 giorni; poi la segnalazione viene esaminata.
-          Un avvertimento vale 12 mesi.
+          Un avvertimento vale 12 mesi e puoi chiederne il riesame, una volta, entro 14 giorni.
+          Al terzo avvertimento in corso l'account viene bloccato.
         </p>
         <div id="moderation-content"></div>
       </div>
@@ -698,7 +699,7 @@
         const warnings = data.activeWarnings;
         const summary = `
           <div class="mod-summary">
-            <span class="mod-warnings">Avvertimenti in corso: <strong>${warnings.length}</strong></span>
+            <span class="mod-warnings">Avvertimenti in corso: <strong>${warnings.length}</strong> su 3</span>
             ${warnings.map((w) => `<span class="mod-case__meta">uno valido fino al ${fmtDay(w.expiresAt)}</span>`).join('')}
           </div>`;
         const cases = data.cases.map((c) => {
@@ -720,12 +721,31 @@
                 <div class="form__actions"><button type="submit" class="btn btn--primary btn--small">Invia la risposta</button></div>
               </form>`;
           }
+          const w = c.warning;
           const decision = c.decidedAt
             ? `<div class="mod-block"><span class="mod-block__label">Decisione · ${fmtDay(c.decidedAt)}</span>
-                 <p>${c.status === 'warned'
-                   ? `Avvertimento, valido fino al ${fmtDay(c.warning.expiresAt)}.`
-                   : 'Nessuna violazione: segnalazione archiviata.'}${c.decisionNote ? `\n${esc(c.decisionNote)}` : ''}</p></div>`
+                 <p>${c.status !== 'warned'
+                   ? 'Nessuna violazione: segnalazione archiviata.'
+                   : w.revokedAt
+                     ? 'Avvertimento annullato.'
+                     : `Avvertimento, valido fino al ${fmtDay(w.expiresAt)}.`}${c.decisionNote ? `\n${esc(c.decisionNote)}` : ''}</p></div>`
             : '';
+          // Riesame dell'avvertimento: chiesto, deciso o ancora possibile
+          let appeal = '';
+          if (w && w.appealAt) {
+            const outcome = w.appealOutcome
+              ? `<p><strong>${w.appealOutcome === 'annulled' ? 'Accolto: avvertimento annullato.' : 'Non accolto: l\'avvertimento resta valido.'}</strong>${w.appealNote ? `\n${esc(w.appealNote)}` : ''}</p>`
+              : '<p>In attesa della decisione.</p>';
+            appeal = `<div class="mod-block"><span class="mod-block__label">Riesame chiesto · ${fmtDay(w.appealAt)}</span><p>${esc(w.appealText)}</p>${outcome}</div>`;
+          } else if (w && w.canAppeal) {
+            appeal = `
+              <form class="mod-defense-form mod-appeal-form form" data-warning="${w.id}" novalidate>
+                <label class="form__label" for="appeal-${w.id}">Chiedi un riesame (una volta, entro il ${fmtDayTime(w.appealDueAt)})</label>
+                <textarea id="appeal-${w.id}" class="form__textarea" rows="4" minlength="10" maxlength="2000" required
+                          placeholder="Perché l'avvertimento non è giusto: lo legge l'amministrazione."></textarea>
+                <div class="form__actions"><button type="submit" class="btn btn--ghost btn--small">Chiedi il riesame</button></div>
+              </form>`;
+          }
           return `
             <article class="mod-case">
               <div class="mod-case__head">
@@ -736,6 +756,7 @@
               <ul class="mod-reports">${reports}</ul>
               ${answer}
               ${decision}
+              ${appeal}
             </article>`;
         }).join('');
         box.innerHTML = summary + cases;
@@ -753,8 +774,13 @@
             const btn = form.querySelector('button');
             btn.disabled = true;
             try {
-              await window.LB_API.moderation.defend(form.dataset.case, text);
-              UI.toast('Risposta inviata.', 'success');
+              if (form.dataset.warning) {
+                await window.LB_API.moderation.appeal(form.dataset.warning, text);
+                UI.toast('Riesame chiesto: riceverai l\'esito per email.', 'success');
+              } else {
+                await window.LB_API.moderation.defend(form.dataset.case, text);
+                UI.toast('Risposta inviata.', 'success');
+              }
               renderModeration(await window.LB_API.moderation.mine());
             } catch (err) {
               btn.disabled = false;

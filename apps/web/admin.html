@@ -77,6 +77,7 @@
             <option value="active">Attivi</option>
             <option value="pending">Email da confermare</option>
             <option value="suspended">Sospesi</option>
+            <option value="banned">Bloccati per avvertimenti</option>
           </select>
         </div>
         <div class="admin-table-wrap">
@@ -129,13 +130,17 @@
             <option value="review">Da decidere</option>
             <option value="defense">In attesa della risposta</option>
             <option value="closed">Decisi</option>
+            <option value="appeals">Ricorsi da decidere</option>
+            <option value="appeals-decided">Ricorsi decisi</option>
           </select>
         </div>
         <p style="color: var(--color-ink-soft); margin-bottom: var(--sp-4);">
           Una segnalazione si decide dopo la risposta della libreria o allo scadere dei 3 giorni.
           <strong>Avvertimento</strong>: vale 12 mesi, la motivazione la legge la libreria.
           <strong>Archivia</strong>: nessuna violazione. Chi ha segnalato riceve l'esito; la libreria
-          non vede mai i nomi di chi l'ha segnalata.
+          non vede mai i nomi di chi l'ha segnalata. Al terzo avvertimento in corso l'account viene
+          bloccato ed eliminato dopo 30 giorni. Un avvertimento si può contestare una volta, entro
+          14 giorni: se annulli quello che ha causato il blocco, l'account si sblocca.
         </p>
         <div id="moderation-list" aria-live="polite"></div>
       </div>
@@ -168,6 +173,7 @@
             <option value="user.update">Utente modificato</option>
             <option value="user.delete">Utente eliminato</option>
             <option value="moderation.decide">Segnalazione di una libreria decisa</option>
+            <option value="moderation.appeal">Ricorso deciso</option>
             <option value="post.clear_reports">Segnalazioni archiviate</option>
             <option value="post.delete">Post eliminato</option>
             <option value="book.update">Volume modificato</option>
@@ -380,6 +386,7 @@
           [s.usersByStatus.active, 'utenti attivi'],
           [s.usersByStatus.pending, 'email da confermare'],
           [s.usersByStatus.suspended + (s.usersByStatus.deleted || 0), 'sospesi'],
+          [s.usersByStatus.banned || 0, 'bloccati'],
           [s.totalBooks, 'volumi'],
           [s.totalLoans, 'prestiti'],
           [s.totalReviews, 'recensioni'],
@@ -464,6 +471,7 @@
       pending: ['email da confermare', 'status-pill--off'],
       suspended: ['sospeso', 'status-pill--off'],
       deleted: ['sospeso', 'status-pill--off'],
+      banned: ['bloccato', 'status-pill--off'],
     };
     const usersTbody = document.getElementById('users-tbody');
     const users = new Map();
@@ -477,7 +485,8 @@
     function userRow(u) {
       // Account attivo ma con email mai confermata (iscritti prima della
       // verifica obbligatoria): non riesce ad accedere finché non conferma
-      const unverified = !u.emailVerified && u.status !== 'suspended' && u.status !== 'deleted';
+      const unverified =
+        !u.emailVerified && !['suspended', 'deleted', 'banned'].includes(u.status);
       const [label, cls] = unverified
         ? USER_STATUS.pending
         : USER_STATUS[u.status] || [u.status, 'status-pill--off'];
@@ -494,6 +503,9 @@
       }
       if (!isMe && (u.status === 'suspended' || u.status === 'deleted')) {
         actions.push(`<button type="button" class="admin-icon-btn" data-user-action="reactivate" title="Riattiva" aria-label="Riattiva ${name}">▶</button>`);
+      }
+      if (u.status === 'banned') {
+        actions.push(`<button type="button" class="admin-icon-btn" data-user-action="unban" title="Togli il blocco" aria-label="Togli il blocco a ${name}">▶</button>`);
       }
       if (!isMe) {
         actions.push(`<button type="button" class="admin-icon-btn admin-icon-btn--danger" data-user-action="delete" title="Elimina definitivamente" aria-label="Elimina definitivamente ${name}">🗑</button>`);
@@ -586,6 +598,14 @@
             `${who} non potrà più accedere (le sessioni aperte si chiudono subito). Profilo, volumi e post spariscono dalle parti pubbliche finché non lo riattivi.`,
             () => patchUser(u.id, { status: 'suspended' }, 'Utente sospeso.'),
             { okLabel: 'Sospendi' }
+          );
+          break;
+        case 'unban':
+          askConfirm(
+            'Togliere il blocco?',
+            `${who} è stato bloccato al terzo avvertimento. Togliendo il blocco potrà di nuovo accedere, i suoi contenuti torneranno visibili e non verrà più eliminato. Gli avvertimenti restano: per annullarne uno usa i ricorsi.`,
+            () => patchUser(u.id, { status: 'active' }, 'Blocco tolto.'),
+            { okLabel: 'Togli il blocco' }
           );
           break;
         case 'reactivate':
@@ -886,18 +906,90 @@
     async function renderModerationCount() {
       try {
         const res = await api.admin.listModerationCases({ state: 'review', limit: 1 });
-        const badge = document.getElementById('moderation-count');
-        badge.hidden = !res.counts.review;
-        badge.textContent = res.counts.review;
+        paintModerationBadge(res.counts);
       } catch (_) {
         /* il conteggio non e' essenziale */
       }
     }
     renderModerationCount();
 
+    // Badge: casi da decidere + ricorsi da decidere
+    function paintModerationBadge(counts) {
+      const badge = document.getElementById('moderation-count');
+      const n = (counts.review || 0) + (counts.appeals || 0);
+      badge.hidden = !n;
+      badge.textContent = n;
+    }
+
+    async function renderAppeals(list, decided) {
+      let res;
+      try {
+        res = await api.admin.listAppeals({ state: decided ? 'decided' : 'pending', limit: 100 });
+      } catch (err) {
+        list.innerHTML = `<p>Ricorsi non disponibili: ${esc(errText(err))}</p>`;
+        return;
+      }
+      if (!res.data.length) {
+        list.innerHTML = '<p style="color: var(--color-ink-soft); padding: var(--sp-4);">Nessun ricorso in questo elenco.</p>';
+        return;
+      }
+      list.innerHTML = res.data.map((w) => {
+        const reports = w.case.reports.map((r) => `
+          <li><span class="mod-reports__reason">${esc(r.label)}</span>${r.note ? `<span class="mod-reports__note">${esc(r.note)}</span>` : ''}</li>`).join('');
+        const outcome = w.appealOutcome
+          ? `<div class="mod-block"><span class="mod-block__label">Esito · ${fmtDateTime(w.appealDecidedAt)}</span><p>${w.appealOutcome === 'annulled' ? 'Annullato' : 'Confermato'}: ${esc(w.appealNote || '')}</p></div>`
+          : `<form class="mod-decision form" novalidate>
+               <label class="form__label" for="appeal-note-${w.id}">Motivazione (obbligatoria, la legge chi ha chiesto il riesame)</label>
+               <textarea id="appeal-note-${w.id}" class="form__textarea" rows="3" maxlength="1000"></textarea>
+               <div class="admin-modal__actions">
+                 <button type="button" class="btn btn--ghost btn--small" data-appeal="upheld">Conferma l'avvertimento</button>
+                 <button type="button" class="btn btn--primary btn--small" data-appeal="annulled">Annulla l'avvertimento</button>
+               </div>
+             </form>`;
+        return `
+          <article class="mod-case" data-warning-id="${w.id}">
+            <div class="mod-case__head">
+              <h4 class="mod-case__title"><a href="library.html?id=${encodeURIComponent(w.user.id)}">${esc(w.user.displayName)}</a></h4>
+              <span class="mod-case__state mod-case__state--${w.user.status === 'banned' ? 'warned' : 'review'}">${w.user.status === 'banned' ? 'Account bloccato' : 'Ricorso'}</span>
+            </div>
+            <p class="mod-case__meta">Avvertimento del ${fmtDateTime(w.createdAt)} · motivi: ${w.case.reasons.map((r) => esc(r.label)).join(', ')}</p>
+            <ul class="mod-reports">${reports}</ul>
+            ${w.case.defense ? `<div class="mod-block"><span class="mod-block__label">Risposta alla segnalazione</span><p>${esc(w.case.defense)}</p></div>` : ''}
+            <div class="mod-block"><span class="mod-block__label">Motivazione dell'avvertimento</span><p>${esc(w.case.decisionNote || '')}</p></div>
+            <div class="mod-block"><span class="mod-block__label">Richiesta di riesame · ${fmtDateTime(w.appealAt)}</span><p>${esc(w.appealText)}</p></div>
+            ${outcome}
+          </article>`;
+      }).join('');
+    }
+
+    async function decideAppeal(article, outcome) {
+      const note = article.querySelector('textarea').value.trim();
+      if (note.length < 10) {
+        UI.toast('Scrivi la motivazione (almeno 10 caratteri).', 'error');
+        article.querySelector('textarea').focus();
+        return;
+      }
+      try {
+        const res = await api.admin.decideAppeal(article.dataset.warningId, { outcome, note });
+        UI.toast(
+          outcome === 'annulled'
+            ? (res.unbanned ? 'Avvertimento annullato: account sbloccato.' : 'Avvertimento annullato.')
+            : 'Avvertimento confermato.',
+          'success'
+        );
+        await renderModeration();
+      } catch (err) {
+        UI.toast('Decisione non riuscita: ' + errText(err), 'error');
+      }
+    }
+
     async function renderModeration() {
       const list = document.getElementById('moderation-list');
       const state = document.getElementById('moderation-state').value;
+      if (state.startsWith('appeals')) {
+        renderModerationCount();
+        return renderAppeals(list, state === 'appeals-decided');
+      }
       let res;
       try {
         res = await api.admin.listModerationCases({ state, limit: 100 });
@@ -905,9 +997,7 @@
         list.innerHTML = `<p>Segnalazioni non disponibili: ${esc(errText(err))}</p>`;
         return;
       }
-      const badge = document.getElementById('moderation-count');
-      badge.hidden = !res.counts.review;
-      badge.textContent = res.counts.review;
+      paintModerationBadge(res.counts);
       if (!res.data.length) {
         list.innerHTML = '<p style="color: var(--color-ink-soft); padding: var(--sp-4);">Nessun caso in questo elenco.</p>';
         return;
@@ -917,7 +1007,7 @@
         const reasons = c.reasons.map((r) => `${r.count}× ${esc(r.label)}`).join(' · ');
         const due = c.phase === 'defense' ? ` · risposta entro ${fmtDateTime(c.defenseDueAt)}` : '';
         return `
-          <article class="mod-case" data-case-id="${c.id}">
+          <article class="mod-case" data-case-id="${c.id}" data-active-warnings="${c.targetActiveWarnings}">
             <div class="mod-case__head">
               <h4 class="mod-case__title">
                 <a href="library.html?id=${encodeURIComponent(c.target.id)}">${esc(c.target.displayName)}</a>
@@ -994,9 +1084,16 @@
       }
       const run = async () => {
         try {
-          await api.admin.decideModerationCase(id, note ? { outcome, note } : { outcome });
-          UI.toast(outcome === 'warn' ? 'Avvertimento inviato.' : 'Segnalazione archiviata.', 'success');
-          await renderModeration();
+          const res = await api.admin.decideModerationCase(id, note ? { outcome, note } : { outcome });
+          UI.toast(
+            outcome !== 'warn'
+              ? 'Segnalazione archiviata.'
+              : res.targetBanned
+                ? 'Terzo avvertimento in corso: account bloccato, eliminazione fra 30 giorni.'
+                : 'Avvertimento inviato.',
+            'success'
+          );
+          await Promise.all([renderModeration(), renderKpi()]);
         } catch (err) {
           UI.toast('Decisione non riuscita: ' + errText(err), 'error');
         }
@@ -1004,7 +1101,7 @@
       if (outcome === 'warn') {
         askConfirm(
           'Dare un avvertimento?',
-          'La libreria riceve la motivazione via email e nel profilo; l\'avvertimento vale 12 mesi.',
+          `La libreria riceve la motivazione via email e nel profilo; l'avvertimento vale 12 mesi. Avvertimenti in corso di questa libreria: ${article.dataset.activeWarnings}${Number(article.dataset.activeWarnings) >= 2 ? ': con questo l\'account viene bloccato.' : '.'}`,
           run,
           { okLabel: 'Avvertimento' }
         );
@@ -1019,6 +1116,8 @@
       if (e.target.closest('[data-open-case]')) openCase(article);
       const decide = e.target.closest('[data-decide]');
       if (decide) decideCase(article, decide.dataset.decide);
+      const appeal = e.target.closest('[data-appeal]');
+      if (appeal) decideAppeal(article, appeal.dataset.appeal);
     });
 
     // ============= LOG =============
@@ -1026,6 +1125,7 @@
       'user.update': 'Utente modificato',
       'user.delete': 'Utente eliminato',
       'moderation.decide': 'Segnalazione di una libreria decisa',
+      'moderation.appeal': 'Ricorso deciso',
       'post.clear_reports': 'Segnalazioni archiviate',
       'post.delete': 'Post eliminato',
       'book.create': 'Volume aggiunto',

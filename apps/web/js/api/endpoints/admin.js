@@ -89,3 +89,13 @@ export function getModerationCase(caseId) {
 export function decideModerationCase(caseId, body) {
   return apiClient.post(`/api/admin/moderation/cases/${caseId}/decision`, { body });
 }
+
+/** Ricorsi contro gli avvertimenti: { state: pending|decided } */
+export function listAppeals(query = {}, options = {}) {
+  return apiClient.get('/api/admin/moderation/appeals', { query, ...options });
+}
+
+/** Esito del ricorso: { outcome: 'upheld'|'annulled', note } */
+export function decideAppeal(warningId, body) {
+  return apiClient.post(`/api/admin/moderation/warnings/${warningId}/appeal-decision`, { body });
+}

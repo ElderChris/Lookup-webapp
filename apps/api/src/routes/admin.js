@@ -10,6 +10,7 @@
 // =============================================================================
 
 import { requireAdmin } from '../lib/authHelpers.js';
+import { unbanUser } from '../lib/accountBan.js';
 import { logAdminAction } from '../lib/adminAudit.js';
 import {
   activateVerifiedAccount,
@@ -35,7 +36,7 @@ export default async function adminRoutes(fastify) {
           properties: {
             q: { type: 'string', maxLength: 100 },
             accountType: { type: 'string', enum: ['person', 'organization'] },
-            status: { type: 'string', enum: ['active', 'pending', 'suspended'] },
+            status: { type: 'string', enum: ['active', 'pending', 'suspended', 'banned'] },
             role: { type: 'string', enum: ['user', 'moderator', 'admin'] },
             limit: { type: 'integer', minimum: 1, maximum: 200, default: 100 },
             offset: { type: 'integer', minimum: 0, default: 0 },
@@ -123,7 +124,8 @@ export default async function adminRoutes(fastify) {
             bio: { type: ['string', 'null'] },
             city: { type: ['string', 'null'], maxLength: 150 },
             role: { type: 'string', enum: ['user', 'moderator', 'admin'] },
-            // active | pending (email da confermare) | suspended
+            // active | pending (email da confermare) | suspended. Un account
+            // bloccato per avvertimenti (banned) si sblocca con status active
             status: { type: 'string', enum: ['active', 'pending', 'suspended'] },
             emailVerified: { type: 'boolean' },
           },
@@ -157,6 +159,12 @@ export default async function adminRoutes(fastify) {
       // Conferma dell'email fatta dall'amministratore: come se l'utente
       // avesse aperto il link (account attivo, volumi pubblicati)
       const confirming = patch.emailVerified === true && !existing.emailVerified;
+      // Sblocco di un account bloccato per avvertimenti: niente piu'
+      // eliminazione programmata ne' link personale
+      const unbanning = existing.status === 'banned' && patch.status === 'active';
+      if (unbanning) {
+        await unbanUser({ prisma: fastify.prisma, log: request.log }, id);
+      }
       const updated = await fastify.prisma.user.update({
         where: { id },
         data: patch,

@@ -17,6 +17,7 @@
 
 import { auth } from '../lib/auth.js';
 import { trustedPageUrl } from '../lib/authLinks.js';
+import { isEmailBanned } from '../lib/accountBan.js';
 
 const ORG_CATEGORIES = [
   'biblioteca_pubblica',
@@ -198,6 +199,15 @@ export default async function registerRoutes(fastify) {
         if (found !== ids.length) {
           return fail(reply, 400, 'INVALID_CATEGORY', 'Categoria inesistente');
         }
+      }
+      // Email di un account eliminato dopo il blocco per avvertimenti
+      if (await isEmailBanned(fastify.prisma, email)) {
+        return fail(
+          reply,
+          403,
+          'EMAIL_BLOCKED',
+          "Con questa email non è possibile iscriversi. Per informazioni scrivi all'amministrazione."
+        );
       }
       const usernameTaken = await fastify.prisma.user.count({ where: { username } });
       if (usernameTaken) {

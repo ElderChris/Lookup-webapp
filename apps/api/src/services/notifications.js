@@ -23,6 +23,9 @@
 //   - moderation_report (la propria libreria e' stata segnalata; senza attore)
 //   - moderation_warning | moderation_dismissed (esito, alla libreria)
 //   - moderation_outcome (esito, a chi ha segnalato; attore = la libreria)
+//   - moderation_appeal (esito del riesame di un avvertimento)
+//   - loan_party_blocked (l'altra persona di un prestito in corso e' stata bloccata)
+//   - loan_cancelled anche per le richieste annullate dal blocco di un account
 //
 // Convenzione: la notifica appartiene al destinatario (userId = chi la riceve).
 // Il campo `actorId` è chi ha generato l'evento.
@@ -322,4 +325,45 @@ export async function notifyModerationOutcome(
       })
     )
   );
+}
+
+/** Esito del riesame di un avvertimento, all'interessato */
+export async function notifyAppealOutcome(ctx, { userId, outcome }) {
+  return emit(ctx, {
+    userId,
+    type: 'moderation_appeal',
+    message:
+      outcome === 'annulled'
+        ? 'Il riesame è stato accolto: il tuo avvertimento è stato annullato'
+        : "Il riesame non è stato accolto: l'avvertimento resta valido",
+  });
+}
+
+/**
+ * Blocco di un account: avvisa l'altra persona dei suoi prestiti.
+ * cancelled: richieste annullate; inHand: volumi gia' consegnati.
+ */
+export async function notifyBanCounterparts(ctx, { bannedId, bannedName, cancelled, inHand }) {
+  await Promise.allSettled([
+    ...cancelled.map((l) =>
+      emit(ctx, {
+        userId: l.recipientId,
+        actorId: bannedId,
+        bookId: l.book.id,
+        loanId: l.loanId,
+        type: 'loan_cancelled',
+        message: `L'account di ${bannedName} è stato bloccato: la richiesta per "${l.book.title}" è stata annullata`,
+      })
+    ),
+    ...inHand.map((l) =>
+      emit(ctx, {
+        userId: l.recipientId,
+        actorId: bannedId,
+        bookId: l.book.id,
+        loanId: l.loanId,
+        type: 'loan_party_blocked',
+        message: `L'account di ${bannedName} è stato bloccato: per "${l.book.title}" ancora in prestito scrivi all'amministrazione`,
+      })
+    ),
+  ]);
 }

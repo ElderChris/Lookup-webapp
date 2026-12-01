@@ -32,3 +32,25 @@ export function mine(options = {}) {
 export function defend(caseId, text) {
   return apiClient.post(`/api/me/moderation/cases/${caseId}/defense`, { body: { text } });
 }
+
+/** Ricorso contro un avvertimento (una volta, entro 14 giorni) */
+export function appeal(warningId, text) {
+  return apiClient.post(`/api/me/moderation/warnings/${warningId}/appeal`, { body: { text } });
+}
+
+// --- Account bloccato: link personale ricevuto per email, senza sessione ---
+
+/** Stato dell'account bloccato e avvertimenti */
+export function bannedInfo(token) {
+  return apiClient.get('/api/account/banned', { query: { token } });
+}
+
+/** Ricorso da un account bloccato */
+export function bannedAppeal(token, warningId, text) {
+  return apiClient.post('/api/account/banned/appeal', { body: { token, warningId, text } });
+}
+
+/** Indirizzo per scaricare i propri dati da un account bloccato */
+export function bannedExportUrl(token) {
+  return `/api/account/banned/export?token=${encodeURIComponent(token)}`;
+}
