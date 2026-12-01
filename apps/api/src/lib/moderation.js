@@ -28,6 +28,19 @@ export const WARNING_MONTHS = 12;
 export const REPORT_COOLDOWN_DAYS = 30;
 
 export const APPEAL_DAYS = 14;
+
+// Giuria
+export const JURY_SIZE = 5;
+export const JURY_MAJORITY = 3;
+export const VOTING_DAYS = 7;
+/** Requisiti del giurato: iscritto da almeno 3 mesi, un prestito concluso,
+    nessun avvertimento in corso, email confermata e account attivo */
+export const JUROR_MIN_ACCOUNT_MONTHS = 3;
+/** Revoca: casi lasciati scadere sugli ultimi N assegnati */
+export const JUROR_EXPIRED_LIMIT = 3;
+export const JUROR_EXPIRED_WINDOW = 10;
+/** Revoca: verdetti di avvertimento annullati in ricorso in 12 mesi */
+export const JUROR_OVERTURNED_LIMIT = 2;
 export const BAN_THRESHOLD = 3;
 export const BAN_DELETION_DAYS = 30;
 /** Per quanto si conserva l'impronta dell'email di un account eliminato */
@@ -73,13 +86,28 @@ export function cooldownStart(now = new Date()) {
 /**
  * Fase di un caso:
  *   defense  aperto, la libreria puo' ancora rispondere
- *   review   aperto, in attesa della decisione
+ *   drawing  difesa finita, giuria non ancora estratta (lo fa advanceCase)
+ *   voting   la giuria sta votando
+ *   review   decide l'amministratore (giurati insufficienti o nessuna maggioranza)
  *   warned | dismissed  chiuso
  */
 export function casePhase(c, now = new Date()) {
   if (c.status !== 'open') return c.status;
   if (!c.defenseAt && now < new Date(c.defenseDueAt)) return 'defense';
-  return 'review';
+  if (c.reviewMode === 'jury') return 'voting';
+  if (c.reviewMode === 'admin') return 'review';
+  return 'drawing';
+}
+
+/** Filtro Prisma dei casi in una fase */
+export function phaseWhere(state, now = new Date()) {
+  const defenseOver = { OR: [{ defenseAt: { not: null } }, { defenseDueAt: { lte: now } }] };
+  if (state === 'defense') return { status: 'open', defenseAt: null, defenseDueAt: { gt: now } };
+  if (state === 'drawing') return { status: 'open', reviewMode: null, ...defenseOver };
+  if (state === 'voting') return { status: 'open', reviewMode: 'jury' };
+  if (state === 'review') return { status: 'open', reviewMode: 'admin' };
+  if (state === 'closed') return { status: { in: ['warned', 'dismissed'] } };
+  return {};
 }
 
 /** Filtro Prisma degli avvertimenti in corso (non annullati, non scaduti) */

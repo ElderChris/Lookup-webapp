@@ -128,14 +128,20 @@
           <h3 style="font-family: var(--font-display); margin: 0;">Librerie segnalate dagli utenti</h3>
           <select id="moderation-state" class="form__input" style="max-width: 260px;" aria-label="Quali casi mostrare">
             <option value="review">Da decidere</option>
+            <option value="voting">In votazione della giuria</option>
             <option value="defense">In attesa della risposta</option>
             <option value="closed">Decisi</option>
             <option value="appeals">Ricorsi da decidere</option>
             <option value="appeals-decided">Ricorsi decisi</option>
+            <option value="jurors-candidate">Giurati: candidature</option>
+            <option value="jurors-active">Giurati attivi</option>
+            <option value="jurors-revoked">Giurati revocati</option>
           </select>
         </div>
         <p style="color: var(--color-ink-soft); margin-bottom: var(--sp-4);">
-          Una segnalazione si decide dopo la risposta della libreria o allo scadere dei 3 giorni.
+          Dopo la risposta della libreria, o allo scadere dei 3 giorni, vengono estratti 5 giurati
+          fra i volontari approvati: con 3 voti su 5 la giuria decide. Qui arrivano solo i casi
+          senza giurati sufficienti o senza maggioranza allo scadere dei 7 giorni di voto.
           <strong>Avvertimento</strong>: vale 12 mesi, la motivazione la legge la libreria.
           <strong>Archivia</strong>: nessuna violazione. Chi ha segnalato riceve l'esito; la libreria
           non vede mai i nomi di chi l'ha segnalata. Al terzo avvertimento in corso l'account viene
@@ -174,6 +180,7 @@
             <option value="user.delete">Utente eliminato</option>
             <option value="moderation.decide">Segnalazione di una libreria decisa</option>
             <option value="moderation.appeal">Ricorso deciso</option>
+            <option value="juror.update">Giurato accettato, rifiutato o revocato</option>
             <option value="post.clear_reports">Segnalazioni archiviate</option>
             <option value="post.delete">Post eliminato</option>
             <option value="book.update">Volume modificato</option>
@@ -899,6 +906,8 @@
     // ============= LIBRERIE SEGNALATE =============
     const PHASES = {
       defense: ['In attesa della risposta', 'defense'],
+      drawing: ['In attesa del sorteggio', 'review'],
+      voting: ['In votazione', 'defense'],
       review: ['Da decidere', 'review'],
       warned: ['Avvertimento', 'warned'],
       dismissed: ['Archiviata', 'dismissed'],
@@ -962,6 +971,76 @@
       }).join('');
     }
 
+    async function renderJurors(list, status) {
+      let res;
+      try {
+        res = await api.admin.listJurors({ status });
+      } catch (err) {
+        list.innerHTML = `<p>Giurati non disponibili: ${esc(errText(err))}</p>`;
+        return;
+      }
+      const counts = res.counts || {};
+      const head = `<p class="mod-case__meta">Candidature: ${counts.candidate || 0} · attivi: ${counts.active || 0} · revocati: ${counts.revoked || 0}.
+        Per ogni caso servono 5 giurati attivi non coinvolti.</p>`;
+      if (!res.data.length) {
+        list.innerHTML = head + '<p style="color: var(--color-ink-soft); padding: var(--sp-4);">Nessuno in questo elenco.</p>';
+        return;
+      }
+      list.innerHTML = head + res.data.map((j) => {
+        const req = j.requirements.ok
+          ? '<span class="status-pill status-pill--ok">requisiti ok</span>'
+          : `<span class="status-pill status-pill--off">manca: ${esc(j.requirements.missing.join('; '))}</span>`;
+        let actions = '';
+        if (status === 'candidate' || status === 'revoked') {
+          actions = `
+            <textarea class="form__textarea" rows="2" maxlength="1000" aria-label="Nota (facoltativa)" placeholder="Nota (facoltativa, la legge l'utente)"></textarea>
+            <div class="admin-modal__actions">
+              ${status === 'candidate' ? '<button type="button" class="btn btn--ghost btn--small" data-juror="reject">Rifiuta</button>' : ''}
+              <button type="button" class="btn btn--primary btn--small" data-juror="approve" ${j.requirements.ok ? '' : 'disabled'}>${status === 'candidate' ? 'Accetta' : 'Reintegra'}</button>
+            </div>`;
+        } else if (status === 'active') {
+          actions = `
+            <textarea class="form__textarea" rows="2" maxlength="1000" aria-label="Motivo della revoca" placeholder="Motivo della revoca (obbligatorio, lo legge il giurato)"></textarea>
+            <div class="admin-modal__actions">
+              <button type="button" class="btn btn--ghost btn--small btn--danger" data-juror="revoke">Revoca</button>
+            </div>`;
+        }
+        return `
+          <article class="mod-case" data-juror-id="${esc(j.user.id)}">
+            <div class="mod-case__head">
+              <h4 class="mod-case__title"><a href="library.html?id=${encodeURIComponent(j.user.id)}">${esc(j.user.displayName)}</a></h4>
+              ${req}
+            </div>
+            <p class="mod-case__meta">Iscritto dal ${fmtDate(j.user.createdAt)} · candidatura del ${fmtDateTime(j.appliedAt)} ·
+              casi assegnati ${j.assigned}, votati ${j.voted}, scaduti ${j.expired}</p>
+            ${j.motivation ? `<div class="mod-block"><span class="mod-block__label">Motivazione</span><p>${esc(j.motivation)}</p></div>` : ''}
+            ${j.statusNote ? `<div class="mod-block"><span class="mod-block__label">Nota</span><p>${esc(j.statusNote)}</p></div>` : ''}
+            ${actions}
+          </article>`;
+      }).join('');
+    }
+
+    async function decideJuror(article, what) {
+      const id = article.dataset.jurorId;
+      const note = article.querySelector('textarea')?.value.trim() || '';
+      try {
+        if (what === 'revoke') {
+          if (note.length < 10) {
+            UI.toast('Scrivi il motivo della revoca (almeno 10 caratteri).', 'error');
+            return;
+          }
+          await api.admin.revokeJuror(id, note);
+          UI.toast('Ruolo di giurato revocato.', 'success');
+        } else {
+          await api.admin.decideJuror(id, note ? { approve: what === 'approve', note } : { approve: what === 'approve' });
+          UI.toast(what === 'approve' ? 'Giurato accettato.' : 'Candidatura rifiutata.', 'success');
+        }
+        await renderModeration();
+      } catch (err) {
+        UI.toast('Operazione non riuscita: ' + errText(err), 'error');
+      }
+    }
+
     async function decideAppeal(article, outcome) {
       const note = article.querySelector('textarea').value.trim();
       if (note.length < 10) {
@@ -990,6 +1069,10 @@
         renderModerationCount();
         return renderAppeals(list, state === 'appeals-decided');
       }
+      if (state.startsWith('jurors-')) {
+        renderModerationCount();
+        return renderJurors(list, state.slice('jurors-'.length));
+      }
       let res;
       try {
         res = await api.admin.listModerationCases({ state, limit: 100 });
@@ -1005,7 +1088,15 @@
       list.innerHTML = res.data.map((c) => {
         const [label, key] = PHASES[c.phase] || [c.phase, 'review'];
         const reasons = c.reasons.map((r) => `${r.count}× ${esc(r.label)}`).join(' · ');
-        const due = c.phase === 'defense' ? ` · risposta entro ${fmtDateTime(c.defenseDueAt)}` : '';
+        const due = c.phase === 'defense'
+          ? ` · risposta entro ${fmtDateTime(c.defenseDueAt)}`
+          : c.phase === 'voting'
+            ? ` · voti ${c.votes}/5, entro ${fmtDateTime(c.votingDueAt)}`
+            : '';
+        const why = c.adminReason === 'no_jurors'
+          ? ' · <strong>giurati insufficienti</strong>'
+          : c.adminReason === 'no_majority' ? ' · <strong>nessuna maggioranza</strong>' : '';
+        const by = c.decidedBy ? ` · deciso da ${c.decidedBy === 'jury' ? 'la giuria' : "l'amministrazione"}` : '';
         return `
           <article class="mod-case" data-case-id="${c.id}" data-active-warnings="${c.targetActiveWarnings}">
             <div class="mod-case__head">
@@ -1015,7 +1106,7 @@
               <span class="mod-case__state mod-case__state--${key}">${label}</span>
             </div>
             <p class="mod-case__meta">
-              Aperto il ${fmtDateTime(c.createdAt)}${due} ·
+              Aperto il ${fmtDateTime(c.createdAt)}${due}${why}${by} ·
               ${c.reportsCount} ${c.reportsCount === 1 ? 'segnalazione' : 'segnalazioni'} ·
               ${c.hasDefense ? 'la libreria ha risposto' : 'nessuna risposta'} ·
               avvertimenti in corso: <strong>${c.targetActiveWarnings}</strong>
@@ -1054,6 +1145,15 @@
         ? `<div class="mod-block"><span class="mod-block__label">Risposta della libreria · ${fmtDateTime(c.defenseAt)}</span><p>${esc(c.defense)}</p></div>`
         : `<div class="mod-block"><span class="mod-block__label">Risposta della libreria</span><p>${c.phase === 'defense' ? `Può rispondere fino al ${fmtDateTime(c.defenseDueAt)}.` : 'Nessuna risposta entro i 3 giorni.'}</p></div>`;
       const history = `<p class="mod-case__meta">Altri casi su questa libreria: ${c.targetPreviousCases} · avvertimenti in corso: ${c.targetActiveWarnings.length}</p>`;
+      const VOTE = { warn: 'avvertimento', dismiss: 'nessuna violazione' };
+      const jury = c.jurors.length
+        ? `<div class="mod-block"><span class="mod-block__label">Giuria (voti riservati)</span>
+             <ul class="mod-reports" style="margin: 4px 0 0;">${c.jurors.map((j) => `
+               <li><span class="mod-reports__reason">${esc(j.user.displayName)}</span>
+                 <span class="mod-reports__who">${j.vote ? `${VOTE[j.vote]} · ${fmtDateTime(j.votedAt)}` : j.expired ? 'non ha votato in tempo' : 'non ha ancora votato'}</span>
+                 ${j.comment ? `<span class="mod-reports__note">${esc(j.comment)}</span>` : ''}</li>`).join('')}
+             </ul></div>`
+        : '';
       let action = '';
       if (c.phase === 'review') {
         action = `
@@ -1068,7 +1168,7 @@
       } else if (c.decidedAt) {
         action = `<div class="mod-block"><span class="mod-block__label">Decisione · ${fmtDateTime(c.decidedAt)}</span><p>${c.status === 'warned' ? 'Avvertimento' : 'Archiviata'}${c.decisionNote ? `: ${esc(c.decisionNote)}` : ''}</p></div>`;
       }
-      box.innerHTML = `${history}<ul class="mod-reports">${reports}</ul>${defense}${action}`;
+      box.innerHTML = `${history}<ul class="mod-reports">${reports}</ul>${defense}${jury}${action}`;
       box.hidden = false;
       btn.setAttribute('aria-expanded', 'true');
       btn.textContent = 'Nascondi i dettagli';
@@ -1118,6 +1218,8 @@
       if (decide) decideCase(article, decide.dataset.decide);
       const appeal = e.target.closest('[data-appeal]');
       if (appeal) decideAppeal(article, appeal.dataset.appeal);
+      const jurorBtn = e.target.closest('[data-juror]');
+      if (jurorBtn) decideJuror(article, jurorBtn.dataset.juror);
     });
 
     // ============= LOG =============
@@ -1126,6 +1228,7 @@
       'user.delete': 'Utente eliminato',
       'moderation.decide': 'Segnalazione di una libreria decisa',
       'moderation.appeal': 'Ricorso deciso',
+      'juror.update': 'Giurato accettato, rifiutato o revocato',
       'post.clear_reports': 'Segnalazioni archiviate',
       'post.delete': 'Post eliminato',
       'book.create': 'Volume aggiunto',
@@ -1175,8 +1278,9 @@
     // ============= JOB IN BACKGROUND =============
     const QUEUES = {
       'overdue-loans': 'Prestiti in ritardo: solleciti via email e notifica. Ogni ora.',
-      retention: 'Cancella log admin oltre 12 mesi, iscrizioni mai confermate oltre 30 giorni, sessioni e link scaduti. Ogni notte alle 3:00 UTC.',
+      retention: 'Cancella log admin oltre 12 mesi, iscrizioni mai confermate oltre 30 giorni, sessioni e link scaduti, account bloccati da 30 giorni e impronte delle email scadute. Ogni notte alle 3:00 UTC.',
       'upcoming-deadline': 'Promemoria per i prestiti che scadono nei prossimi 3 giorni. Ogni mattina alle 9:00 UTC.',
+      moderation: 'Estrae le giurie dei casi con la difesa finita e passa all\'amministrazione i voti scaduti senza maggioranza. Ogni 15 minuti.',
     };
     async function renderJobsStatus() {
       const box = document.getElementById('jobs-status');

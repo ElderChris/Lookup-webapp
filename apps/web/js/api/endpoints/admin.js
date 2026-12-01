@@ -99,3 +99,20 @@ export function listAppeals(query = {}, options = {}) {
 export function decideAppeal(warningId, body) {
   return apiClient.post(`/api/admin/moderation/warnings/${warningId}/appeal-decision`, { body });
 }
+
+/** Giurati e candidature: { status: candidate|active|revoked|rejected|withdrawn } */
+export function listJurors(query = {}, options = {}) {
+  return apiClient.get('/api/admin/jurors', { query, ...options });
+}
+
+/** Accetta o rifiuta un giurato (anche reintegro): { approve, note? } */
+export function decideJuror(userId, body) {
+  return apiClient.post(`/api/admin/jurors/${encodeURIComponent(userId)}/decision`, { body });
+}
+
+/** Revoca il ruolo di giurato: { note } */
+export function revokeJuror(userId, note) {
+  return apiClient.post(`/api/admin/jurors/${encodeURIComponent(userId)}/revoke`, {
+    body: { note },
+  });
+}

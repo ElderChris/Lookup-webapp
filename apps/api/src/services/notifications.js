@@ -26,6 +26,8 @@
 //   - moderation_appeal (esito del riesame di un avvertimento)
 //   - loan_party_blocked (l'altra persona di un prestito in corso e' stata bloccata)
 //   - loan_cancelled anche per le richieste annullate dal blocco di un account
+//   - jury_case (estratto come giurato per un caso)
+//   - jury_status (candidatura accettata o rifiutata, ruolo revocato)
 //
 // Convenzione: la notifica appartiene al destinatario (userId = chi la riceve).
 // Il campo `actorId` è chi ha generato l'evento.
@@ -366,4 +368,24 @@ export async function notifyBanCounterparts(ctx, { bannedId, bannedName, cancell
       })
     ),
   ]);
+}
+
+/** A un giurato estratto per un caso */
+export async function notifyJuryCase(ctx, { jurorId, targetName, votingDueAt }) {
+  const due = new Date(votingDueAt).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+  return emit(ctx, {
+    userId: jurorId,
+    type: 'jury_case',
+    message: `Sei nella giuria di una segnalazione su «${targetName}»: vota entro il ${due}`,
+  });
+}
+
+/** Stato del ruolo di giurato */
+export async function notifyJurorStatus(ctx, { userId, status }) {
+  const MESSAGES = {
+    active: 'La tua candidatura a giurato è stata accettata',
+    rejected: 'La tua candidatura a giurato non è stata accettata',
+    revoked: 'Il tuo ruolo di giurato è stato revocato',
+  };
+  return emit(ctx, { userId, type: 'jury_status', message: MESSAGES[status] });
 }

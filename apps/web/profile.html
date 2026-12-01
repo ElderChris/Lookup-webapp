@@ -59,6 +59,8 @@
         <!-- Compare solo se la libreria ha ricevuto segnalazioni o avvertimenti -->
         <button role="tab" aria-selected="false" aria-controls="panel-moderation" id="tab-moderation"
                 class="tab-btn" data-tab="moderation" hidden>Moderazione</button>
+        <button role="tab" aria-selected="false" aria-controls="panel-jury" id="tab-jury"
+                class="tab-btn" data-tab="jury">Giuria</button>
         <button role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings"
                 class="tab-btn" data-tab="settings">Impostazioni</button>
       </div>
@@ -152,6 +154,18 @@
           Al terzo avvertimento in corso l'account viene bloccato.
         </p>
         <div id="moderation-content"></div>
+      </div>
+
+      <!-- Pannello: giuria della comunita' (candidatura, casi assegnati, voto) -->
+      <div role="tabpanel" id="panel-jury" aria-labelledby="tab-jury" hidden>
+        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Giuria della comunità</h2>
+        <p class="builder-section__lead" style="margin-bottom: 1.5rem;">
+          Le segnalazioni sulle librerie le esamina una giuria di 5 utenti estratti a sorte fra
+          i giurati volontari. Ogni giurato legge segnalazioni e risposta, senza sapere chi ha
+          segnalato, e vota entro 7 giorni: con almeno 3 voti la libreria riceve un avvertimento.
+          I voti degli altri giurati e le motivazioni restano riservati.
+        </p>
+        <div id="jury-content"><p class="mod-case__meta">Caricamento…</p></div>
       </div>
 
       <!-- Pannello: impostazioni (solo impostazioni reali, salvate sul server) -->
@@ -692,6 +706,8 @@
         const box = document.getElementById('moderation-content');
         const STATE = {
           defense: ['In attesa della tua risposta', 'defense'],
+          drawing: ['In attesa della giuria', 'review'],
+          voting: ['In esame dalla giuria', 'review'],
           review: ['In esame', 'review'],
           warned: ['Avvertimento', 'warned'],
           dismissed: ['Archiviata', 'dismissed'],
@@ -790,6 +806,152 @@
         });
       }
 
+      /* =========================================================
+         GIURIA: candidatura, casi assegnati, voto
+         ========================================================= */
+      async function loadJury() {
+        const box = document.getElementById('jury-content');
+        let data;
+        try {
+          data = await window.LB_API.moderation.jury();
+        } catch (err) {
+          box.innerHTML = `<p class="alert alert--error">${esc(err.message || 'Giuria non disponibile.')}</p>`;
+          return;
+        }
+        renderJury(data);
+      }
+
+      function renderJury(data) {
+        const box = document.getElementById('jury-content');
+        const j = data.juror;
+        const el = data.eligibility;
+        const applyForm = `
+          <form class="mod-defense-form form" id="jury-apply-form" novalidate>
+            <label class="form__label" for="jury-motivation">Perché vuoi fare il giurato</label>
+            <textarea id="jury-motivation" class="form__textarea" rows="3" minlength="20" maxlength="1000" required
+                      placeholder="Due righe sul tuo rapporto con la comunità: le legge l'amministrazione."></textarea>
+            <div class="form__actions"><button type="submit" class="btn btn--primary btn--small">Candidati</button></div>
+          </form>`;
+        const requirements = el.ok
+          ? applyForm
+          : `<p class="mod-case__meta">Per candidarti ti manca: ${el.missing.map(esc).join('; ')}.</p>`;
+        let status;
+        if (!j || j.status === 'withdrawn') {
+          status = `<p>Per fare il giurato servono: iscrizione da almeno 3 mesi, almeno un prestito concluso
+                    (dato o ricevuto), nessun avvertimento in corso. La candidatura la approva l'amministrazione.</p>${requirements}`;
+        } else if (j.status === 'candidate') {
+          status = `<p>Candidatura inviata il ${fmtDay(j.appliedAt)}: in attesa dell'amministrazione.</p>
+                    <button type="button" class="btn btn--ghost btn--small" data-jury-withdraw>Ritira la candidatura</button>`;
+        } else if (j.status === 'active') {
+          status = `<p><strong>Sei un giurato</strong> dal ${fmtDay(j.decidedAt)}. Casi assegnati: ${data.stats.assigned},
+                    votati: ${data.stats.voted}, lasciati scadere: ${data.stats.expired}.
+                    Con 3 casi scaduti sugli ultimi 10, o 2 avvertimenti votati e poi annullati in ricorso in un anno,
+                    il ruolo si perde.</p>
+                    <button type="button" class="btn btn--ghost btn--small" data-jury-withdraw>Rinuncia al ruolo</button>`;
+        } else {
+          const label = j.status === 'revoked' ? 'Il tuo ruolo di giurato è stato revocato' : 'La tua candidatura non è stata accettata';
+          status = `<p>${label}${j.statusNote ? `: ${esc(j.statusNote)}` : '.'} Puoi candidarti di nuovo.</p>${requirements}`;
+        }
+        const cases = data.cases.map((c) => {
+          const reports = c.reports.map((r) => `
+            <li><span class="mod-reports__reason">${esc(r.label)}</span>${r.note ? `<span class="mod-reports__note">${esc(r.note)}</span>` : ''}</li>`).join('');
+          const defense = c.defense
+            ? `<div class="mod-block"><span class="mod-block__label">Risposta della libreria</span><p>${esc(c.defense)}</p></div>`
+            : '<div class="mod-block"><span class="mod-block__label">Risposta della libreria</span><p>Nessuna risposta entro i 3 giorni.</p></div>';
+          let action = '';
+          if (c.phase === 'voting' && !c.myVote) {
+            action = `
+              <form class="mod-defense-form form" data-jury-case="${c.id}" novalidate>
+                <label class="form__label" for="vote-comment-${c.id}">Motivazione (facoltativa, la legge solo l'amministrazione)</label>
+                <textarea id="vote-comment-${c.id}" class="form__textarea" rows="2" maxlength="1000"></textarea>
+                <div class="form__actions" style="gap: .5rem; display: flex; flex-wrap: wrap;">
+                  <button type="button" class="btn btn--ghost btn--small" data-vote="dismiss">Nessuna violazione</button>
+                  <button type="button" class="btn btn--primary btn--small" data-vote="warn">Avvertimento</button>
+                </div>
+              </form>`;
+          } else {
+            const mine = c.myVote
+              ? `Hai votato: <strong>${c.myVote === 'warn' ? 'avvertimento' : 'nessuna violazione'}</strong>.`
+              : c.expired ? 'Non hai votato in tempo.' : 'Non hai votato.';
+            const outcome = c.status === 'warned' ? ' Esito: avvertimento.'
+              : c.status === 'dismissed' ? ' Esito: nessuna violazione.'
+              : c.phase === 'review' ? " Il caso è passato all'amministrazione." : '';
+            action = `<p class="mod-case__meta">${mine}${outcome}</p>`;
+          }
+          const stateKey = c.phase === 'voting' ? 'defense' : c.status === 'warned' ? 'warned' : c.status === 'dismissed' ? 'dismissed' : 'review';
+          const stateLabel = c.phase === 'voting'
+            ? (c.myVote ? 'In votazione' : `Vota entro il ${fmtDayTime(c.votingDueAt)}`)
+            : c.status === 'open' ? 'In esame' : 'Chiuso';
+          return `
+            <article class="mod-case">
+              <div class="mod-case__head">
+                <h3 class="mod-case__title"><a href="library.html?id=${encodeURIComponent(c.target.id)}" target="_blank" rel="noopener">${esc(c.target.displayName)}</a></h3>
+                <span class="mod-case__state mod-case__state--${stateKey}">${stateLabel}</span>
+              </div>
+              <p class="mod-case__meta">Segnalazione del ${fmtDay(c.createdAt)} · avvertimenti in corso della libreria: ${c.targetActiveWarnings}</p>
+              <ul class="mod-reports">${reports}</ul>
+              ${defense}
+              ${action}
+            </article>`;
+        }).join('');
+        box.innerHTML = `<div class="mod-case">${status}</div>${cases ? `<h3 style="margin: 1.5rem 0 1rem;">Casi assegnati</h3>${cases}` : ''}`;
+
+        box.querySelector('#jury-apply-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const text = box.querySelector('#jury-motivation').value.trim();
+          if (text.length < 20) {
+            UI.toast('Scrivi almeno 20 caratteri.', 'error');
+            return;
+          }
+          try {
+            await window.LB_API.moderation.applyJuror(text);
+            UI.toast("Candidatura inviata: ti avviseremo dell'esito.", 'success');
+            loadJury();
+          } catch (err) {
+            UI.toast(err.message || 'Invio non riuscito. Riprova.', 'error');
+          }
+        });
+        box.querySelector('[data-jury-withdraw]')?.addEventListener('click', async () => {
+          const ok = await UI.confirm({
+            title: j.status === 'active' ? 'Rinunciare al ruolo di giurato?' : 'Ritirare la candidatura?',
+            message: j.status === 'active' ? 'Non verrai più estratto; i casi già assegnati restano da votare.' : 'Potrai candidarti di nuovo in seguito.',
+            okLabel: 'Conferma',
+            cancelLabel: 'Indietro',
+          });
+          if (!ok) return;
+          try {
+            await window.LB_API.moderation.withdrawJuror();
+            loadJury();
+          } catch (err) {
+            UI.toast(err.message || 'Operazione non riuscita.', 'error');
+          }
+        });
+        box.querySelectorAll('form[data-jury-case]').forEach((form) => {
+          form.addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-vote]');
+            if (!b) return;
+            const v = b.dataset.vote;
+            const ok = await UI.confirm({
+              title: v === 'warn' ? 'Votare per l\'avvertimento?' : 'Votare «nessuna violazione»?',
+              message: 'Il voto non si può cambiare.',
+              okLabel: 'Vota',
+              cancelLabel: 'Indietro',
+            });
+            if (!ok) return;
+            form.querySelectorAll('button').forEach((x) => (x.disabled = true));
+            try {
+              const comment = form.querySelector('textarea').value.trim();
+              await window.LB_API.moderation.vote(form.dataset.juryCase, v, comment);
+              UI.toast('Voto registrato.', 'success');
+              loadJury();
+            } catch (err) {
+              form.querySelectorAll('button').forEach((x) => (x.disabled = false));
+              UI.toast(err.message || 'Voto non registrato.', 'error');
+            }
+          });
+        });
+      }
+
       // Gestione tab (accessibile da tastiera)
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -811,6 +973,8 @@
           if (btn.dataset.tab === 'requests') renderLenderLoansTab();
           // popola la tab Post quando viene aperta
           if (btn.dataset.tab === 'posts') renderPostsTab(user.id);
+          // popola la tab Giuria quando viene aperta
+          if (btn.dataset.tab === 'jury') loadJury();
         });
       });
 

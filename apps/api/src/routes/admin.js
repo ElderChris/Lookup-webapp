@@ -707,12 +707,13 @@ export default async function adminRoutes(fastify) {
       await requireAdmin(request, fastify);
       // Import dinamico per evitare di caricare BullMQ se disabilitato
       try {
-        const { overdueLoansQueue, retentionQueue, upcomingDeadlineQueue } =
+        const { overdueLoansQueue, retentionQueue, upcomingDeadlineQueue, moderationQueue } =
           await import('../jobs/queue.js');
         const queues = {
           'overdue-loans': overdueLoansQueue,
           retention: retentionQueue,
           'upcoming-deadline': upcomingDeadlineQueue,
+          moderation: moderationQueue,
         };
         const stats = {};
         for (const [name, queue] of Object.entries(queues)) {
@@ -763,7 +764,10 @@ export default async function adminRoutes(fastify) {
         params: {
           type: 'object',
           properties: {
-            queue: { type: 'string', enum: ['overdue-loans', 'retention', 'upcoming-deadline'] },
+            queue: {
+              type: 'string',
+              enum: ['overdue-loans', 'retention', 'upcoming-deadline', 'moderation'],
+            },
           },
           required: ['queue'],
         },
@@ -773,12 +777,13 @@ export default async function adminRoutes(fastify) {
       const adminId = await requireAdmin(request, fastify);
       const { queue: queueName } = request.params;
       try {
-        const { overdueLoansQueue, retentionQueue, upcomingDeadlineQueue } =
+        const { overdueLoansQueue, retentionQueue, upcomingDeadlineQueue, moderationQueue } =
           await import('../jobs/queue.js');
         const queues = {
           'overdue-loans': overdueLoansQueue,
           retention: retentionQueue,
           'upcoming-deadline': upcomingDeadlineQueue,
+          moderation: moderationQueue,
         };
         const queue = queues[queueName];
         if (!queue) {

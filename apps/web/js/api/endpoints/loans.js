@@ -128,6 +128,12 @@ export const loans = {
     return loans._transition(loanId, 'mark_returned');
   },
 
+  /** Chiusura di un prestito in corso quando l'altra persona e' stata
+      bloccata: returned = il volume e' tornato al proprietario */
+  closeBlocked(loanId, returned) {
+    return apiClient.post(`/api/loans/${loanId}/close-blocked`, { body: { returned } });
+  },
+
   // ---------------------------------------------------------------------------
   // Messaggi (chat interna al prestito)
   // ---------------------------------------------------------------------------

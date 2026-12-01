@@ -30,6 +30,8 @@ export const LOAN_STATUS_LABEL = {
   borrowed: 'Prestato',
   returning: 'Restituzione in corso',
   returned: 'Restituito',
+  // Fuori dalla timeline: chiuso da chi resta dopo il blocco dell'altra persona
+  closed: 'Chiuso senza restituzione',
 };
 export const LOAN_STATUS_HINT = {
   requested: 'In attesa di conferma dal prestatore',
@@ -37,4 +39,15 @@ export const LOAN_STATUS_HINT = {
   borrowed: 'Il volume è in tuo possesso. Quando hai finito, avvia la restituzione',
   returning: 'In attesa che il prestatore confermi la ricezione del volume',
   returned: 'Restituzione completata. Grazie!',
+  closed: "Prestito chiuso: l'account dell'altra persona è stato bloccato",
+};
+/* Gli stessi momenti visti dal prestatore (i testi sopra parlano a chi ha
+   chiesto il volume) */
+export const LOAN_STATUS_HINT_LENDER = {
+  requested: 'Accetta o rifiuta la richiesta',
+  confirmed: 'Quando consegni il volume, premi «Volume consegnato»',
+  borrowed: 'Il volume è in prestito: riceverai una notifica quando inizierà la restituzione',
+  returning: 'Quando riavrai il volume, conferma la restituzione',
+  returned: 'Restituzione completata. Grazie!',
+  closed: "Prestito chiuso: l'account dell'altra persona è stato bloccato",
 };
