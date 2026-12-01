@@ -688,6 +688,9 @@
          ========================================================= */
       const fmtDay = (d) => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
       const fmtDayTime = (d) => new Date(d).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+      // «entro l'8 dicembre», «dal 1° marzo»: preposizione e data insieme
+      const onDay = (prep, d) => window.LB_UI.withPrep(prep, fmtDay(d));
+      const onDayTime = (prep, d) => window.LB_UI.withPrep(prep, fmtDayTime(d));
 
       async function loadModeration(open) {
         let data;
@@ -716,7 +719,7 @@
         const summary = `
           <div class="mod-summary">
             <span class="mod-warnings">Avvertimenti in corso: <strong>${warnings.length}</strong> su 3</span>
-            ${warnings.map((w) => `<span class="mod-case__meta">uno valido fino al ${fmtDay(w.expiresAt)}</span>`).join('')}
+            ${warnings.map((w) => `<span class="mod-case__meta">uno valido fino ${onDay('al', w.expiresAt)}</span>`).join('')}
           </div>`;
         const cases = data.cases.map((c) => {
           const [stateLabel, stateKey] = STATE[c.phase] || [c.phase, 'review'];
@@ -731,7 +734,7 @@
           } else if (c.phase === 'defense') {
             answer = `
               <form class="mod-defense-form form" data-case="${c.id}" novalidate>
-                <label class="form__label" for="defense-${c.id}">La tua risposta (una sola volta, entro il ${fmtDayTime(c.defenseDueAt)})</label>
+                <label class="form__label" for="defense-${c.id}">La tua risposta (una sola volta, entro ${onDayTime('il', c.defenseDueAt)})</label>
                 <textarea id="defense-${c.id}" class="form__textarea" rows="4" minlength="10" maxlength="2000" required
                           placeholder="Spiega la tua versione dei fatti: verrà letta da chi esamina la segnalazione."></textarea>
                 <div class="form__actions"><button type="submit" class="btn btn--primary btn--small">Invia la risposta</button></div>
@@ -744,7 +747,7 @@
                    ? 'Nessuna violazione: segnalazione archiviata.'
                    : w.revokedAt
                      ? 'Avvertimento annullato.'
-                     : `Avvertimento, valido fino al ${fmtDay(w.expiresAt)}.`}${c.decisionNote ? `\n${esc(c.decisionNote)}` : ''}</p></div>`
+                     : `Avvertimento, valido fino ${onDay('al', w.expiresAt)}.`}${c.decisionNote ? `\n${esc(c.decisionNote)}` : ''}</p></div>`
             : '';
           // Riesame dell'avvertimento: chiesto, deciso o ancora possibile
           let appeal = '';
@@ -756,7 +759,7 @@
           } else if (w && w.canAppeal) {
             appeal = `
               <form class="mod-defense-form mod-appeal-form form" data-warning="${w.id}" novalidate>
-                <label class="form__label" for="appeal-${w.id}">Chiedi un riesame (una volta, entro il ${fmtDayTime(w.appealDueAt)})</label>
+                <label class="form__label" for="appeal-${w.id}">Chiedi un riesame (una volta, entro ${onDayTime('il', w.appealDueAt)})</label>
                 <textarea id="appeal-${w.id}" class="form__textarea" rows="4" minlength="10" maxlength="2000" required
                           placeholder="Perché l'avvertimento non è giusto: lo legge l'amministrazione."></textarea>
                 <div class="form__actions"><button type="submit" class="btn btn--ghost btn--small">Chiedi il riesame</button></div>
@@ -765,7 +768,7 @@
           return `
             <article class="mod-case">
               <div class="mod-case__head">
-                <h3 class="mod-case__title">Segnalazione del ${fmtDay(c.createdAt)}</h3>
+                <h3 class="mod-case__title">Segnalazione ${onDay('del', c.createdAt)}</h3>
                 <span class="mod-case__state mod-case__state--${stateKey}">${stateLabel}</span>
               </div>
               <p class="mod-case__meta">${c.reports.length === 1 ? '1 segnalazione' : `${c.reports.length} segnalazioni`}</p>
@@ -840,10 +843,10 @@
           status = `<p>Per fare il giurato servono: iscrizione da almeno 3 mesi, almeno un prestito concluso
                     (dato o ricevuto), nessun avvertimento in corso. La candidatura la approva l'amministrazione.</p>${requirements}`;
         } else if (j.status === 'candidate') {
-          status = `<p>Candidatura inviata il ${fmtDay(j.appliedAt)}: in attesa dell'amministrazione.</p>
+          status = `<p>Candidatura inviata ${onDay('il', j.appliedAt)}: in attesa dell'amministrazione.</p>
                     <button type="button" class="btn btn--ghost btn--small" data-jury-withdraw>Ritira la candidatura</button>`;
         } else if (j.status === 'active') {
-          status = `<p><strong>Sei un giurato</strong> dal ${fmtDay(j.decidedAt)}. Casi assegnati: ${data.stats.assigned},
+          status = `<p><strong>Sei un giurato</strong> ${onDay('dal', j.decidedAt)}. Casi assegnati: ${data.stats.assigned},
                     votati: ${data.stats.voted}, lasciati scadere: ${data.stats.expired}.
                     Con 3 casi scaduti sugli ultimi 10, o 2 avvertimenti votati e poi annullati in ricorso in un anno,
                     il ruolo si perde.</p>
@@ -880,7 +883,7 @@
           }
           const stateKey = c.phase === 'voting' ? 'defense' : c.status === 'warned' ? 'warned' : c.status === 'dismissed' ? 'dismissed' : 'review';
           const stateLabel = c.phase === 'voting'
-            ? (c.myVote ? 'In votazione' : `Vota entro il ${fmtDayTime(c.votingDueAt)}`)
+            ? (c.myVote ? 'In votazione' : `Vota entro ${onDayTime('il', c.votingDueAt)}`)
             : c.status === 'open' ? 'In esame' : 'Chiuso';
           return `
             <article class="mod-case">
@@ -888,7 +891,7 @@
                 <h3 class="mod-case__title"><a href="library.html?id=${encodeURIComponent(c.target.id)}" target="_blank" rel="noopener">${esc(c.target.displayName)}</a></h3>
                 <span class="mod-case__state mod-case__state--${stateKey}">${stateLabel}</span>
               </div>
-              <p class="mod-case__meta">Segnalazione del ${fmtDay(c.createdAt)} · avvertimenti in corso della libreria: ${c.targetActiveWarnings}</p>
+              <p class="mod-case__meta">Segnalazione ${onDay('del', c.createdAt)} · avvertimenti in corso della libreria: ${c.targetActiveWarnings}</p>
               <ul class="mod-reports">${reports}</ul>
               ${defense}
               ${action}

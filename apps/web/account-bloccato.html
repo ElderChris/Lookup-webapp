@@ -89,6 +89,7 @@
       const esc = (v) => UI._escapeHtml(v);
       const fmtDay = (d) =>
         new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+      const onDay = (prep, d) => window.LB_UI.withPrep(prep, fmtDay(d));
       const token = new URLSearchParams(location.search).get('token') || '';
       const mod = window.LB_API.moderation;
 
@@ -113,9 +114,9 @@
         $('loading').hidden = true;
         $('content').hidden = false;
         $('intro').innerHTML =
-          `${esc(data.displayName)}, il tuo account è stato bloccato il ${fmtDay(data.bannedAt)} ` +
+          `${esc(data.displayName)}, il tuo account è stato bloccato ${onDay('il', data.bannedAt)} ` +
           `al terzo avvertimento in corso. La tua libreria non è più visibile e non puoi accedere. ` +
-          `<strong>L'account verrà eliminato il ${fmtDay(data.deletionDueAt)}</strong>; ` +
+          `<strong>L'account verrà eliminato ${onDay('il', data.deletionDueAt)}</strong>; ` +
           `dopo l'eliminazione non sarà possibile iscriversi di nuovo con la stessa email.`;
         $('export-link').href = mod.bannedExportUrl(token);
 
@@ -133,17 +134,17 @@
             } else if (w.canAppeal) {
               appeal = `
                 <form class="mod-defense-form form" data-warning="${w.id}" novalidate>
-                  <label class="form__label" for="appeal-${w.id}">Chiedi un riesame (una volta, entro il ${fmtDay(w.appealDueAt)})</label>
+                  <label class="form__label" for="appeal-${w.id}">Chiedi un riesame (una volta, entro ${onDay('il', w.appealDueAt)})</label>
                   <textarea id="appeal-${w.id}" class="form__textarea" rows="4" minlength="10" maxlength="2000" required
                             placeholder="Perché l'avvertimento non è giusto: lo legge l'amministrazione."></textarea>
                   <div class="form__actions"><button type="submit" class="btn btn--primary btn--small">Chiedi il riesame</button></div>
                 </form>`;
             }
-            const state = w.revokedAt ? 'annullato' : new Date(w.expiresAt) > new Date() ? `in corso fino al ${fmtDay(w.expiresAt)}` : 'scaduto';
+            const state = w.revokedAt ? 'annullato' : new Date(w.expiresAt) > new Date() ? `in corso fino ${onDay('al', w.expiresAt)}` : 'scaduto';
             return `
               <article class="mod-case">
                 <div class="mod-case__head">
-                  <h3 class="mod-case__title">Avvertimento del ${fmtDay(w.createdAt)}</h3>
+                  <h3 class="mod-case__title">Avvertimento ${onDay('del', w.createdAt)}</h3>
                   <span class="mod-case__state">${state}</span>
                 </div>
                 <ul class="mod-reports">${reports}</ul>

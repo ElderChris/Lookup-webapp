@@ -36,6 +36,7 @@
 import { publishToUser } from '../lib/eventBus.js';
 import { notificationsSent } from '../lib/metrics.js';
 import { sendBookAvailableEmail } from '../lib/availabilityEmails.js';
+import { itDate } from '../lib/italianDate.js';
 
 /**
  * Helper bassissimo livello: crea una notifica.
@@ -291,14 +292,11 @@ export async function notifyBookAvailable(ctx, { bookId, excludeUserIds = [] }) 
 
 /** Alla libreria: e' stato aperto un caso (chi segnala resta anonimo). */
 export async function notifyModerationReport(ctx, { targetId, labels, defenseDueAt }) {
-  const due = new Date(defenseDueAt).toLocaleDateString('it-IT', {
-    day: 'numeric',
-    month: 'long',
-  });
+  const due = itDate('il', defenseDueAt, { day: 'numeric', month: 'long' });
   return emit(ctx, {
     userId: targetId,
     type: 'moderation_report',
-    message: `La tua libreria è stata segnalata (${labels.join(', ')}). Puoi rispondere entro il ${due}`,
+    message: `La tua libreria è stata segnalata (${labels.join(', ')}). Puoi rispondere entro ${due}`,
   });
 }
 
@@ -372,11 +370,11 @@ export async function notifyBanCounterparts(ctx, { bannedId, bannedName, cancell
 
 /** A un giurato estratto per un caso */
 export async function notifyJuryCase(ctx, { jurorId, targetName, votingDueAt }) {
-  const due = new Date(votingDueAt).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+  const due = itDate('il', votingDueAt, { day: 'numeric', month: 'long' });
   return emit(ctx, {
     userId: jurorId,
     type: 'jury_case',
-    message: `Sei nella giuria di una segnalazione su «${targetName}»: vota entro il ${due}`,
+    message: `Sei nella giuria di una segnalazione su «${targetName}»: vota entro ${due}`,
   });
 }
 
