@@ -404,3 +404,17 @@ export function currentUser() {
 export function scrollBehavior() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 }
+
+/**
+ * Preposizione + data gia' formattata che inizia con il giorno:
+ * «entro l'8 dicembre», «fino all'11 marzo», «dal 1° giugno».
+ * @param {'il'|'al'|'dal'|'del'} prep
+ * @param {string} text es. "8 dicembre 2026"
+ */
+export function withPrep(prep, text) {
+  const ELIDED = { il: "l'", al: "all'", dal: "dall'", del: "dell'" };
+  const day = parseInt(text, 10);
+  if (day === 1) return `${prep} ${text.replace(/^1(?=\D)/, '1°')}`;
+  if ((day === 8 || day === 11) && ELIDED[prep]) return `${ELIDED[prep]}${text}`;
+  return `${prep} ${text}`;
+}

@@ -946,7 +946,7 @@
         const reports = w.case.reports.map((r) => `
           <li><span class="mod-reports__reason">${esc(r.label)}</span>${r.note ? `<span class="mod-reports__note">${esc(r.note)}</span>` : ''}</li>`).join('');
         const outcome = w.appealOutcome
-          ? `<div class="mod-block"><span class="mod-block__label">Esito · ${fmtDateTime(w.appealDecidedAt)}</span><p>${w.appealOutcome === 'annulled' ? 'Annullato' : 'Confermato'}: ${esc(w.appealNote || '')}</p></div>`
+          ? `<div class="mod-block"><span class="mod-block__label">Esito · ${fmtDateTime(w.appealDecidedAt)}</span><p>${w.appealOutcome === 'annulled' ? 'Annullato' : 'Confermato'}${w.appealNote ? `. ${esc(w.appealNote)}` : '.'}</p></div>`
           : `<form class="mod-decision form" novalidate>
                <label class="form__label" for="appeal-note-${w.id}">Motivazione (obbligatoria, la legge chi ha chiesto il riesame)</label>
                <textarea id="appeal-note-${w.id}" class="form__textarea" rows="3" maxlength="1000"></textarea>
@@ -1201,7 +1201,7 @@
       if (outcome === 'warn') {
         askConfirm(
           'Dare un avvertimento?',
-          `La libreria riceve la motivazione via email e nel profilo; l'avvertimento vale 12 mesi. Avvertimenti in corso di questa libreria: ${article.dataset.activeWarnings}${Number(article.dataset.activeWarnings) >= 2 ? ': con questo l\'account viene bloccato.' : '.'}`,
+          `La libreria riceve la motivazione via email e nel profilo; l'avvertimento vale 12 mesi. Avvertimenti in corso di questa libreria: ${article.dataset.activeWarnings}.${Number(article.dataset.activeWarnings) >= 2 ? ' Con questo terzo avvertimento l\'account viene bloccato.' : ''}`,
           run,
           { okLabel: 'Avvertimento' }
         );
