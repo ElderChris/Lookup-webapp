@@ -78,7 +78,10 @@ model User {
   // Stato account
   role           String    @default("user") @db.VarChar(20)         // user | moderator | admin
   // pending: iscritto che non ha ancora confermato l'email
-  status         String    @default("active") @db.VarChar(20)       // active | pending | suspended | deleted
+  status         String    @default("active") @db.VarChar(20)       // active | pending | suspended | banned | deleted
+  // Blocco al terzo avvertimento in corso: eliminazione dopo 30 giorni
+  bannedAt       DateTime? @map("banned_at") @db.Timestamptz
+  deletionDueAt  DateTime? @map("deletion_due_at") @db.Timestamptz
   emailVerified  Boolean   @default(false) @map("email_verified")
   // Accettazione di termini e privacy al momento dell'iscrizione
   termsAcceptedAt DateTime? @map("terms_accepted_at") @db.Timestamptz
@@ -124,6 +127,7 @@ model User {
 
   @@index([accountType])
   @@index([status])
+  @@index([deletionDueAt])
   // Indice GIST per le query PostGIS; funzione e trigger che popolano
   // location sono nella migrazione 20261120090000_postgis_users_location
   @@index([location], type: Gist, map: "users_location_gist")
@@ -522,12 +526,31 @@ model UserWarning {
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
   expiresAt  DateTime  @map("expires_at") @db.Timestamptz     // 12 mesi
   revokedAt  DateTime? @map("revoked_at") @db.Timestamptz     // annullato (ricorso)
+  // Ricorso all'amministratore: una volta, entro 14 giorni
+  appealText       String?   @map("appeal_text") @db.Text
+  appealAt         DateTime? @map("appeal_at") @db.Timestamptz
+  appealDecidedAt  DateTime? @map("appeal_decided_at") @db.Timestamptz
+  appealOutcome    String?   @map("appeal_outcome") @db.VarChar(10)   // upheld | annulled
+  appealNote       String?   @map("appeal_note") @db.Text
 
   user       User           @relation("UserWarnings", fields: [userId], references: [id], onDelete: Cascade)
   case       ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+  @@index([appealAt])
   @@map("user_warnings")
+}
+
+// Impronta (SHA-256) dell'email degli account eliminati dopo il blocco per
+// avvertimenti: impedisce una nuova iscrizione con la stessa email.
+// Nessun altro dato; si cancella alla scadenza (3 anni).
+model BannedEmail {
+  emailHash  String   @id @map("email_hash") @db.VarChar(64)
+  bannedAt   DateTime @default(now()) @map("banned_at") @db.Timestamptz
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz
+
+  @@index([expiresAt])
+  @@map("banned_emails")
 }
 
 // =============================================================================

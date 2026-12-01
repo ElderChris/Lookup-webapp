@@ -139,6 +139,13 @@ export const auth = betterAuth({
             where: { id: session.userId },
             select: { status: true },
           });
+          if (user?.status === 'banned') {
+            throw new APIError('FORBIDDEN', {
+              code: 'ACCOUNT_BANNED',
+              message:
+                "Questo account è bloccato per avvertimenti ripetuti: trovi i dettagli nell'email che ti abbiamo inviato.",
+            });
+          }
           if (user && BLOCKED_STATUSES.includes(user.status)) {
             throw new APIError('FORBIDDEN', {
               code: 'ACCOUNT_SUSPENDED',

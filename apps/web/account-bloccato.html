@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- Pagina personale raggiunta dal link dell'email: non indicizzata, il
+       token non va inviato ad altri siti -->
+  <meta name="robots" content="noindex" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#7a1e2b" />
+  <link rel="apple-touch-icon" href="/img/icon-180.png" />
+
+  <title>Account bloccato — Lookup</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/auth-hint.js"></script>
+  <script type="module" src="js/api-bootstrap.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip-link">Vai al contenuto principale</a>
+
+  <!-- Solo il logo: l'account non puo' accedere ne' iscriversi di nuovo -->
+  <header class="site-header" role="banner">
+    <div class="site-header__inner">
+      <a href="index.html" class="site-logo" aria-label="Torna alla homepage">
+        <span class="site-logo__mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="6" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="11" y="11" width="10" height="10" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="site-logo__text">Lookup</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="container" style="max-width: 760px; margin-top: 7rem;" id="main">
+    <h1 style="margin-top: 0;">Account <em>bloccato</em></h1>
+
+    <div id="loading" class="alert alert--info" role="status">Caricamento…</div>
+
+    <div id="error" class="alert alert--error" role="alert" hidden></div>
+
+    <div id="content" hidden>
+      <p class="builder-section__lead" id="intro"></p>
+
+      <section class="mod-case">
+        <h2 class="mod-case__title">I tuoi dati</h2>
+        <p class="mod-case__meta" style="margin-top: .5rem;">
+          Un file con tutto quanto ti riguarda: profilo, volumi, prestiti, recensioni, post,
+          segnalazioni e avvertimenti. Scaricalo prima dell'eliminazione.
+        </p>
+        <a class="btn btn--primary btn--small" id="export-link" href="#" download>Scarica i miei dati</a>
+      </section>
+
+      <h2 style="font-size: 1.5rem; margin: 2rem 0 1rem;">Avvertimenti</h2>
+      <div id="warnings"></div>
+    </div>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <div>
+        <h4>Lookup</h4>
+        <p style="color: rgba(244,239,230,.7); font-size: .9rem;">
+          Condivisione dei libri privati e delle biblioteche di comunità, fra vicini.
+        </p>
+      </div>
+      <div>
+        <h4>Informazioni</h4>
+        <a href="privacy.html">Informativa sulla privacy</a>
+        <a href="terms.html">Termini di utilizzo</a>
+      </div>
+      <div class="site-footer__colophon">
+        <span>© 2026 Lookup</span>
+        <span>Codice con licenza GPL-3.0<span data-app-version></span></span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Pagina aperta dal link dell'email di blocco:
+    //   /account-bloccato.html?token=...
+    // L'account non puo' piu' accedere: da qui, fino all'eliminazione, si
+    // scaricano i propri dati e si chiede il riesame dell'ultimo avvertimento.
+    document.addEventListener('DOMContentLoaded', async () => {
+      const $ = (id) => document.getElementById(id);
+      const esc = (v) => UI._escapeHtml(v);
+      const fmtDay = (d) =>
+        new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+      const token = new URLSearchParams(location.search).get('token') || '';
+      const mod = window.LB_API.moderation;
+
+      const fail = (message) => {
+        $('loading').hidden = true;
+        $('error').textContent = message;
+        $('error').hidden = false;
+      };
+      if (!/^[a-f0-9]{64}$/.test(token)) {
+        fail("Link non valido: apri il link contenuto nell'email che ti abbiamo inviato.");
+        return;
+      }
+
+      async function load() {
+        let data;
+        try {
+          data = await mod.bannedInfo(token);
+        } catch (err) {
+          fail(err.message || 'Pagina non disponibile.');
+          return;
+        }
+        $('loading').hidden = true;
+        $('content').hidden = false;
+        $('intro').innerHTML =
+          `${esc(data.displayName)}, il tuo account è stato bloccato il ${fmtDay(data.bannedAt)} ` +
+          `al terzo avvertimento in corso. La tua libreria non è più visibile e non puoi accedere. ` +
+          `<strong>L'account verrà eliminato il ${fmtDay(data.deletionDueAt)}</strong>; ` +
+          `dopo l'eliminazione non sarà possibile iscriversi di nuovo con la stessa email.`;
+        $('export-link').href = mod.bannedExportUrl(token);
+
+        $('warnings').innerHTML = data.warnings
+          .map((w) => {
+            const reports = w.reports
+              .map((r) => `<li><span class="mod-reports__reason">${esc(r.label)}</span>${r.note ? `<span class="mod-reports__note">${esc(r.note)}</span>` : ''}</li>`)
+              .join('');
+            let appeal = '';
+            if (w.appealAt) {
+              const outcome = w.appealOutcome
+                ? `<p><strong>${w.appealOutcome === 'annulled' ? 'Accolto: avvertimento annullato.' : "Non accolto: l'avvertimento resta valido."}</strong>${w.appealNote ? `\n${esc(w.appealNote)}` : ''}</p>`
+                : "<p>In attesa della decisione: riceverai l'esito per email.</p>";
+              appeal = `<div class="mod-block"><span class="mod-block__label">Riesame chiesto · ${fmtDay(w.appealAt)}</span><p>${esc(w.appealText)}</p>${outcome}</div>`;
+            } else if (w.canAppeal) {
+              appeal = `
+                <form class="mod-defense-form form" data-warning="${w.id}" novalidate>
+                  <label class="form__label" for="appeal-${w.id}">Chiedi un riesame (una volta, entro il ${fmtDay(w.appealDueAt)})</label>
+                  <textarea id="appeal-${w.id}" class="form__textarea" rows="4" minlength="10" maxlength="2000" required
+                            placeholder="Perché l'avvertimento non è giusto: lo legge l'amministrazione."></textarea>
+                  <div class="form__actions"><button type="submit" class="btn btn--primary btn--small">Chiedi il riesame</button></div>
+                </form>`;
+            }
+            const state = w.revokedAt ? 'annullato' : new Date(w.expiresAt) > new Date() ? `in corso fino al ${fmtDay(w.expiresAt)}` : 'scaduto';
+            return `
+              <article class="mod-case">
+                <div class="mod-case__head">
+                  <h3 class="mod-case__title">Avvertimento del ${fmtDay(w.createdAt)}</h3>
+                  <span class="mod-case__state">${state}</span>
+                </div>
+                <ul class="mod-reports">${reports}</ul>
+                ${w.decisionNote ? `<div class="mod-block"><span class="mod-block__label">Motivazione</span><p>${esc(w.decisionNote)}</p></div>` : ''}
+                ${appeal}
+              </article>`;
+          })
+          .join('');
+
+        $('warnings').querySelectorAll('form[data-warning]').forEach((form) => {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = form.querySelector('textarea').value.trim();
+            if (text.length < 10) {
+              UI.toast('Scrivi almeno 10 caratteri.', 'error');
+              return;
+            }
+            const btn = form.querySelector('button');
+            btn.disabled = true;
+            try {
+              await mod.bannedAppeal(token, Number(form.dataset.warning), text);
+              UI.toast("Riesame chiesto: riceverai l'esito per email.", 'success');
+              await load();
+            } catch (err) {
+              btn.disabled = false;
+              UI.toast(err.message || 'Invio non riuscito. Riprova.', 'error');
+            }
+          });
+        });
+      }
+
+      await load();
+    });
+  </script>
+</body>
+</html>

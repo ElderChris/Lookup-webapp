@@ -5,7 +5,10 @@
 // successive si aggiungono a quello. La libreria puo' rispondere una volta
 // entro DEFENSE_DAYS giorni; finita la fase di difesa (risposta inviata o
 // tempo scaduto) il caso e' pronto per la decisione, che in questo primo
-// passo prende l'amministratore. Un avvertimento vale WARNING_MONTHS mesi.
+// passo prende l'amministratore. Un avvertimento vale WARNING_MONTHS mesi e
+// si puo' contestare una volta (ricorso all'amministratore) entro APPEAL_DAYS
+// giorni. Con BAN_THRESHOLD avvertimenti in corso l'account viene bloccato
+// ed eliminato dopo BAN_DELETION_DAYS giorni (lib/accountBan.js).
 // Regole complete: progetto-moderazione.md (documentazione locale).
 // =============================================================================
 
@@ -24,7 +27,34 @@ export const WARNING_MONTHS = 12;
 /** Lo stesso utente puo' segnalare la stessa libreria una volta ogni 30 giorni */
 export const REPORT_COOLDOWN_DAYS = 30;
 
+export const APPEAL_DAYS = 14;
+export const BAN_THRESHOLD = 3;
+export const BAN_DELETION_DAYS = 30;
+/** Per quanto si conserva l'impronta dell'email di un account eliminato */
+export const BANNED_EMAIL_YEARS = 3;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function appealDueFrom(warningCreatedAt) {
+  return new Date(new Date(warningCreatedAt).getTime() + APPEAL_DAYS * DAY_MS);
+}
+
+/** Avvertimento contestabile: in corso, mai contestato, entro 14 giorni */
+export function canAppeal(w, now = new Date()) {
+  return (
+    !w.appealAt && !w.revokedAt && new Date(w.expiresAt) > now && now < appealDueFrom(w.createdAt)
+  );
+}
+
+export function deletionDueFrom(date = new Date()) {
+  return new Date(date.getTime() + BAN_DELETION_DAYS * DAY_MS);
+}
+
+export function bannedEmailExpiryFrom(date = new Date()) {
+  const d = new Date(date);
+  d.setFullYear(d.getFullYear() + BANNED_EMAIL_YEARS);
+  return d;
+}
 
 export function defenseDueFrom(date = new Date()) {
   return new Date(date.getTime() + DEFENSE_DAYS * DAY_MS);

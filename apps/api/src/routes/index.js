@@ -25,6 +25,7 @@ import dataExportRoutes from './dataExport.js';
 import adminRoutes from './admin.js';
 // Moderazione comunitaria (segnalazioni di librerie, avvertimenti)
 import moderationRoutes from './moderation.js';
+import accountBanRoutes from './accountBan.js';
 // Eventi in tempo reale (SSE)
 import eventsRoutes from './events.js';
 // Metriche Prometheus
@@ -51,6 +52,7 @@ export default async function routes(fastify) {
   await fastify.register(dataExportRoutes);
   await fastify.register(adminRoutes);
   await fastify.register(moderationRoutes);
+  await fastify.register(accountBanRoutes);
   await fastify.register(eventsRoutes);
   await fastify.register(metricsRoutes);
 }
