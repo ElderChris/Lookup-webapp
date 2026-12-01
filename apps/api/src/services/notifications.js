@@ -20,6 +20,9 @@
 //   - loan_message
 //   - post_reaction
 //   - book_available (volume con il proprio "mi piace" di nuovo disponibile)
+//   - moderation_report (la propria libreria e' stata segnalata; senza attore)
+//   - moderation_warning | moderation_dismissed (esito, alla libreria)
+//   - moderation_outcome (esito, a chi ha segnalato; attore = la libreria)
 //
 // Convenzione: la notifica appartiene al destinatario (userId = chi la riceve).
 // Il campo `actorId` è chi ha generato l'evento.
@@ -275,4 +278,48 @@ export async function notifyBookAvailable(ctx, { bookId, excludeUserIds = [] }) 
     ctx.log.warn({ err: err.message, bookId }, 'book_available notification failed');
     return 0;
   }
+}
+
+// =============================================================================
+// Moderazione comunitaria
+// =============================================================================
+
+/** Alla libreria: e' stato aperto un caso (chi segnala resta anonimo). */
+export async function notifyModerationReport(ctx, { targetId, labels, defenseDueAt }) {
+  const due = new Date(defenseDueAt).toLocaleDateString('it-IT', {
+    day: 'numeric',
+    month: 'long',
+  });
+  return emit(ctx, {
+    userId: targetId,
+    type: 'moderation_report',
+    message: `La tua libreria è stata segnalata (${labels.join(', ')}). Puoi rispondere entro il ${due}`,
+  });
+}
+
+/** Esito del caso: alla libreria e, solo nell'app, a chi ha segnalato. */
+export async function notifyModerationOutcome(
+  ctx,
+  { targetId, targetDisplayName, outcome, reporterIds = [] }
+) {
+  const warned = outcome === 'warned';
+  await emit(ctx, {
+    userId: targetId,
+    type: warned ? 'moderation_warning' : 'moderation_dismissed',
+    message: warned
+      ? 'Hai ricevuto un avvertimento per la segnalazione sulla tua libreria'
+      : 'La segnalazione sulla tua libreria è stata archiviata',
+  });
+  await Promise.allSettled(
+    reporterIds.map((userId) =>
+      emit(ctx, {
+        userId,
+        actorId: targetId,
+        type: 'moderation_outcome',
+        message: warned
+          ? `${targetDisplayName} ha ricevuto un avvertimento per la tua segnalazione`
+          : `${targetDisplayName}: la tua segnalazione è stata esaminata e archiviata`,
+      })
+    )
+  );
 }

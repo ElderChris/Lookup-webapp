@@ -112,6 +112,11 @@ model User {
   posts               Post[]
   postReactions       PostReaction[]
   postReportsFiled    PostReport[]      @relation("PostReporter")
+  // Moderazione comunitaria: casi aperti sulla propria libreria, segnalazioni
+  // fatte, avvertimenti ricevuti
+  moderationCases     ModerationCase[]  @relation("ModerationTarget")
+  libraryReportsFiled LibraryReport[]   @relation("LibraryReporter")
+  warnings            UserWarning[]     @relation("UserWarnings")
 
   // relazioni Better Auth (sessioni + account credential/OAuth)
   sessions            Session[]
@@ -460,6 +465,69 @@ model PostReport {
 
   @@index([postId])
   @@map("post_reports")
+}
+
+// =============================================================================
+// MODERAZIONE COMUNITARIA — segnalazioni di librerie e avvertimenti
+// =============================================================================
+// Un caso per libreria segnalata (al massimo uno aperto alla volta): le
+// segnalazioni successive si aggiungono al caso aperto. La libreria puo'
+// rispondere una volta entro defense_due_at; poi decide l'amministratore
+// (la giuria arriva con un ramo successivo). Progetto: docs locali,
+// progetto-moderazione.md.
+// =============================================================================
+
+model ModerationCase {
+  id            Int       @id @default(autoincrement())
+  targetId      String    @map("target_id")
+  status        String    @default("open") @db.VarChar(20)   // open | warned | dismissed
+  defense       String?   @db.Text                            // replica della libreria
+  defenseAt     DateTime? @map("defense_at") @db.Timestamptz
+  defenseDueAt  DateTime  @map("defense_due_at") @db.Timestamptz
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz
+  decidedBy     String?   @map("decided_by") @db.VarChar(10)  // admin | jury
+  decisionNote  String?   @map("decision_note") @db.Text      // motivazione, visibile alla libreria
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  target        User            @relation("ModerationTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  reports       LibraryReport[]
+  warning       UserWarning?
+
+  @@index([targetId, status])
+  @@index([status, createdAt])
+  @@map("moderation_cases")
+}
+
+model LibraryReport {
+  id          Int      @id @default(autoincrement())
+  caseId      Int      @map("case_id")
+  reporterId  String   @map("reporter_id")
+  // offensive | spam | misleading | loan_conduct | fake_identity | other
+  reason      String   @db.VarChar(30)
+  note        String?  @db.Text                    // visibile alla libreria, senza il nome
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  case        ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  reporter    User           @relation("LibraryReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([caseId, reporterId])
+  @@index([reporterId, createdAt])
+  @@map("library_reports")
+}
+
+model UserWarning {
+  id         Int       @id @default(autoincrement())
+  userId     String    @map("user_id")
+  caseId     Int       @unique @map("case_id")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz     // 12 mesi
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz     // annullato (ricorso)
+
+  user       User           @relation("UserWarnings", fields: [userId], references: [id], onDelete: Cascade)
+  case       ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("user_warnings")
 }
 
 // =============================================================================

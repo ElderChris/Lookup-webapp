@@ -6373,6 +6373,7 @@ a:hover { color: var(--color-burgundy-dk); }
 /* Tab switch */
 .admin-tabs {
   display: flex;
+  flex-wrap: wrap;   /* su schermi stretti le schede vanno a capo */
   gap: 2px;
   margin-bottom: var(--sp-4);
   border-bottom: 1px solid var(--color-line);
@@ -7584,3 +7585,144 @@ body.is-offline .offline-badge {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   transition: opacity 0.4s;
 }
+
+/* =====================================================================
+   53. Moderazione comunitaria: segnalazione di una libreria, pannello
+       "Moderazione" del profilo, casi nell'amministrazione
+   ===================================================================== */
+
+.admin-modal__text {
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--color-ink-soft);
+}
+
+/* Pulsante discreto sotto le azioni della libreria */
+.library-hero__report {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: var(--sp-2);
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--color-ink-soft);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line);
+  text-underline-offset: 3px;
+}
+.library-hero__report:hover,
+.library-hero__report:focus-visible { color: var(--color-burgundy); }
+
+/* Motivi della segnalazione: righe cliccabili */
+.report-reasons {
+  border: 0;
+  padding: 0;
+  margin: 0 0 var(--sp-4);
+  display: grid;
+  gap: 2px;
+}
+.report-reasons__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: var(--fs-sm);
+}
+.report-reasons__item:hover { background: var(--color-paper-dark); }
+.report-reasons__item input { accent-color: var(--color-burgundy); }
+
+/* Casi (profilo e amministrazione) */
+.mod-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  align-items: baseline;
+  margin: 0 0 var(--sp-5);
+}
+.mod-warnings {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+.mod-warnings strong { font-size: 1.2rem; color: var(--color-burgundy); }
+.mod-case {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  padding: var(--sp-4) var(--sp-5);
+  margin-bottom: var(--sp-4);
+  background: var(--color-paper);
+}
+.mod-case__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  align-items: baseline;
+  margin-bottom: var(--sp-3);
+}
+.mod-case__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+.mod-case__state {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  color: var(--color-ink-soft);
+}
+.mod-case__state--defense { color: var(--color-burgundy); border-color: var(--color-burgundy); }
+.mod-case__state--warned { background: var(--color-burgundy); color: var(--color-paper); border-color: var(--color-burgundy); }
+.mod-case__state--dismissed { color: #45524e; border-color: var(--color-sage); }
+.mod-case__meta {
+  font-size: var(--fs-xs);
+  color: var(--color-ink-soft);
+  margin: 0 0 var(--sp-3);
+}
+.mod-reports {
+  list-style: none;
+  margin: 0 0 var(--sp-3);
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.mod-reports li {
+  border-left: 3px solid var(--color-line);
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.mod-reports__reason { font-weight: 600; }
+.mod-reports__note { display: block; color: var(--color-ink-soft); white-space: pre-line; }
+.mod-reports__who { display: block; font-family: var(--font-mono); font-size: 0.72rem; color: var(--color-ink-soft); }
+.mod-block {
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--color-paper-dark);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
+}
+.mod-block__label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+  margin-bottom: 4px;
+}
+.mod-block p { margin: 0; white-space: pre-line; }
+.mod-defense-form { margin-top: var(--sp-3); }
+.mod-case__detail { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px dashed var(--color-line); }
+.mod-decision { margin-top: var(--sp-4); }
+.mod-defense-form .form__actions { display: flex; justify-content: flex-end; margin-top: var(--sp-2); }

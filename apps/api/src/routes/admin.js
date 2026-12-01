@@ -9,7 +9,7 @@
 // Autorizzazione: middleware `requireAdmin` verifica session + role.
 // =============================================================================
 
-import { requireUserId } from '../lib/authHelpers.js';
+import { requireAdmin } from '../lib/authHelpers.js';
 import { logAdminAction } from '../lib/adminAudit.js';
 import {
   activateVerifiedAccount,
@@ -19,27 +19,6 @@ import {
 } from '../lib/accountStatus.js';
 import { sendAccountDeletedEmail } from '../lib/accountEmails.js';
 import { findActiveLoan, bookOnLoanError } from '../lib/loanStatus.js';
-
-/**
- * Middleware admin: verifica che l'utente autenticato abbia role='admin'.
- * @param {import('fastify').FastifyRequest} request
- * @returns {Promise<string>} userId dell'admin corrente
- * @throws 401 se anonimo, 403 se role !== 'admin'
- */
-async function requireAdmin(request, fastify) {
-  const userId = await requireUserId(request);
-  const user = await fastify.prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true },
-  });
-  if (!user || user.role !== 'admin') {
-    const err = new Error('Solo gli amministratori possono accedere');
-    err.statusCode = 403;
-    err.code = 'FORBIDDEN_ADMIN_ONLY';
-    throw err;
-  }
-  return userId;
-}
 
 export default async function adminRoutes(fastify) {
   // ===========================================================================

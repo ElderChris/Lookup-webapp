@@ -203,6 +203,13 @@
              <a href="add-book.html" class="btn btn--ghost">Aggiungi un volume</a>`
           : `<a href="#volumi" class="btn btn--primary">Sfoglia i ${stats.booksCount} volumi</a>
              ${followBtn}`;
+        /* Segnalazione all'amministrazione: per gli utenti autenticati che
+           guardano la libreria di un altro (non quella di un amministratore) */
+        const reportBtn = (!canEdit && me && user.role !== 'admin')
+          ? `<button type="button" class="library-hero__report" id="report-library-btn">
+               <span aria-hidden="true">⚐</span> Segnala questa libreria
+             </button>`
+          : '';
 
         /* Riga "nome ufficiale" solo per gli enti */
         const legalRow = (isOrganization && orgProfile && orgProfile.legalName)
@@ -267,6 +274,7 @@
                 <span>Su Lookup dal <strong>${formatDate(user.createdAt)}</strong></span>
               </div>
               <div class="library-hero__actions">${actions}</div>
+              ${reportBtn}
             </div>
           </div>
 
@@ -386,6 +394,12 @@
           const fc = document.getElementById('follower-count');
           if (fc) fc.textContent = followerCount;
         });
+
+        const reportLibraryBtn = document.getElementById('report-library-btn');
+        if (reportLibraryBtn) {
+          reportLibraryBtn.addEventListener('click', () =>
+            UI.openLibraryReportModal(user.id, user.displayName));
+        }
 
         // Mini-mappa Leaflet: un solo pin sulla posizione della libreria,
         // controlli minimali, zoom predefinito di quartiere.

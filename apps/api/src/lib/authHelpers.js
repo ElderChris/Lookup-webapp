@@ -64,3 +64,24 @@ export async function requireOwner(request, ownerId) {
   }
   return userId;
 }
+
+/**
+ * Richiede un amministratore (role 'admin'). Usato dalle route di
+ * amministrazione e da quelle della moderazione.
+ * @returns {Promise<string>} id dell'amministratore
+ * @throws 401 se anonimo, 403 se non amministratore
+ */
+export async function requireAdmin(request, fastify) {
+  const userId = await requireUserId(request);
+  const user = await fastify.prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true },
+  });
+  if (!user || user.role !== 'admin') {
+    const err = new Error('Solo gli amministratori possono accedere');
+    err.statusCode = 403;
+    err.code = 'FORBIDDEN_ADMIN_ONLY';
+    throw err;
+  }
+  return userId;
+}

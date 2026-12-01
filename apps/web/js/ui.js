@@ -1472,6 +1472,101 @@ export const UI = {
     });
   },
 
+  /** Segnalazione di una libreria: motivo e nota. La nota arriva alla
+      libreria senza il nome di chi segnala; l'amministratore la esamina. */
+  openLibraryReportModal(userId, displayName) {
+    const esc = (v) => this._escapeHtml(v);
+    const reasons = window.LB_API.moderation.LIBRARY_REPORT_REASONS;
+    document.getElementById('report-library-modal')?.remove();
+    const modal = document.createElement('div');
+    modal.className = 'admin-modal';
+    modal.id = 'report-library-modal';
+    modal.innerHTML = `
+      <div class="admin-modal__backdrop" data-modal-close></div>
+      <div class="admin-modal__card" role="dialog" aria-modal="true" aria-labelledby="report-library-title">
+        <h3 class="admin-modal__title" id="report-library-title">Segnala ${esc(displayName)}</h3>
+        <p class="admin-modal__text">
+          La libreria riceve motivo e nota, <strong>senza il tuo nome</strong>, e può rispondere
+          entro 3 giorni. Poi la segnalazione viene esaminata: se è accolta, la libreria riceve
+          un avvertimento.
+        </p>
+        <form id="report-library-form" class="form" novalidate>
+          <fieldset class="form__group report-reasons">
+            <legend class="form__label">Motivo</legend>
+            ${Object.entries(reasons)
+              .map(
+                ([key, label], i) => `
+              <label class="report-reasons__item">
+                <input type="radio" name="reason" value="${key}" ${i === 0 ? 'checked' : ''}>
+                <span>${esc(label)}</span>
+              </label>`
+              )
+              .join('')}
+          </fieldset>
+          <div class="form__group">
+            <label class="form__label" for="report-library-note">Cosa è successo <span id="report-note-req">(facoltativo)</span></label>
+            <textarea id="report-library-note" name="note" rows="4" maxlength="2000" class="form__textarea"
+                      placeholder="Fatti concreti: date, volumi, messaggi…"></textarea>
+          </div>
+          <div class="admin-modal__actions">
+            <button type="button" class="btn btn--ghost" data-modal-close>Annulla</button>
+            <button type="submit" class="btn btn--primary">Invia la segnalazione</button>
+          </div>
+        </form>
+      </div>`;
+    document.body.appendChild(modal);
+    const close = () => {
+      modal.remove();
+      document.removeEventListener('keydown', onKey);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', onKey);
+    modal
+      .querySelectorAll('[data-modal-close]')
+      .forEach((el) => el.addEventListener('click', close));
+    const form = modal.querySelector('#report-library-form');
+    const note = form.querySelector('#report-library-note');
+    const syncRequired = () => {
+      const other = form.reason.value === 'other';
+      note.required = other;
+      modal.querySelector('#report-note-req').textContent = other
+        ? '(obbligatorio)'
+        : '(facoltativo)';
+    };
+    form.addEventListener('change', syncRequired);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const reason = form.reason.value;
+      const text = note.value.trim();
+      if (reason === 'other' && !text) {
+        UI.toast('Con il motivo «Altro» spiega cosa è successo.', 'error');
+        note.focus();
+        return;
+      }
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        await window.LB_API.moderation.reportLibrary(
+          userId,
+          text ? { reason, note: text } : { reason }
+        );
+        UI.toast("Segnalazione inviata. Ti avviseremo dell'esito.", 'success');
+        close();
+      } catch (err) {
+        submit.disabled = false;
+        if (err.code === 'ALREADY_REPORTED' || err.code === 'REPORT_COOLDOWN') {
+          UI.toast(err.message, 'info');
+          close();
+        } else {
+          UI.toast(err.message || 'Segnalazione non riuscita. Riprova.', 'error');
+        }
+      }
+    });
+    setTimeout(() => form.querySelector('input[name="reason"]').focus(), 50);
+  },
+
   initLikeChips() {
     if (this._likeChipsInit) return;
     this._likeChipsInit = true;
@@ -2192,6 +2287,7 @@ export const UI = {
       heart:
         '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
       info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+      flag: '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>',
     };
     // [glifo, tono]: neutral (bordeaux), success (verde), danger (rosso), warning (oro)
     const ICONS = {
@@ -2211,6 +2307,10 @@ export const UI = {
       new_follower: ['userPlus', 'neutral'],
       book_available: ['checkCircle', 'success'],
       post_reaction: ['heart', 'neutral'],
+      moderation_report: ['flag', 'warning'],
+      moderation_warning: ['alert', 'danger'],
+      moderation_dismissed: ['checkCircle', 'success'],
+      moderation_outcome: ['flag', 'neutral'],
     };
     const icon = (t) => {
       const [glyph, tone] = ICONS[t] || ['info', 'neutral'];
@@ -2251,7 +2351,11 @@ export const UI = {
       if ((n.type || '').startsWith('loan_')) return 'loans.html';
       if (n.type === 'new_review') return 'profile.html#panel-reviews';
       if (n.type === 'post_reaction') return 'profile.html#panel-posts';
-      if (n.type === 'new_follower' && n.actor) {
+      // Segnalazioni ricevute e loro esito: scheda Moderazione del profilo
+      if (['moderation_report', 'moderation_warning', 'moderation_dismissed'].includes(n.type)) {
+        return 'profile.html#panel-moderation';
+      }
+      if ((n.type === 'new_follower' || n.type === 'moderation_outcome') && n.actor) {
         return `library.html?id=${encodeURIComponent(n.actor.id)}`;
       }
       if (n.book) return `book-detail.html?id=${n.book.id}`;
@@ -2279,7 +2383,7 @@ export const UI = {
       if (!items.length) {
         list.innerHTML =
           activeFilter === 'all'
-            ? `<p class="notif__empty">Nessuna notifica. Qui arrivano richieste e messaggi dei prestiti, recensioni, nuovi follower, reazioni ai tuoi post e i volumi con il tuo «mi piace» che tornano disponibili.</p>`
+            ? `<p class="notif__empty">Nessuna notifica. Qui arrivano richieste e messaggi dei prestiti, recensioni, nuovi follower, reazioni ai tuoi post, i volumi con il tuo «mi piace» che tornano disponibili e le segnalazioni che ti riguardano.</p>`
             : `<p class="notif__empty">Nessuna notifica in questa categoria.</p>`;
         return;
       }

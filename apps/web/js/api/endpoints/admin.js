@@ -74,3 +74,18 @@ export function jobsStatus(options = {}) {
 export function runJob(queueName) {
   return apiClient.post(`/api/admin/jobs/${queueName}/run`);
 }
+
+/** Casi di moderazione: { state: review|defense|closed|all } */
+export function listModerationCases(query = {}, options = {}) {
+  return apiClient.get('/api/admin/moderation/cases', { query, ...options });
+}
+
+/** Dettaglio di un caso, con chi ha segnalato */
+export function getModerationCase(caseId) {
+  return apiClient.get(`/api/admin/moderation/cases/${caseId}`);
+}
+
+/** Decisione: { outcome: 'warn'|'dismiss', note } */
+export function decideModerationCase(caseId, body) {
+  return apiClient.post(`/api/admin/moderation/cases/${caseId}/decision`, { body });
+}

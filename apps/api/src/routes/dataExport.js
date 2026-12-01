@@ -36,6 +36,9 @@ export default async function dataExportRoutes(fastify) {
         likes,
         postReactions,
         notifications,
+        reportsFiled,
+        moderationCases,
+        warnings,
       ] = await Promise.all([
         fastify.prisma.user.findUnique({ where: { id: userId } }),
         fastify.prisma.organizationProfile.findUnique({ where: { userId } }),
@@ -103,6 +106,34 @@ export default async function dataExportRoutes(fastify) {
             readAt: true,
           },
         }),
+        // Moderazione: segnalazioni fatte, casi sulla propria libreria (senza
+        // i nomi di chi ha segnalato), avvertimenti
+        fastify.prisma.libraryReport.findMany({
+          where: { reporterId: userId },
+          select: {
+            reason: true,
+            note: true,
+            createdAt: true,
+            case: { select: { targetId: true } },
+          },
+        }),
+        fastify.prisma.moderationCase.findMany({
+          where: { targetId: userId },
+          select: {
+            id: true,
+            status: true,
+            createdAt: true,
+            defense: true,
+            defenseAt: true,
+            decidedAt: true,
+            decisionNote: true,
+            reports: { select: { reason: true, note: true, createdAt: true } },
+          },
+        }),
+        fastify.prisma.userWarning.findMany({
+          where: { userId },
+          select: { caseId: true, createdAt: true, expiresAt: true, revokedAt: true },
+        }),
       ]);
 
       if (!user)
@@ -158,6 +189,11 @@ export default async function dataExportRoutes(fastify) {
         likes: likes.map((l) => l.bookId),
         postReactions,
         notifications,
+        moderation: {
+          reportsFiled: reportsFiled.map(({ case: c, ...r }) => ({ ...r, targetId: c.targetId })),
+          casesOnMyLibrary: moderationCases,
+          warnings,
+        },
       };
 
       // Filename friendly (fallback se username ha caratteri strani)

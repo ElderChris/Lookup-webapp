@@ -69,6 +69,9 @@ export function createTestPrisma() {
  * tra un test e l'altro.
  */
 export async function resetDynamicTables(prisma) {
+  await prisma.userWarning.deleteMany();
+  await prisma.libraryReport.deleteMany();
+  await prisma.moderationCase.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.postReport.deleteMany();
   await prisma.postReaction.deleteMany();
