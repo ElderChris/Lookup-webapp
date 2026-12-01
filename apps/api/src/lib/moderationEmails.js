@@ -153,3 +153,55 @@ export function sendBannedAccountDeletedEmail(user, logger) {
     logger,
   });
 }
+
+const JURY_URL = `${DEFAULT_WEB_ORIGIN}/profile.html#panel-jury`;
+
+/** A un giurato estratto per un caso */
+export function sendJuryCaseEmail(user, { targetName, votingDueAt }, logger) {
+  const due = formatDate(votingDueAt);
+  return sendEmail({
+    to: user.email,
+    subject: 'Lookup — Sei nella giuria di una segnalazione',
+    text:
+      `Ciao ${user.displayName || ''},\n\n` +
+      `sei fra i 5 giurati estratti per esaminare una segnalazione sulla libreria «${targetName}». ` +
+      `Leggi segnalazioni e risposta e vota entro il ${due}:\n${JURY_URL}\n\n` +
+      `Se non puoi votare, il caso passa all'amministrazione; lasciarne scadere troppi fa perdere il ruolo di giurato.`,
+    html:
+      `<p>Ciao ${escapeHtml(user.displayName)},</p>` +
+      `<p>sei fra i 5 giurati estratti per esaminare una segnalazione sulla libreria <strong>${escapeHtml(targetName)}</strong>. ` +
+      `Leggi segnalazioni e risposta e vota entro il ${escapeHtml(due)}.</p>` +
+      `<p><a href="${JURY_URL}">Apri il caso</a></p>` +
+      `<p style="color:#666;font-size:.9em">Se non puoi votare, il caso passa all'amministrazione; ` +
+      `lasciarne scadere troppi fa perdere il ruolo di giurato.</p>`,
+    logger,
+  });
+}
+
+/** Candidatura accettata o rifiutata, ruolo revocato */
+export function sendJurorStatusEmail(user, { status, note }, logger) {
+  const TEXT = {
+    active: {
+      subject: 'Lookup — Sei un giurato della comunità',
+      main: 'La tua candidatura è stata accettata: da ora puoi essere estratto per le giurie che esaminano le segnalazioni.',
+    },
+    rejected: {
+      subject: 'Lookup — Candidatura a giurato non accettata',
+      main: 'La tua candidatura a giurato non è stata accettata.',
+    },
+    revoked: {
+      subject: 'Lookup — Ruolo di giurato revocato',
+      main: 'Il tuo ruolo di giurato è stato revocato.',
+    },
+  }[status];
+  const reason = note ? `Motivo: ${note}` : '';
+  return sendEmail({
+    to: user.email,
+    subject: TEXT.subject,
+    text: `Ciao ${user.displayName || ''},\n\n${TEXT.main}\n` + (reason ? `${reason}\n` : ''),
+    html:
+      `<p>Ciao ${escapeHtml(user.displayName)},</p><p>${escapeHtml(TEXT.main)}</p>` +
+      (reason ? `<p>${escapeHtml(reason)}</p>` : ''),
+    logger,
+  });
+}

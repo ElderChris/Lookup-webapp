@@ -13,7 +13,12 @@
    - Init: initMobileNav, highlightActiveNav, initAuthToggle, etc.
    ============================================================================= */
 
-import { LOAN_STATUS_LABEL, LOAN_STATUS_HINT, LOAN_STATUS_ORDER } from './loanStatus.js';
+import {
+  LOAN_STATUS_LABEL,
+  LOAN_STATUS_HINT,
+  LOAN_STATUS_HINT_LENDER,
+  LOAN_STATUS_ORDER,
+} from './loanStatus.js';
 
 export const UI = {
   /* =============================================================
@@ -552,7 +557,7 @@ export const UI = {
         <ol class="loan-timeline__list" aria-label="Stato del prestito">
           ${nodes}
         </ol>
-        ${compact ? '' : `<p class="loan-timeline__hint">${LOAN_STATUS_HINT[loan.status]}</p>`}
+        ${compact ? '' : `<p class="loan-timeline__hint">${(loan.role === 'lender' ? LOAN_STATUS_HINT_LENDER : LOAN_STATUS_HINT)[loan.status]}</p>`}
       </div>`;
   },
 
@@ -2313,6 +2318,8 @@ export const UI = {
       moderation_outcome: ['flag', 'neutral'],
       moderation_appeal: ['flag', 'neutral'],
       loan_party_blocked: ['alert', 'danger'],
+      jury_case: ['flag', 'warning'],
+      jury_status: ['flag', 'neutral'],
     };
     const icon = (t) => {
       const [glyph, tone] = ICONS[t] || ['info', 'neutral'];
@@ -2364,6 +2371,7 @@ export const UI = {
       ) {
         return 'profile.html#panel-moderation';
       }
+      if (n.type === 'jury_case' || n.type === 'jury_status') return 'profile.html#panel-jury';
       if ((n.type === 'new_follower' || n.type === 'moderation_outcome') && n.actor) {
         return `library.html?id=${encodeURIComponent(n.actor.id)}`;
       }

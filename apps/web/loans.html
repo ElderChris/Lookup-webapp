@@ -182,19 +182,20 @@
         returned: 'Concluso',
         rejected: 'Rifiutato',
         cancelled: 'Annullato',
+        closed: 'Chiuso',
       };
 
       const otherOf = (loan) => (loan.role === 'requester' ? loan.lender : loan.requester) || {};
       const lastEvent = (loan) => {
         const t = loan.timestamps || {};
-        return t.returned || t.returning || t.borrowed || t.confirmed
+        return t.closed || t.returned || t.returning || t.borrowed || t.confirmed
           || t.rejected || t.cancelled || t.requested;
       };
       const initial = (name) => esc((name || '?').trim().charAt(0).toUpperCase());
 
       function passesFilter(loan, filter) {
         if (filter === 'active') return ['requested', 'confirmed', 'borrowed', 'returning'].includes(loan.status);
-        if (filter === 'completed') return loan.status === 'returned';
+        if (filter === 'completed') return ['returned', 'closed'].includes(loan.status);
         if (filter === 'cancelled') return ['rejected', 'cancelled'].includes(loan.status);
         return true;
       }
@@ -341,6 +342,12 @@
         const btn = (action, label, primary = false) => `
           <button type="button" class="btn ${primary ? 'btn--primary' : 'btn--ghost'} btn--small"
                   data-loan-action="${action}" data-loan-id="${loan.id}">${label}</button>`;
+        // L'altra persona e' stata bloccata: chi resta chiude il prestito
+        if (otherOf(loan).blocked && ['borrowed', 'returning'].includes(loan.status)) {
+          return loan.role === 'lender'
+            ? btn('close-returned', '✓ Il volume mi è tornato', true) + btn('close-unreturned', 'Chiudi: non è tornato')
+            : btn('close-returned', '✓ Ho restituito il volume', true) + btn('close-unreturned', 'Chiudi senza restituzione');
+        }
         if (loan.role === 'requester') {
           if (loan.status === 'requested' || loan.status === 'confirmed') return btn('cancel', '✕ Annulla richiesta');
           if (loan.status === 'borrowed') return btn('start-return', '↦ Inizia restituzione', true);
@@ -410,7 +417,15 @@
                 ${loan.rejectReason ? `<br><span style="font-style:italic;">«${esc(loan.rejectReason)}»</span>` : ''}
               </div>` : ''}
             ${loan.status === 'cancelled' ? '<div class="loan-card__cancelled">Richiesta annullata.</div>' : ''}
-            ${loan.status !== 'rejected' && loan.status !== 'cancelled' ? timeline : ''}
+            ${other.blocked && ['borrowed', 'returning'].includes(loan.status) ? `
+              <div class="loan-card__rejection" role="note">
+                <strong>L'account di ${esc(other.displayName || '')} è stato bloccato</strong> per avvertimenti
+                ripetuti e non può più segnare la restituzione. ${loan.role === 'lender'
+                  ? 'Quando riavrai il volume, o se non tornerà, chiudi qui il prestito.'
+                  : 'Quando avrai restituito il volume, o se non è possibile, chiudi qui il prestito.'}
+              </div>` : ''}
+            ${loan.status === 'closed' ? '<div class="loan-card__cancelled">Prestito chiuso senza restituzione: l\'account dell\'altra persona era stato bloccato.</div>' : ''}
+            ${!['rejected', 'cancelled', 'closed'].includes(loan.status) ? timeline : ''}
 
             <div class="loan-chat-mount" data-loan-id="${loan.id}"></div>
           </article>`;
@@ -502,6 +517,31 @@
         const action = btn.dataset.loanAction;
 
         if (action === 'start-return') { openReturnWizard(loanId); return; }
+        if (action === 'close-returned' || action === 'close-unreturned') {
+          const returned = action === 'close-returned';
+          const lender = view.loans.find((l) => l.id === loanId)?.role === 'lender';
+          const ok = await UI.confirm({
+            title: returned ? 'Il volume è stato restituito?' : 'Chiudere senza restituzione?',
+            message: returned
+              ? `Il prestito si chiude come concluso${lender ? ' e il volume torna disponibile' : ''}.`
+              : lender
+                ? 'Il prestito si chiude come non restituito. Il volume resta non disponibile: puoi modificarlo o eliminarlo dalla tua libreria.'
+                : 'Il prestito si chiude come non restituito.',
+            okLabel: 'Chiudi il prestito',
+            cancelLabel: 'Indietro',
+            danger: !returned,
+          });
+          if (!ok) return;
+          try {
+            await window.LB_API.loans.closeBlocked(loanId, returned);
+            window.LB_API.cache.invalidate('loans:');
+            UI.toast('Prestito chiuso.', 'success');
+            await load();
+          } catch (err) {
+            UI.toast(err.message || 'Operazione non riuscita.', 'error');
+          }
+          return;
+        }
         if (action === 'reject') {
           const loan = view.loans.find((l) => l.id === loanId);
           if (loan) UI.openRejectLoanModal(loan, load);

@@ -15,6 +15,9 @@
 //   GET  /api/admin/moderation/appeals              ricorsi da decidere / decisi
 //   POST /api/admin/moderation/warnings/:id/appeal-decision  conferma o annulla
 //
+// Dopo la difesa decide una giuria di 5 utenti estratti a sorte
+// (lib/moderationFlow.js, route dei giurati in routes/jury.js); se mancano
+// giurati o la maggioranza allo scadere del voto, decide l'amministratore.
 // Al terzo avvertimento in corso l'account viene bloccato (lib/accountBan.js);
 // un avvertimento annullato in ricorso che riporta sotto la soglia lo sblocca.
 //
@@ -27,26 +30,24 @@ import { logAdminAction } from '../lib/adminAudit.js';
 import {
   REPORT_REASONS,
   BAN_THRESHOLD,
+  phaseWhere,
   canAppeal,
   appealDueFrom,
   casePhase,
   cooldownStart,
   defenseDueFrom,
-  warningExpiryFrom,
   activeWarningsWhere,
   summarizeReasons,
 } from '../lib/moderation.js';
+import { sendCaseOpenedEmail, sendAppealDecidedEmail } from '../lib/moderationEmails.js';
+import { notifyModerationReport, notifyAppealOutcome } from '../services/notifications.js';
+import { unbanUser } from '../lib/accountBan.js';
 import {
-  sendCaseOpenedEmail,
-  sendCaseDecidedEmail,
-  sendAppealDecidedEmail,
-} from '../lib/moderationEmails.js';
-import {
-  notifyModerationReport,
-  notifyModerationOutcome,
-  notifyAppealOutcome,
-} from '../services/notifications.js';
-import { applyWarningThreshold, unbanUser } from '../lib/accountBan.js';
+  advanceCase,
+  advancePendingCases,
+  closeCase,
+  checkJurorsAfterAppeal,
+} from '../lib/moderationFlow.js';
 
 function httpError(statusCode, code, message) {
   const err = new Error(message);
@@ -111,6 +112,8 @@ function caseDtoForTarget(c, now = new Date()) {
     defenseAt: c.defenseAt ? c.defenseAt.toISOString() : null,
     decidedAt: c.decidedAt ? c.decidedAt.toISOString() : null,
     decisionNote: c.decisionNote,
+    decidedBy: c.decidedBy,
+    votingDueAt: c.votingDueAt ? c.votingDueAt.toISOString() : null,
     reasons: summarizeReasons(c.reports),
     reports: c.reports.map((r) => ({
       reason: r.reason,
@@ -120,16 +123,6 @@ function caseDtoForTarget(c, now = new Date()) {
     })),
     warning: c.warning ? warningDto(c.warning, now) : null,
   };
-}
-
-/** Filtro Prisma per fase (le fasi "defense" e "review" dipendono dall'ora) */
-function phaseWhere(state, now) {
-  if (state === 'defense') return { status: 'open', defenseAt: null, defenseDueAt: { gt: now } };
-  if (state === 'review') {
-    return { status: 'open', OR: [{ defenseAt: { not: null } }, { defenseDueAt: { lte: now } }] };
-  }
-  if (state === 'closed') return { status: { in: ['warned', 'dismissed'] } };
-  return {};
 }
 
 const USER_BRIEF = { id: true, displayName: true, username: true, accountType: true };
@@ -261,6 +254,7 @@ export default async function moderationRoutes(fastify) {
     async (request) => {
       const userId = await requireUserId(request);
       const now = new Date();
+      await advancePendingCases(ctx, now, { targetId: userId });
       const [cases, warnings] = await Promise.all([
         prisma.moderationCase.findMany({
           where: { targetId: userId },
@@ -315,9 +309,14 @@ export default async function moderationRoutes(fastify) {
       if (casePhase(c) !== 'defense') {
         throw httpError(409, 'DEFENSE_CLOSED', 'Il tempo per rispondere è finito');
       }
-      const updated = await prisma.moderationCase.update({
+      await prisma.moderationCase.update({
         where: { id: c.id },
         data: { defense: text, defenseAt: new Date() },
+      });
+      // La risposta chiude la difesa: si estrae subito la giuria
+      await advanceCase(ctx, c.id);
+      const updated = await prisma.moderationCase.findUnique({
+        where: { id: c.id },
         include: {
           reports: { select: { reason: true, note: true, createdAt: true } },
           warning: true,
@@ -339,7 +338,7 @@ export default async function moderationRoutes(fastify) {
         querystring: {
           type: 'object',
           properties: {
-            state: { type: 'string', enum: ['review', 'defense', 'closed', 'all'] },
+            state: { type: 'string', enum: ['review', 'voting', 'defense', 'closed', 'all'] },
             limit: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
             offset: { type: 'integer', minimum: 0, default: 0 },
           },
@@ -350,8 +349,9 @@ export default async function moderationRoutes(fastify) {
       await requireAdmin(request, fastify);
       const { state = 'review', limit, offset } = request.query;
       const now = new Date();
+      await advancePendingCases(ctx, now);
       const where = phaseWhere(state, now);
-      const [rows, total, review, defense, appeals] = await Promise.all([
+      const [rows, total, review, voting, defense, appeals] = await Promise.all([
         prisma.moderationCase.findMany({
           where,
           orderBy: { createdAt: state === 'closed' ? 'desc' : 'asc' },
@@ -360,10 +360,12 @@ export default async function moderationRoutes(fastify) {
           include: {
             target: { select: USER_BRIEF },
             reports: { select: { reason: true } },
+            jurors: { select: { vote: true } },
           },
         }),
         prisma.moderationCase.count({ where }),
         prisma.moderationCase.count({ where: phaseWhere('review', now) }),
+        prisma.moderationCase.count({ where: phaseWhere('voting', now) }),
         prisma.moderationCase.count({ where: phaseWhere('defense', now) }),
         prisma.userWarning.count({ where: { appealAt: { not: null }, appealDecidedAt: null } }),
       ]);
@@ -389,9 +391,13 @@ export default async function moderationRoutes(fastify) {
           reportsCount: c.reports.length,
           reasons: summarizeReasons(c.reports),
           targetActiveWarnings: warnBy.get(c.targetId) || 0,
+          adminReason: c.adminReason,
+          decidedBy: c.decidedBy,
+          votingDueAt: c.votingDueAt ? c.votingDueAt.toISOString() : null,
+          votes: c.jurors.length ? c.jurors.filter((j) => j.vote).length : null,
         })),
         total,
-        counts: { review, defense, appeals },
+        counts: { review, voting, defense, appeals },
       };
     }
   );
@@ -405,10 +411,15 @@ export default async function moderationRoutes(fastify) {
     async (request) => {
       await requireAdmin(request, fastify);
       const now = new Date();
+      await advanceCase(ctx, request.params.id, now);
       const c = await prisma.moderationCase.findUnique({
         where: { id: request.params.id },
         include: {
           target: { select: { ...USER_BRIEF, createdAt: true } },
+          jurors: {
+            orderBy: { assignedAt: 'asc' },
+            include: { juror: { select: { user: { select: USER_BRIEF } } } },
+          },
           reports: {
             orderBy: { createdAt: 'asc' },
             include: { reporter: { select: USER_BRIEF } },
@@ -438,6 +449,15 @@ export default async function moderationRoutes(fastify) {
         })),
         targetActiveWarnings: activeWarnings.map((w) => warningDto(w, now)),
         targetPreviousCases: previousCases,
+        adminReason: c.adminReason,
+        // Voti e motivazioni dei giurati: solo per l'amministrazione
+        jurors: c.jurors.map((j) => ({
+          user: j.juror.user,
+          vote: j.vote,
+          comment: j.comment,
+          votedAt: j.votedAt ? j.votedAt.toISOString() : null,
+          expired: !!j.expiredAt,
+        })),
       };
     }
   );
@@ -475,15 +495,9 @@ export default async function moderationRoutes(fastify) {
         );
       }
       const now = new Date();
-      const c = await prisma.moderationCase.findUnique({
-        where: { id: request.params.id },
-        include: {
-          target: { select: { id: true, email: true, displayName: true } },
-          reports: { select: { reporterId: true } },
-        },
-      });
-      if (!c) throw httpError(404, 'NOT_FOUND', 'Caso non trovato');
-      const phase = casePhase(c, now);
+      const caseId = request.params.id;
+      const phase = await advanceCase(ctx, caseId, now);
+      if (!phase) throw httpError(404, 'NOT_FOUND', 'Caso non trovato');
       if (phase === 'defense') {
         throw httpError(
           409,
@@ -491,58 +505,36 @@ export default async function moderationRoutes(fastify) {
           'La libreria può ancora rispondere: si decide dopo la risposta o alla scadenza'
         );
       }
+      if (phase === 'voting') {
+        throw httpError(
+          409,
+          'JURY_VOTING',
+          "Sta decidendo la giuria: il caso passa all'amministrazione solo se allo scadere manca la maggioranza"
+        );
+      }
       if (phase !== 'review') throw httpError(409, 'ALREADY_DECIDED', 'Caso già deciso');
 
-      const status = outcome === 'warn' ? 'warned' : 'dismissed';
-      const warning = await prisma.$transaction(async (tx) => {
-        const res = await tx.moderationCase.updateMany({
-          where: { id: c.id, status: 'open' },
-          data: { status, decidedAt: now, decidedBy: 'admin', decisionNote: note },
-        });
-        if (res.count === 0) throw httpError(409, 'ALREADY_DECIDED', 'Caso già deciso');
-        if (outcome !== 'warn') return null;
-        return tx.userWarning.create({
-          data: { userId: c.targetId, caseId: c.id, expiresAt: warningExpiryFrom(now) },
-        });
+      const { status, warning, activeWarnings, banned } = await closeCase(
+        ctx,
+        caseId,
+        { outcome, decidedBy: 'admin', note },
+        now
+      );
+      const target = await prisma.moderationCase.findUnique({
+        where: { id: caseId },
+        select: { targetId: true },
       });
-      // Terzo avvertimento in corso: blocco dell'account
-      const { activeWarnings, banned } =
-        outcome === 'warn'
-          ? await applyWarningThreshold(ctx, c.targetId, now)
-          : {
-              activeWarnings: await prisma.userWarning.count({
-                where: activeWarningsWhere(c.targetId, now),
-              }),
-              banned: false,
-            };
 
       await logAdminAction(fastify, request, {
         adminId,
         action: 'moderation.decide',
         targetType: 'user',
-        targetId: c.targetId,
-        payload: { caseId: c.id, outcome: status, banned },
+        targetId: target.targetId,
+        payload: { caseId, outcome: status, banned },
       });
-      await notifyModerationOutcome(ctx, {
-        targetId: c.targetId,
-        targetDisplayName: c.target.displayName,
-        outcome: status,
-        reporterIds: c.reports.map((r) => r.reporterId),
-      });
-      // Se l'account e' stato bloccato basta l'email del blocco, con il link
-      // personale per leggere gli avvertimenti e chiedere il riesame
-      if (!banned) {
-        setImmediate(() => {
-          sendCaseDecidedEmail(
-            c.target,
-            { outcome: status, note, expiresAt: warning?.expiresAt, activeWarnings },
-            request.log
-          ).catch((err) => request.log.warn({ err: err.message }, '[moderation] email failed'));
-        });
-      }
 
       return {
-        id: c.id,
+        id: caseId,
         status,
         decidedAt: now.toISOString(),
         warning: warning ? warningDto(warning, now) : null,
@@ -690,6 +682,9 @@ export default async function moderationRoutes(fastify) {
         });
         if (active < BAN_THRESHOLD) unbanned = await unbanUser(ctx, w.userId);
       }
+
+      // Avvertimento deciso dalla giuria e annullato: affidabilita' dei giurati
+      if (outcome === 'annulled') await checkJurorsAfterAppeal(ctx, w.caseId, now);
 
       await logAdminAction(fastify, request, {
         adminId,

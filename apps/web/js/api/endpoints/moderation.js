@@ -54,3 +54,27 @@ export function bannedAppeal(token, warningId, text) {
 export function bannedExportUrl(token) {
   return `/api/account/banned/export?token=${encodeURIComponent(token)}`;
 }
+
+// --- Giuria ---
+
+/** Ruolo di giurato, requisiti e casi assegnati */
+export function jury(options = {}) {
+  return apiClient.get('/api/me/jury', options);
+}
+
+/** Candidatura come giurato */
+export function applyJuror(motivation) {
+  return apiClient.post('/api/me/jury/apply', { body: { motivation } });
+}
+
+/** Rinuncia al ruolo o ritiro della candidatura */
+export function withdrawJuror() {
+  return apiClient.post('/api/me/jury/withdraw');
+}
+
+/** Voto su un caso assegnato: 'warn' | 'dismiss' */
+export function vote(caseId, v, comment) {
+  return apiClient.post(`/api/me/jury/cases/${caseId}/vote`, {
+    body: comment ? { vote: v, comment } : { vote: v },
+  });
+}

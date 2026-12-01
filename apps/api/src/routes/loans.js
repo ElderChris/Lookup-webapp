@@ -86,6 +86,8 @@ function userSummaryDto(u) {
     city: u.publicCity ?? null,
     accountType: u.accountType,
     avatarUrl: u.avatarUrl,
+    // Account bloccato per avvertimenti: il prestito si chiude con /close-blocked
+    blocked: u.status === 'banned',
   };
 }
 
@@ -122,6 +124,7 @@ function loanDto(loan, currentUserId, unreadCount = 0) {
       returned: loan.returnedAt,
       rejected: loan.rejectedAt,
       cancelled: loan.cancelledAt,
+      closed: loan.closedAt ?? null,
     },
     messagesCount: loan._count?.messages ?? 0,
     // Messaggi dell'altro partecipante non ancora letti da chi chiede
@@ -188,6 +191,7 @@ const LOAN_INCLUDE = {
       publicCity: true,
       accountType: true,
       avatarUrl: true,
+      status: true,
     },
   },
   lender: {
@@ -198,6 +202,7 @@ const LOAN_INCLUDE = {
       publicCity: true,
       accountType: true,
       avatarUrl: true,
+      status: true,
     },
   },
   _count: { select: { messages: true } },
@@ -651,6 +656,95 @@ export default async function loansRoutes(fastify) {
         );
       }
 
+      const unread = await unreadCounts(fastify.prisma, userId, [updated.id]);
+      return loanDto(updated, userId, unread.get(updated.id) ?? 0);
+    }
+  );
+
+  // ===========================================================================
+  // POST /api/loans/:id/close-blocked — Chiusura con un account bloccato
+  // ===========================================================================
+  // Se l'altra persona di un prestito gia' consegnato e' stata bloccata per
+  // avvertimenti, non puo' piu' segnare la restituzione. Chi resta chiude il
+  // prestito: «restituito» (status returned) o «non restituito» (status
+  // closed). Il proprietario che ha riavuto il volume lo ritrova disponibile.
+  fastify.post(
+    '/api/loans/:id/close-blocked',
+    {
+      schema: {
+        tags: ['Loans'],
+        summary: 'Chiudi un prestito in corso con un account bloccato',
+        params: {
+          type: 'object',
+          properties: { id: { type: 'integer', minimum: 1 } },
+          required: ['id'],
+        },
+        body: {
+          type: 'object',
+          required: ['returned'],
+          additionalProperties: false,
+          properties: { returned: { type: 'boolean' } },
+        },
+      },
+    },
+    async (request, reply) => {
+      const userId = await requireUserId(request);
+      const { id } = request.params;
+      const { returned } = request.body;
+      const loan = await fastify.prisma.loanRequest.findUnique({
+        where: { id },
+        include: {
+          requester: { select: { status: true } },
+          lender: { select: { status: true } },
+        },
+      });
+      if (!loan) {
+        return reply.status(404).send({
+          error: { code: 'NOT_FOUND', message: `Prestito con id ${id} non trovato` },
+        });
+      }
+      const role = requireParticipant(loan, userId);
+      const other = role === 'requester' ? loan.lender : loan.requester;
+      if (other.status !== 'banned') {
+        return reply.status(409).send({
+          error: {
+            code: 'OTHER_PARTY_ACTIVE',
+            message: 'Si chiude così solo un prestito con un account bloccato',
+          },
+        });
+      }
+      if (!['borrowed', 'returning'].includes(loan.status)) {
+        return reply.status(409).send({
+          error: {
+            code: 'INVALID_TRANSITION',
+            message: 'Si chiude così solo un prestito con il volume già consegnato',
+          },
+        });
+      }
+      const now = new Date();
+      const ops = [
+        fastify.prisma.loanRequest.update({
+          where: { id },
+          data: returned
+            ? { status: 'returned', returnedAt: now }
+            : { status: 'closed', closedAt: now },
+          include: LOAN_INCLUDE,
+        }),
+      ];
+      // Il proprietario ha riavuto il volume: di nuovo disponibile
+      if (returned && role === 'lender') {
+        ops.push(
+          fastify.prisma.book.update({ where: { id: loan.bookId }, data: { available: true } })
+        );
+      }
+      const [updated] = await fastify.prisma.$transaction(ops);
+      loansTransitions.labels(returned ? 'close_blocked_returned' : 'close_blocked').inc();
+      if (returned && role === 'lender') {
+        await notifyBookAvailable(
+          { prisma: fastify.prisma, log: request.log },
+          { bookId: loan.bookId, excludeUserIds: [loan.requesterId] }
+        );
+      }
       const unread = await unreadCounts(fastify.prisma, userId, [updated.id]);
       return loanDto(updated, userId, unread.get(updated.id) ?? 0);
     }

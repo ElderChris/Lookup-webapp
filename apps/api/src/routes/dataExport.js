@@ -33,6 +33,8 @@ export async function buildUserExport(prisma, userId) {
     reportsFiled,
     moderationCases,
     warnings,
+    juror,
+    juryVotes,
   ] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId } }),
     prisma.organizationProfile.findUnique({ where: { userId } }),
@@ -137,6 +139,28 @@ export async function buildUserExport(prisma, userId) {
         appealNote: true,
       },
     }),
+    // Giuria: candidatura e voti (visibili solo all'amministrazione)
+    prisma.juror.findUnique({
+      where: { userId },
+      select: {
+        status: true,
+        motivation: true,
+        appliedAt: true,
+        decidedAt: true,
+        statusNote: true,
+      },
+    }),
+    prisma.caseJuror.findMany({
+      where: { jurorId: userId },
+      select: {
+        caseId: true,
+        vote: true,
+        comment: true,
+        assignedAt: true,
+        votedAt: true,
+        expiredAt: true,
+      },
+    }),
   ]);
 
   if (!user) return null;
@@ -195,6 +219,8 @@ export async function buildUserExport(prisma, userId) {
       reportsFiled: reportsFiled.map(({ case: c, ...r }) => ({ ...r, targetId: c.targetId })),
       casesOnMyLibrary: moderationCases,
       warnings,
+      juror,
+      juryVotes,
     },
   };
 }
