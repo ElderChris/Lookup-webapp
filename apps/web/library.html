@@ -26,7 +26,7 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo" aria-label="Lookup — Home">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
         <span class="site-logo__mark" aria-hidden="true"></span>
         <span>Lookup</span>
       </a>
@@ -506,7 +506,8 @@
             html: `<span>${isOrg ? '🏛' : '📖'}</span>`,
             iconSize: [34, 34], iconAnchor: [17, 17]
           });
-          L.marker([user.lat, user.lng], { icon: pin }).addTo(map);
+          // Solo indicativo: non e' un comando (niente nome da pulsante)
+          L.marker([user.lat, user.lng], { icon: pin, interactive: false, keyboard: false }).addTo(map);
           // re-render del layout dopo che il container ha le dimensioni
           setTimeout(() => map.invalidateSize(), 100);
         } catch (e) { console.warn('mini-map non disponibile', e); }

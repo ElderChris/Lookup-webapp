@@ -24,7 +24,7 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
         <span class="site-logo__mark" aria-hidden="true"></span>
         <span>Lookup</span>
       </a>
@@ -558,17 +558,19 @@
         document.getElementById('location-map').innerHTML =
           '<p style="padding: 1rem;">Mappa non disponibile: controlla la connessione.</p>';
       }
+      // Il segnaposto mostra il punto scelto; non e' un comando
+      const LOCATION_MARKER = { interactive: false, keyboard: false, alt: 'Posizione della libreria' };
       function setLocation(lat, lng) {
         myLocation = lat == null ? null : { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
         locationChanged = true;
         if (locationMap) {
           if (locationMarker) { locationMarker.remove(); locationMarker = null; }
-          if (myLocation) locationMarker = L.marker([myLocation.lat, myLocation.lng]).addTo(locationMap);
+          if (myLocation) locationMarker = L.marker([myLocation.lat, myLocation.lng], LOCATION_MARKER).addTo(locationMap);
         }
         paintLocationCaption();
       }
       if (myLocation && locationMap) {
-        locationMarker = L.marker([myLocation.lat, myLocation.lng]).addTo(locationMap);
+        locationMarker = L.marker([myLocation.lat, myLocation.lng], LOCATION_MARKER).addTo(locationMap);
       }
       paintLocationCaption();
 

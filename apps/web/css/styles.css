@@ -18,6 +18,12 @@
   --color-burgundy-dk: #5a141f;
   --color-gold:        #b08840;   /* oro (accent secondario) */
   --color-sage:        #6e7a5a;   /* verde salvia (info) */
+  /* Varianti per il TESTO su carta e sui fondi tinti: oro e salvia pieni
+     non arrivano al contrasto 4.5:1 richiesto dalle WCAG per il testo
+     normale (2.85 e 3.99 sulla carta). Bordi, stelle e decorazioni usano
+     i colori pieni. */
+  --color-gold-text:   #6b5019;   /* 6.6:1 sulla carta */
+  --color-sage-text:   #4a5538;   /* 6.9:1 sulla carta */
   --color-line:        #c9bca3;   /* linee sottili */
   --color-shadow:      rgba(26, 21, 18, 0.12);
 
@@ -98,13 +104,17 @@ body {
 }
 
 /* Skip link per accessibilità da tastiera */
-.skip-link {
+/* Colore fisso anche al passaggio del mouse: la regola generale a:hover
+   (bordeaux scuro) lo renderebbe illeggibile sul fondo inchiostro */
+.skip-link,
+.skip-link:hover,
+.skip-link:focus {
   position: absolute; top: -40px; left: 0;
   background: var(--color-ink); color: var(--color-paper);
   padding: var(--sp-2) var(--sp-4); z-index: 1000;
   text-decoration: none;
 }
-.skip-link:focus { top: 0; }
+.skip-link:focus { top: 0; outline: 2px solid var(--color-gold); outline-offset: 2px; }
 
 /* ---- 4. Tipografia ------------------------------------- */
 h1, h2, h3, h4, h5, h6 {
@@ -732,7 +742,7 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 .stat-card__delta {
   font-size: var(--fs-xs);
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   margin-top: var(--sp-2);
   font-family: var(--font-mono);
 }
@@ -778,8 +788,8 @@ a:hover { color: var(--color-burgundy-dk); }
   text-transform: uppercase;
   border: 1px solid;
 }
-.badge--active { color: var(--color-sage); border-color: var(--color-sage); }
-.badge--pending { color: var(--color-gold); border-color: var(--color-gold); }
+.badge--active { color: var(--color-sage-text); border-color: var(--color-sage); }
+.badge--pending { color: var(--color-gold-text); border-color: var(--color-gold); }
 .badge--removed { color: var(--color-burgundy); border-color: var(--color-burgundy); }
 
 /* ---- 16. Filtri ricerca -------------------------------- */
@@ -1235,7 +1245,7 @@ a:hover { color: var(--color-burgundy-dk); }
   line-height: 1.4;
   min-height: 1.4em;
 }
-.form__feedback--ok    { color: var(--color-sage); }
+.form__feedback--ok    { color: var(--color-sage-text); }
 .form__feedback--error { color: var(--color-burgundy); }
 
 /* Copertina nel modulo del volume: anteprima 2:3 e comandi accanto */
@@ -1770,7 +1780,7 @@ a:hover { color: var(--color-burgundy-dk); }
   font-size: 0.65rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   width: 100%;
   margin-bottom: calc(var(--sp-2) * -1);
 }
@@ -1946,7 +1956,7 @@ a:hover { color: var(--color-burgundy-dk); }
   font-family: var(--font-display);
   font-size: 1.5rem;
   font-weight: 600;
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   line-height: 1;
 }
 .nearby-card__available-label {
@@ -2145,7 +2155,7 @@ a:hover { color: var(--color-burgundy-dk); }
   color: var(--color-burgundy);
   line-height: 1;
 }
-.library-stat__value--available { color: var(--color-sage); }
+.library-stat__value--available { color: var(--color-sage-text); }
 .library-stat__label {
   font-size: var(--fs-xs);
   letter-spacing: 0.08em;
@@ -3222,7 +3232,7 @@ a:hover { color: var(--color-burgundy-dk); }
 /* badge "ti avviseremo" sui preferiti in prestito */
 .like-waiting {
   display: inline-flex; align-items: center; gap: 5px;
-  font-size: 0.68rem; color: var(--color-gold);
+  font-size: 0.68rem; color: var(--color-gold-text);
   font-weight: 600;
 }
 
@@ -3575,7 +3585,7 @@ a:hover { color: var(--color-burgundy-dk); }
   font-size: 0.62rem;
   letter-spacing: 0.10em;
   text-transform: uppercase;
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   padding-right: 4px;
   border-right: 1px solid var(--color-line);
   margin-right: 2px;
@@ -4776,7 +4786,7 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 .loan-card__overdue--soon {
   background: rgba(176, 136, 64, 0.15);
-  color: var(--color-gold);
+  color: var(--color-gold-text);
   border: 1px solid rgba(176, 136, 64, 0.4);
 }
 .loan-card__days {
@@ -4791,7 +4801,7 @@ a:hover { color: var(--color-burgundy-dk); }
   padding: 6px 12px;
   font-family: var(--font-mono);
   font-size: 0.76rem;
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   background: rgba(110, 122, 90, 0.12);
   border-radius: 999px;
 }
@@ -5160,9 +5170,6 @@ a:hover { color: var(--color-burgundy-dk); }
   font-family: var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--color-ink-soft);
 }
 .lib-stats-chart { margin-top: var(--sp-5); }
-.lib-stats-table { margin-top: var(--sp-4); }
-.lib-stats-table summary { cursor: pointer; font-size: var(--fs-sm); }
-.lib-stats-table .data-table { margin-top: var(--sp-3); }
 .lib-stats-links { margin-top: var(--sp-5); font-size: var(--fs-sm); }
 .lib-stats-links small { color: var(--color-ink-soft); }
 .book-timeline h2 { font-size: 1.3rem; margin: 0 0 var(--sp-2); }
@@ -5404,7 +5411,7 @@ a:hover { color: var(--color-burgundy-dk); }
   letter-spacing: 0.02em;
   background: rgba(176, 136, 64, 0.08);
   border-color: rgba(176, 136, 64, 0.4);
-  color: var(--color-gold);
+  color: var(--color-gold-text);
 }
 .loan-sim__btn:hover:not(:disabled) {
   background: rgba(176, 136, 64, 0.15);
@@ -5484,7 +5491,7 @@ a:hover { color: var(--color-burgundy-dk); }
   margin-bottom: -1px;
 }
 .library-wizard__step.is-done {
-  color: var(--color-sage);
+  color: var(--color-sage-text);
 }
 .library-wizard__step.is-done::before { content: '✓ '; }
 
@@ -5550,7 +5557,7 @@ a:hover { color: var(--color-burgundy-dk); }
   font-family: var(--font-mono);
   font-size: 0.78rem;
   letter-spacing: 0.02em;
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   background: rgba(110, 122, 90, 0.10);
   border: 1px solid rgba(110, 122, 90, 0.25);
   border-radius: 999px;
@@ -5740,11 +5747,11 @@ a:hover { color: var(--color-burgundy-dk); }
   border-radius: 999px;
   letter-spacing: 0.03em;
 }
-.loan-listitem__status--requested  { background: rgba(176,136,64,.15); color: var(--color-gold); }
-.loan-listitem__status--confirmed  { background: rgba(176,136,64,.25); color: var(--color-gold); }
+.loan-listitem__status--requested  { background: rgba(176,136,64,.15); color: var(--color-gold-text); }
+.loan-listitem__status--confirmed  { background: rgba(176,136,64,.25); color: var(--color-gold-text); }
 .loan-listitem__status--borrowed   { background: rgba(122,30,43,.12); color: var(--color-burgundy); }
-.loan-listitem__status--returning  { background: rgba(110,122,90,.15); color: var(--color-sage); }
-.loan-listitem__status--returned   { background: rgba(110,122,90,.25); color: var(--color-sage); }
+.loan-listitem__status--returning  { background: rgba(110,122,90,.15); color: var(--color-sage-text); }
+.loan-listitem__status--returned   { background: rgba(110,122,90,.25); color: var(--color-sage-text); }
 .loan-listitem__status--rejected,
 .loan-listitem__status--cancelled  { background: var(--color-paper-dark); color: var(--color-ink-soft); }
 
@@ -5815,7 +5822,7 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 .visibility-pill--empty {
   background: rgba(176, 136, 64, 0.15);
-  color: var(--color-gold);
+  color: var(--color-gold-text);
   border: 1px solid rgba(176, 136, 64, 0.35);
 }
 
@@ -5856,7 +5863,7 @@ a:hover { color: var(--color-burgundy-dk); }
   color: var(--color-ink);
 }
 .visibility-banner--soft .visibility-banner__icon {
-  background: var(--color-gold);
+  background: var(--color-gold-text);
   color: var(--color-paper);
 }
 
@@ -5923,12 +5930,12 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 .stats-tag--real {
   background: rgba(110, 122, 90, 0.15);
-  color: var(--color-sage);
+  color: var(--color-sage-text);
   border: 1px solid rgba(110, 122, 90, 0.35);
 }
 .stats-tag--mock {
   background: rgba(176, 136, 64, 0.15);
-  color: var(--color-gold);
+  color: var(--color-gold-text);
   border: 1px solid rgba(176, 136, 64, 0.40);
 }
 
@@ -6254,7 +6261,7 @@ a:hover { color: var(--color-burgundy-dk); }
 
 /* ---- Nav admin link --------------------------------------------- */
 .site-nav .nav-admin {
-  color: var(--color-gold);
+  color: var(--color-gold-text);
   font-weight: 500;
 }
 .site-nav .nav-admin:hover { color: var(--color-burgundy); }
@@ -6542,7 +6549,7 @@ a:hover { color: var(--color-burgundy-dk); }
 .admin-role-pill {
   display: inline-block;
   padding: 2px 8px;
-  background: var(--color-gold);
+  background: var(--color-gold-text);
   color: var(--color-paper);
   font-family: var(--font-mono);
   font-size: 0.65rem;
@@ -6595,7 +6602,7 @@ a:hover { color: var(--color-burgundy-dk); }
   border-radius: 999px;
   letter-spacing: 0.03em;
 }
-.status-pill--ok  { background: rgba(110,122,90,.18); color: var(--color-sage); }
+.status-pill--ok  { background: rgba(110,122,90,.18); color: var(--color-sage-text); }
 .status-pill--off { background: var(--color-paper-dark); color: var(--color-ink-soft); }
 
 /* Conteggio e "Mostra altri" sotto le tabelle del pannello admin */
@@ -6860,7 +6867,7 @@ a:hover { color: var(--color-burgundy-dk); }
   background: rgba(122,30,43,0.05);
 }
 .post-card__report.is-reported {
-  color: var(--color-gold);
+  color: var(--color-gold-text);
   cursor: default;
 }
 
@@ -7055,11 +7062,11 @@ a:hover { color: var(--color-burgundy-dk); }
 
 /* Admin in oro */
 .site-nav .nav-admin {
-  color: var(--color-gold);
+  color: var(--color-gold-text);
 }
 .site-nav .nav-admin:hover {
   background: rgba(176, 136, 64, 0.10);
-  color: var(--color-gold);
+  color: var(--color-gold-text);
 }
 
 /* ---- Avatar profilo modificabile (profile.html) ------------------ */
@@ -7822,3 +7829,14 @@ body.is-offline .offline-badge {
 .mod-case__detail { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px dashed var(--color-line); }
 .mod-decision { margin-top: var(--sp-4); }
 .mod-defense-form .form__actions { display: flex; justify-content: flex-end; margin-top: var(--sp-2); }
+
+/* Attribuzione delle mappe: i link si distinguono anche senza colore
+   (WCAG 1.4.1), come gli altri link nel testo */
+.leaflet-container .leaflet-control-attribution a { text-decoration: underline; }
+
+/* Dati di un grafico in tabella (UI.chartDataTable) */
+.chart-data { margin-top: var(--sp-3); }
+.chart-data summary { cursor: pointer; font-size: var(--fs-sm); }
+.chart-data__scroll { overflow-x: auto; margin-top: var(--sp-3); }
+.chart-data .data-table { font-size: var(--fs-sm); }
+.chart-data .data-table th[scope="row"] { font-weight: 500; text-align: left; white-space: nowrap; }

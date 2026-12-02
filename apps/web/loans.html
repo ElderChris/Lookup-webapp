@@ -24,7 +24,7 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo" aria-label="Torna alla homepage">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
         <span class="site-logo__mark" aria-hidden="true">
           <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
             <rect x="6" y="6" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"/>
@@ -63,17 +63,17 @@
         <!-- Lista (master) -->
         <aside class="loans-mdview__list" id="loans-list-pane">
           <!-- Filter pills -->
-          <div class="loans-filters" role="tablist" aria-label="Filtra prestiti">
-            <button type="button" class="loans-filter is-active" data-filter="all">
+          <div class="loans-filters" role="group" aria-label="Filtra prestiti">
+            <button type="button" class="loans-filter is-active" data-filter="all" aria-pressed="true">
               Tutti <span class="loans-filter__count" data-count="all">0</span>
             </button>
-            <button type="button" class="loans-filter" data-filter="active">
+            <button type="button" class="loans-filter" data-filter="active" aria-pressed="false">
               In corso <span class="loans-filter__count" data-count="active">0</span>
             </button>
-            <button type="button" class="loans-filter" data-filter="completed">
+            <button type="button" class="loans-filter" data-filter="completed" aria-pressed="false">
               Completati <span class="loans-filter__count" data-count="completed">0</span>
             </button>
-            <button type="button" class="loans-filter" data-filter="cancelled">
+            <button type="button" class="loans-filter" data-filter="cancelled" aria-pressed="false">
               Annullati <span class="loans-filter__count" data-count="cancelled">0</span>
             </button>
           </div>
@@ -255,6 +255,7 @@
         });
         document.querySelectorAll('.loans-filter').forEach((btn) => {
           btn.classList.toggle('is-active', btn.dataset.filter === view.filter);
+          btn.setAttribute('aria-pressed', String(btn.dataset.filter === view.filter));
         });
 
         // === Lista ===

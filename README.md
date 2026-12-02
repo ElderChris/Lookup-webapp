@@ -154,6 +154,12 @@ pagine, iscrizione con conferma via email, richiesta di prestito da ospite,
 ciclo completo del prestito, sospensione da parte dell'amministratore,
 recupero della password ed eliminazione dell'account.
 
+Controllano anche l'**accessibilità** con [axe-core](https://github.com/dequelabs/axe-core)
+(`e2e/tests/03-accessibilita.spec.mjs`): regole WCAG 2.1 livello A e AA su
+tutte le pagine, da ospite e da amministratore, su schermo largo e a 375 px,
+più alcune finestre e pannelli aperti. Un controllo automatico non sostituisce
+la prova con la tastiera e con un lettore di schermo.
+
 Una sola volta, dalla cartella del progetto (così viene scaricata la versione
 del browser adatta a quella di Playwright installata):
 

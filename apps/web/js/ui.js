@@ -806,6 +806,38 @@ export const UI = {
                  onload="this.classList.add('is-loaded')" onerror="this.style.display='none'" />`;
   },
 
+  /**
+   * Gli stessi dati di un grafico in una tabella, dentro un riquadro
+   * richiudibile: alternativa testuale per chi non vede il grafico o usa un
+   * lettore di schermo (WCAG 1.1.1).
+   * @param {{ caption: string, columns: string[], rows: Array<Array<string|number>>,
+   *           summary?: string }} opts  la prima colonna fa da intestazione di riga
+   * @returns {string} HTML
+   */
+  chartDataTable({ caption, columns, rows, summary = 'I dati in tabella' }) {
+    const esc = (v) => this._escapeHtml(v);
+    return `
+      <details class="chart-data">
+        <summary>${esc(summary)}</summary>
+        <div class="chart-data__scroll" tabindex="0" role="region" aria-label="${esc(caption)}">
+          <table class="data-table">
+            <caption class="sr-only">${esc(caption)}</caption>
+            <thead><tr>${columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+            <tbody>${rows
+              .map(
+                (r) =>
+                  `<tr>${r
+                    .map((v, i) =>
+                      i === 0 ? `<th scope="row">${esc(v)}</th>` : `<td>${esc(v)}</td>`
+                    )
+                    .join('')}</tr>`
+              )
+              .join('')}</tbody>
+          </table>
+        </div>
+      </details>`;
+  },
+
   /** Scheda libro (BookDto del server). Il proprietario viene da
       book.owner; il "mi piace" da book.likedByMe. */
   renderBookCard(book, _user, options = {}) {
@@ -2246,7 +2278,7 @@ export const UI = {
     wrap.className = 'notif auth-only';
     wrap.innerHTML = `
       <button class="notif__bell" type="button" aria-haspopup="true" aria-expanded="false"
-              aria-label="Notifiche">
+              aria-label="Notifiche" title="Notifiche">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path d="M12 3 C8.7 3 6 5.7 6 9 v3.5 L4.4 15.2 C4 15.9 4.5 17 5.4 17 h13.2 c0.9 0 1.4 -1.1 1 -1.8 L18 12.5 V9 c0 -3.3 -2.7 -6 -6 -6 z"
                 fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -2259,12 +2291,12 @@ export const UI = {
           <span>Notifiche</span>
           <button type="button" class="notif__readall">Segna tutte come lette</button>
         </div>
-        <div class="notif__filters" role="tablist" aria-label="Filtra notifiche">
-          <button type="button" class="notif__filter is-active" data-filter="all">Tutte</button>
-          <button type="button" class="notif__filter" data-filter="loans">Prestiti</button>
-          <button type="button" class="notif__filter" data-filter="reviews">Recensioni</button>
-          <button type="button" class="notif__filter" data-filter="social">Social</button>
-          <button type="button" class="notif__filter" data-filter="system">Sistema</button>
+        <div class="notif__filters" role="group" aria-label="Filtra notifiche">
+          <button type="button" class="notif__filter is-active" data-filter="all" aria-pressed="true">Tutte</button>
+          <button type="button" class="notif__filter" data-filter="loans" aria-pressed="false">Prestiti</button>
+          <button type="button" class="notif__filter" data-filter="reviews" aria-pressed="false">Recensioni</button>
+          <button type="button" class="notif__filter" data-filter="social" aria-pressed="false">Social</button>
+          <button type="button" class="notif__filter" data-filter="system" aria-pressed="false">Sistema</button>
         </div>
         <div class="notif__list"></div>
       </div>`;
@@ -2409,6 +2441,12 @@ export const UI = {
     const paint = (unread) => {
       badge.textContent = unread > 99 ? '99+' : unread;
       badge.hidden = !unread;
+      // Il numero visibile sta anche nel nome letto dai lettori di schermo
+      // (WCAG 2.5.3: il nome contiene il testo che si vede)
+      bell.setAttribute(
+        'aria-label',
+        unread ? `${badge.textContent} notifiche non lette` : 'Notifiche'
+      );
       bell.classList.toggle('has-unread', unread > 0);
 
       if (loadError) {
@@ -2514,8 +2552,12 @@ export const UI = {
     // wiring chip-filtro
     wrap.querySelectorAll('.notif__filter').forEach((btn) => {
       btn.addEventListener('click', () => {
-        wrap.querySelectorAll('.notif__filter').forEach((b) => b.classList.remove('is-active'));
+        wrap.querySelectorAll('.notif__filter').forEach((b) => {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-pressed', 'false');
+        });
         btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
         activeFilter = btn.dataset.filter;
         paint(lastUnread);
       });
