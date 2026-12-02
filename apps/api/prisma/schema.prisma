@@ -121,6 +121,8 @@ model User {
   libraryReportsFiled LibraryReport[]   @relation("LibraryReporter")
   warnings            UserWarning[]     @relation("UserWarnings")
   juror               Juror?            @relation("JurorProfile")
+  // Cataloghi della libreria scaricati, per giorno (anonimi)
+  catalogDownloadDays CatalogDownloadDay[]
 
   // relazioni Better Auth (sessioni + account credential/OAuth)
   sessions            Session[]
@@ -389,6 +391,21 @@ model BookViewDay {
 
   @@id([bookId, day])
   @@map("book_view_days")
+}
+
+// Cataloghi di una libreria scaricati per giorno e formato (anonimi: nessun
+// dato su chi scarica). format: 'csv' (file per fogli di calcolo) o 'print'
+// (versione da stampare o salvare in PDF). Non conta il proprietario.
+model CatalogDownloadDay {
+  ownerId     String   @map("owner_id")
+  day         DateTime @db.Date
+  format      String   @db.VarChar(10)
+  count       Int      @default(0)
+
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, day, format])
+  @@map("catalog_download_days")
 }
 
 model Like {

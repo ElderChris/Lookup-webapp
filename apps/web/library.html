@@ -316,6 +316,17 @@
                    rispetta la preferenza salvata dal curatore in
                    profile-setup (prefs.viewMode). I visitatori vedono
                    sempre la libreria come l'ha pensata il proprietario. -->
+              ${stats.booksCount > 0 ? `
+              <div class="library-toolbar__downloads" role="group" aria-label="Scarica il catalogo">
+                <a class="btn btn--ghost btn--small" id="catalog-csv"
+                   href="${window.LB_API.library.catalogCsvUrl(user.id)}" download>
+                  <span aria-hidden="true">⇩</span> Catalogo (CSV)
+                </a>
+                <a class="btn btn--ghost btn--small" id="catalog-print"
+                   href="catalog.html?id=${encodeURIComponent(user.id)}">
+                  <span aria-hidden="true">⎙</span> Da stampare o salvare in PDF
+                </a>
+              </div>` : ''}
             </div>
 
             <!-- Filtro volumi: testo (titolo, autore, ISBN, descrizione:

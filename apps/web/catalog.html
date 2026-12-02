@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- PWA meta tags -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#7a1e2b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lookup" />
+  <link rel="apple-touch-icon" href="/img/icon-180.png" />
+
+  <meta name="description" content="Catalogo di una libreria di Lookup, da stampare o salvare in PDF." />
+  <title>Catalogo — Lookup</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/auth-hint.js"></script>
+  <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%237a1e2b' stroke-width='2'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%237a1e2b'/%3E%3C/svg%3E" />
+</head>
+<body class="catalog-print-page">
+
+
+  <a href="#main" class="skip-link">Vai al contenuto principale</a>
+
+  <header class="site-header" role="banner">
+    <div class="site-header__inner">
+      <a href="index.html" class="site-logo" aria-label="Torna alla homepage">
+        <span class="site-logo__mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="6" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="11" y="11" width="10" height="10" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="site-logo__text">Lookup</span>
+      </a>
+      <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa" title="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="stats.html" class="nav-icon" aria-label="Statistiche" title="Statistiche"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 V10"/><path d="M10 20 V4"/><path d="M16 20 V13"/><path d="M22 20 V7"/><path d="M3 20 H23"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat" title="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume" title="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="section container legal-page">
+
+  <!-- Catalogo di una libreria, impaginato per la stampa: dal browser si
+       stampa o si salva in PDF («Salva come PDF» nella finestra di stampa).
+       Aprire questa pagina conta come download del catalogo (statistiche). -->
+  <main id="main">
+    <section class="section container catalog-sheet">
+      <nav class="breadcrumb catalog-sheet__crumb" aria-label="Percorso">
+        <a href="index.html">Home</a> <span aria-hidden="true">›</span>
+        <a href="#" id="crumb-library">Libreria</a> <span aria-hidden="true">›</span>
+        <span>Catalogo</span>
+      </nav>
+      <div id="catalog-root" aria-live="polite">
+        <p class="catalog-sheet__loading">Caricamento del catalogo…</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <div>
+        <h4>Lookup</h4>
+        <p style="color: rgba(244,239,230,.7); font-size: .9rem;">
+          Condivisione dei libri privati e delle biblioteche di comunità, fra vicini.
+        </p>
+      </div>
+      <div>
+        <h4>Esplora</h4>
+        <a href="explore.html">Mappa dei libri</a>
+        <a href="stats.html">Statistiche</a>
+        <a href="loans.html" class="auth-only">I miei prestiti</a>
+      </div>
+      <div>
+        <h4>Partecipa</h4>
+        <a href="add-book.html" class="auth-only">Pubblica un libro</a>
+        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="register.html" class="guest-only">Iscriviti</a>
+        <a href="login.html" class="guest-only">Accedi</a>
+      </div>
+      <div>
+        <h4>Informazioni</h4>
+        <a href="privacy.html">Informativa sulla privacy</a>
+        <a href="terms.html">Termini di utilizzo</a>
+      </div>
+      <div class="site-footer__colophon">
+        <span>© 2026 Lookup</span>
+        <span>Codice con licenza GPL-3.0<span data-app-version></span></span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/api-bootstrap.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const root = document.getElementById('catalog-root');
+      const esc = (v) => UI._escapeHtml(v);
+      const id = new URLSearchParams(location.search).get('id');
+      const fail = (title, text) => {
+        root.innerHTML = `<div class="alert alert--error"><p><strong>${title}</strong></p><p>${text}</p></div>`;
+      };
+      if (!id) return fail('Libreria non specificata', 'Apri il catalogo dalla pagina di una libreria.');
+
+      let data;
+      try {
+        data = await window.LB_API.library.catalog(id, { print: true });
+      } catch (err) {
+        return err.status === 404
+          ? fail('Libreria non trovata', 'Nessuna libreria corrisponde a questo identificativo.')
+          : fail('Server non raggiungibile', 'Non è stato possibile caricare il catalogo. Riprova tra poco.');
+      }
+
+      const { library: lib, books } = data;
+      const org = lib.organization;
+      document.title = `Catalogo di ${lib.displayName} — Lookup`;
+      const crumb = document.getElementById('crumb-library');
+      crumb.textContent = lib.displayName;
+      crumb.href = `library.html?id=${encodeURIComponent(lib.id)}`;
+
+      const today = new Date(data.generatedAt).toLocaleDateString('it-IT', {
+        day: 'numeric', month: 'long', year: 'numeric',
+      });
+      const kind = org
+        ? window.LB_UI.orgCategoryLabel(org.orgCategory)
+        : 'Libreria personale';
+      const contact = org
+        ? [
+            org.publicAddress && `<li><span>Indirizzo</span> ${esc(org.publicAddress)}</li>`,
+            org.openingHours && `<li><span>Orari</span> ${esc(org.openingHours)}</li>`,
+            org.publicPhone && `<li><span>Telefono</span> ${esc(org.publicPhone)}</li>`,
+            org.publicEmail && `<li><span>Email</span> ${esc(org.publicEmail)}</li>`,
+            org.website && `<li><span>Sito</span> ${esc(org.website)}</li>`,
+          ].filter(Boolean).join('')
+        : '';
+      const available = books.filter((b) => b.available).length;
+
+      root.innerHTML = `
+        <header class="catalog-sheet__head">
+          <span class="eyebrow">catalogo · ${esc(kind)}</span>
+          <h1>${esc(lib.displayName)}</h1>
+          ${org && org.legalName && org.legalName !== lib.displayName ? `<p class="catalog-sheet__legal">${esc(org.legalName)}</p>` : ''}
+          <p class="catalog-sheet__meta">
+            ${lib.city ? `${esc(lib.city)} · ` : ''}${books.length} ${books.length === 1 ? 'volume' : 'volumi'},
+            ${available} ${available === 1 ? 'disponibile' : 'disponibili'} al prestito · aggiornato al ${today}
+          </p>
+          ${contact ? `<ul class="catalog-sheet__contact">${contact}</ul>` : ''}
+          ${lib.acceptsLoans === false ? '<p class="catalog-sheet__note">I prestiti di questa libreria sono in pausa.</p>' : ''}
+          <div class="catalog-sheet__actions">
+            <button type="button" class="btn btn--primary" id="print-btn">Stampa o salva in PDF</button>
+            <a class="btn btn--ghost" href="${window.LB_API.library.catalogCsvUrl(lib.id)}" download>Scarica in CSV</a>
+          </div>
+          <p class="catalog-sheet__hint">Nella finestra di stampa scegli «Salva come PDF» per avere il file.</p>
+        </header>
+        ${books.length ? `
+        <div class="catalog-sheet__table-wrap">
+          <table class="data-table catalog-sheet__table">
+            <caption class="sr-only">Volumi di ${esc(lib.displayName)}, in ordine di autore</caption>
+            <thead>
+              <tr>
+                <th scope="col">Autore</th><th scope="col">Titolo</th><th scope="col">Anno</th>
+                <th scope="col">Generi</th><th scope="col">Lingua</th><th scope="col">ISBN</th>
+                <th scope="col">Stato</th><th scope="col">Prestito</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${books.map((b) => `
+                <tr>
+                  <td>${esc(b.author)}</td>
+                  <td><a href="book-detail.html?id=${b.id}">${esc(b.title)}</a>${b.publisher ? `<br><small>${esc(b.publisher)}</small>` : ''}</td>
+                  <td>${b.year ?? '—'}</td>
+                  <td>${esc(b.categories.join(', '))}</td>
+                  <td>${esc(b.language || '—')}</td>
+                  <td class="catalog-sheet__isbn">${esc(b.isbn || '—')}</td>
+                  <td>${esc(b.condition || '—')}</td>
+                  <td>${b.available ? 'disponibile' : 'in prestito'}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>` : '<p class="alert alert--info">Questa libreria non ha ancora volumi pubblicati.</p>'}
+        <p class="catalog-sheet__foot">Catalogo generato da Lookup il ${today}. Le disponibilità cambiano con i prestiti: quella aggiornata è nella pagina della libreria.</p>
+      `;
+      document.getElementById('print-btn').addEventListener('click', () => window.print());
+    });
+  </script>
+</body>
+</html>

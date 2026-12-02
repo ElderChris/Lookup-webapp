@@ -56,6 +56,9 @@
                 class="tab-btn" data-tab="requests">Richieste ricevute</button>
         <button role="tab" aria-selected="false" aria-controls="panel-reviews" id="tab-reviews"
                 class="tab-btn" data-tab="reviews">Recensioni</button>
+        <!-- Solo per chi ha aperto la libreria -->
+        <button role="tab" aria-selected="false" aria-controls="panel-stats" id="tab-stats"
+                class="tab-btn" data-tab="stats">Statistiche</button>
         <!-- Compare solo se la libreria ha ricevuto segnalazioni o avvertimenti -->
         <button role="tab" aria-selected="false" aria-controls="panel-moderation" id="tab-moderation"
                 class="tab-btn" data-tab="moderation" hidden>Moderazione</button>
@@ -109,6 +112,43 @@
           accetta o rifiuta, segui la consegna e conferma la restituzione.
         </p>
         <div id="lender-loans-list" aria-live="polite"></div>
+      </div>
+
+      <!-- Pannello: statistiche della propria libreria (visualizzazioni dei
+           volumi, richieste di prestito ricevute, cataloghi scaricati) -->
+      <div role="tabpanel" id="panel-stats" aria-labelledby="tab-stats" hidden>
+        <div class="library-stats-head">
+          <div>
+            <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Statistiche della libreria</h2>
+            <p class="library-stats-head__lede">
+              Quante volte sono state aperte le schede dei tuoi volumi, quante richieste di
+              prestito hai ricevuto e quante volte è stato scaricato il catalogo (CSV o
+              versione da stampare). I conteggi sono anonimi: non dicono chi.
+            </p>
+          </div>
+          <label class="library-stats-head__period">
+            <span>Periodo</span>
+            <select id="lib-stats-days" class="form__select">
+              <option value="7">Ultimi 7 giorni</option>
+              <option value="30" selected>Ultimi 30 giorni</option>
+              <option value="90">Ultimi 90 giorni</option>
+            </select>
+          </label>
+        </div>
+        <div class="stats-kpi-grid" id="lib-stats-kpi" aria-live="polite"></div>
+        <div class="chart-wrap lib-stats-chart">
+          <canvas id="lib-stats-chart" role="img"
+                  aria-label="Visualizzazioni, richieste di prestito e cataloghi scaricati per giorno: i dati sono nella tabella sotto"></canvas>
+        </div>
+        <details class="lib-stats-table">
+          <summary>I dati in tabella</summary>
+          <div id="lib-stats-table"></div>
+        </details>
+        <p class="lib-stats-links">
+          Il tuo catalogo: <a id="lib-stats-csv" href="#" download>scaricalo in CSV</a> ·
+          <a id="lib-stats-print" href="#">versione da stampare</a>
+          <small>(i tuoi download non vengono contati)</small>
+        </p>
       </div>
 
       <!-- Pannello: recensioni (ricevute / scritte) -->
@@ -385,6 +425,8 @@
       const banner = document.getElementById('library-visibility-banner');
       const headerActions = document.getElementById('library-header-actions');
       const isBorrowerRole = user.libraryRole === 'borrower';
+      // Statistiche della libreria: solo per chi l'ha aperta
+      document.getElementById('tab-stats').hidden = isBorrowerRole;
 
       if (isBorrowerRole) {
         // (a) Lettore puro: libreria non aperta
@@ -978,6 +1020,7 @@
           if (btn.dataset.tab === 'posts') renderPostsTab(user.id);
           // popola la tab Giuria quando viene aperta
           if (btn.dataset.tab === 'jury') loadJury();
+          if (btn.dataset.tab === 'stats') renderLibraryStats();
         });
       });
 
@@ -1131,6 +1174,89 @@
           document.getElementById('sub-panel-written').hidden  = (t !== 'written');
         });
       });
+
+      /* ----- Statistiche della libreria (GET /api/me/library-stats) -----
+         Indicatori di sempre e del periodo, grafico per giorno e la stessa
+         serie in tabella (alternativa testuale al grafico). */
+      document.getElementById('lib-stats-csv').href = window.LB_API.library.catalogCsvUrl(user.id);
+      document.getElementById('lib-stats-print').href = `catalog.html?id=${encodeURIComponent(user.id)}`;
+      let libStatsChart = null;
+      function loadChartJs() {
+        if (window.Chart) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          const sc = document.createElement('script');
+          sc.src = 'vendor/chartjs-4.4.0/chart.umd.min.js';
+          sc.onload = resolve;
+          sc.onerror = reject;
+          document.head.appendChild(sc);
+        });
+      }
+      async function renderLibraryStats() {
+        const days = Number(document.getElementById('lib-stats-days').value);
+        const kpiBox = document.getElementById('lib-stats-kpi');
+        let st;
+        try {
+          st = await window.LB_API.library.myStats(days);
+        } catch (err) {
+          kpiBox.innerHTML = '<p class="alert alert--error" style="grid-column: 1 / -1;">Server non raggiungibile: statistiche non disponibili.</p>';
+          return;
+        }
+        const fmt = (n) => Number(n || 0).toLocaleString('it-IT');
+        const card = (n, label, sub) => `
+          <div class="kpi-card kpi-card--real">
+            <div class="kpi-card__num">${fmt(n)}</div>
+            <div class="kpi-card__lbl">${label}</div>
+            <div class="kpi-card__sub">${sub}</div>
+          </div>`;
+        kpiBox.innerHTML =
+          card(st.windowTotals.views, 'visualizzazioni', `${fmt(st.allTime.views)} da sempre`) +
+          card(st.windowTotals.loanRequests, 'richieste di prestito', `${fmt(st.allTime.loanRequests)} da sempre`) +
+          card(st.windowTotals.downloads, 'cataloghi scaricati', `${fmt(st.allTime.downloads)} da sempre`);
+
+        const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+        document.getElementById('lib-stats-table').innerHTML = `
+          <table class="data-table">
+            <caption class="sr-only">Andamento per giorno</caption>
+            <thead><tr><th scope="col">Giorno</th><th scope="col">Visualizzazioni</th>
+              <th scope="col">Richieste</th><th scope="col">Catalogo CSV</th><th scope="col">Da stampare</th></tr></thead>
+            <tbody>${[...st.series].reverse().map((p) => `
+              <tr><th scope="row">${dayLabel(p.date)}</th><td>${p.views}</td><td>${p.loanRequests}</td>
+                <td>${p.downloadsCsv}</td><td>${p.downloadsPrint}</td></tr>`).join('')}
+            </tbody>
+          </table>`;
+
+        try {
+          await loadChartJs();
+        } catch (_) {
+          return; // restano indicatori e tabella
+        }
+        window.Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+        libStatsChart?.destroy();
+        libStatsChart = new window.Chart(document.getElementById('lib-stats-chart'), {
+          data: {
+            labels: st.series.map((p) => dayLabel(p.date)),
+            datasets: [
+              { type: 'bar', label: 'Visualizzazioni', data: st.series.map((p) => p.views),
+                backgroundColor: 'rgba(122,30,43,0.55)', borderRadius: 2 },
+              { type: 'line', label: 'Richieste di prestito', data: st.series.map((p) => p.loanRequests),
+                borderColor: '#b08840', backgroundColor: '#b08840', tension: 0.3, pointRadius: 2 },
+              { type: 'line', label: 'Cataloghi scaricati', data: st.series.map((p) => p.downloads),
+                borderColor: '#6e7a5a', backgroundColor: '#6e7a5a', tension: 0.3, pointRadius: 2 },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
+            plugins: { legend: { position: 'bottom' } },
+            scales: {
+              y: { beginAtZero: true, ticks: { precision: 0 } },
+              x: { ticks: { autoSkip: true, maxRotation: 0 } },
+            },
+          },
+        });
+      }
+      document.getElementById('lib-stats-days').addEventListener('change', renderLibraryStats);
 
       // Apri direttamente la scheda indicata dall'ancora (#panel-reviews
       // dalle stelle o dalle notifiche, #panel-posts dalle reazioni, ...)
