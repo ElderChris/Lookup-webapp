@@ -8,6 +8,8 @@ build/
 
 # Database e file generati
 apps/api/prisma/migrations/.migration_lock.toml.bak
+# Copertine caricate in sviluppo (MEDIA_DIR di default)
+apps/api/data/
 
 # Editor / OS
 .DS_Store

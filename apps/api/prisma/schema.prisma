@@ -208,9 +208,10 @@ model Book {
   // Tags liberi (es. "prima edizione", "dedica autografa")
   tags          String[]
 
-  // Cover image (URL o data-URL inline per ora)
-  coverUrl      String?   @map("cover_url") @db.VarChar(500)
-  coverDataUrl  String?   @map("cover_data_url") @db.Text
+  // Copertina caricata dal proprietario: chiave dei file WebP nella cartella
+  // dei media (<chiave>.webp e <chiave>-thumb.webp), vedi lib/covers.js.
+  // Senza copertina caricata l'interfaccia usa quella di Open Library (ISBN).
+  coverKey      String?   @map("cover_key") @db.VarChar(40)
 
   // Stato fisico e logistica
   condition     String    @default("buone condizioni") @db.VarChar(30)

@@ -90,7 +90,7 @@ export const books = {
 
   /**
    * POST /api/books — crea un nuovo libro (richiede auth).
-   * @param {object} body - { title, author, year?, publisher?, pages?, description?, coverUrl?, categoryIds, tags? }
+   * @param {object} body - { title, author, year?, publisher?, pages?, description?, categoryIds, tags? }
    */
   create(body) {
     return apiClient.post('/api/books', { body });
@@ -106,6 +106,21 @@ export const books = {
   /**
    * DELETE /api/books/:id — elimina un libro (solo owner).
    */
+  /**
+   * Carica la copertina di un proprio volume: il file (JPEG, PNG o WebP,
+   * max 5 MB) va nel corpo della richiesta. Ritorna { coverUrl, coverThumbUrl }.
+   * @param {number} id
+   * @param {Blob} file
+   */
+  uploadCover(id, file) {
+    return apiClient.put(`/api/books/${encodeURIComponent(id)}/cover`, { rawBody: file });
+  },
+
+  /** Toglie la copertina caricata (torna quella di Open Library, se c'e') */
+  removeCover(id) {
+    return apiClient.delete(`/api/books/${encodeURIComponent(id)}/cover`);
+  },
+
   remove(id) {
     return apiClient.delete(`/api/books/${encodeURIComponent(id)}`);
   },

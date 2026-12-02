@@ -185,6 +185,7 @@
             <option value="post.delete">Post eliminato</option>
             <option value="book.update">Volume modificato</option>
             <option value="book.delete">Volume eliminato</option>
+            <option value="book.cover_remove">Foto della copertina tolta</option>
           </select>
           <button type="button" class="btn btn--ghost btn--small" id="audit-refresh-btn">Aggiorna</button>
         </div>
@@ -689,10 +690,17 @@
       if (b.status === 'hidden') {
         actions.push(`<button type="button" class="admin-icon-btn" data-book-action="publish" title="Pubblica" aria-label="Pubblica ${title}">↺</button>`);
       }
+      if (b.coverThumbUrl) {
+        actions.push(`<button type="button" class="admin-icon-btn" data-book-action="cover" title="Togli la foto della copertina" aria-label="Togli la foto della copertina di ${title}">🖼</button>`);
+      }
       actions.push(`<button type="button" class="admin-icon-btn admin-icon-btn--danger" data-book-action="delete" title="Elimina" aria-label="Elimina ${title}">🗑</button>`);
+      // Miniatura della foto caricata dal proprietario (per controllarla)
+      const thumb = b.coverThumbUrl
+        ? `<img class="admin-cover-thumb" src="${esc(b.coverThumbUrl)}" alt="" loading="lazy" width="32" height="48">`
+        : '';
       return `
         <tr data-book-id="${b.id}">
-          <td><a href="book-detail.html?id=${b.id}"><strong>${title}</strong></a></td>
+          <td><a href="book-detail.html?id=${b.id}" class="admin-book-title">${thumb}<strong>${title}</strong></a></td>
           <td>${esc(b.author)}</td>
           <td>${b.year || '—'}</td>
           <td><a href="library.html?id=${encodeURIComponent(b.owner.id)}">${esc(b.owner.displayName)}</a>${ownerNote}</td>
@@ -775,6 +783,23 @@
           break;
         case 'publish':
           patchBook(b.id, { status: 'active' }, 'Volume pubblicato.');
+          break;
+        case 'cover':
+          askConfirm(
+            'Togliere la foto della copertina?',
+            `La foto caricata per "${b.title}" non rispetta i termini (non è la copertina, inquadra persone o è offensiva): viene cancellata e il volume resta. Al suo posto, se c'è l'ISBN, la copertina di Open Library.`,
+            async () => {
+              try {
+                await api.admin.removeBookCover(b.id);
+                api.cache?.invalidate?.('books:');
+                UI.toast('Foto della copertina tolta.', 'success');
+                await loadBooks();
+              } catch (err) {
+                UI.toast('Operazione non riuscita: ' + errText(err), 'error');
+              }
+            },
+            { okLabel: 'Togli la foto' }
+          );
           break;
         case 'delete':
           askConfirm(
@@ -1234,6 +1259,7 @@
       'book.create': 'Volume aggiunto',
       'book.update': 'Volume modificato',
       'book.delete': 'Volume eliminato',
+      'book.cover_remove': 'Foto della copertina tolta',
     };
     function fmtPayload(p) {
       if (!p || Object.keys(p).length === 0) return '<em>—</em>';

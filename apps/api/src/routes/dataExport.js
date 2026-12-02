@@ -7,6 +7,7 @@
 // =============================================================================
 
 import { requireUserId } from '../lib/authHelpers.js';
+import { coverUrls } from '../lib/covers.js';
 
 /**
  * Tutti i dati personali di un utente (art. 20 GDPR), o null se non esiste.
@@ -197,8 +198,10 @@ export async function buildUserExport(prisma, userId) {
         }
       : null,
     prefs: prefs ? { ...prefs, updatedAt: prefs.updatedAt.toISOString() } : null,
-    books: books.map((b) => ({
+    books: books.map(({ coverKey, ...b }) => ({
       ...b,
+      // Copertina caricata: indirizzi dei file (scaricabili finche' l'account esiste)
+      ...coverUrls(coverKey),
       createdAt: b.createdAt?.toISOString(),
       updatedAt: b.updatedAt?.toISOString(),
       categories: b.categories.map((bc) => ({ id: bc.category.id, name: bc.category.name })),

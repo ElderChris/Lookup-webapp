@@ -160,6 +160,11 @@ services:
       SMTP_TLS_VERIFY: "false"   # solo per Mailpit: certificato autofirmato
       LOG_LEVEL: ${LOG_LEVEL:-info}
       CORS_ORIGINS: http://localhost:${WEB_PORT:-8080},http://localhost:8765
+      # Copertine caricate (WebP generati dall'API): restano nel volume anche
+      # quando il container viene ricreato
+      MEDIA_DIR: /app/apps/api/data/media
+    volumes:
+      - media-data:/app/apps/api/data/media
     ports:
       - "${API_PORT:-3000}:3000"
     healthcheck:
@@ -245,6 +250,8 @@ volumes:
     name: lookup-postgres-data
   redis-data:
     name: lookup-redis-data
+  media-data:
+    name: lookup-media-data
   pgadmin-data:
     name: lookup-pgadmin-data
   # Monitoraggio

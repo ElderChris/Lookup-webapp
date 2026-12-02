@@ -779,6 +779,33 @@ export const UI = {
     return (Date.now() - new Date(iso).getTime()) / 86400000 <= days;
   },
 
+  /**
+   * <img> della copertina di un volume, o '' se non ce n'e': quella caricata
+   * dal proprietario (miniatura 160×240 e immagine media 480×720, WebP),
+   * altrimenti quella di Open Library dall'ISBN. Resta invisibile finche'
+   * non arriva; se non arriva resta il fondo colorato con il titolo.
+   * @param {object} book BookDto (coverUrl, coverThumbUrl, isbn)
+   * @param {{ size?: 'thumb'|'medium', sizes?: string, lazy?: boolean }} [opts]
+   *   sizes: larghezza mostrata, per scegliere fra miniatura e media
+   */
+  bookCoverImg(book, { size = 'thumb', sizes = '', lazy = true } = {}) {
+    const esc = (v) => this._escapeHtml(v);
+    let src;
+    let srcset = '';
+    if (book?.coverThumbUrl && book?.coverUrl) {
+      src = size === 'thumb' ? book.coverThumbUrl : book.coverUrl;
+      if (size === 'thumb' && sizes) {
+        srcset = ` srcset="${esc(book.coverThumbUrl)} 160w, ${esc(book.coverUrl)} 480w" sizes="${esc(sizes)}"`;
+      }
+    } else {
+      const isbn = String(book?.isbn || '').replace(/[^\d]/g, '');
+      if (!isbn) return '';
+      src = `https://covers.openlibrary.org/b/isbn/${isbn}-${size === 'thumb' ? 'M' : 'L'}.jpg?default=false`;
+    }
+    return `<img class="book-card__cover-img"${lazy ? ' loading="lazy"' : ''} alt="" src="${esc(src)}"${srcset}
+                 onload="this.classList.add('is-loaded')" onerror="this.style.display='none'" />`;
+  },
+
   /** Scheda libro (BookDto del server). Il proprietario viene da
       book.owner; il "mi piace" da book.likedByMe. */
   renderBookCard(book, _user, options = {}) {
@@ -798,13 +825,7 @@ export const UI = {
            </svg>
          </button>`
         : '';
-    const isbnClean = String(book.isbn || '').replace(/[^\d]/g, '');
-    const coverImg = isbnClean
-      ? `<img class="book-card__cover-img" loading="lazy" alt=""
-              src="https://covers.openlibrary.org/b/isbn/${isbnClean}-M.jpg?default=false"
-              onload="this.classList.add('is-loaded')"
-              onerror="this.style.display='none'" />`
-      : '';
+    const coverImg = this.bookCoverImg(book, { sizes: '(max-width: 640px) 45vw, 240px' });
     // Badge "Novità" solo dove richiesto (es. "Novità da chi segui")
     const isRecent = options.highlightRecent && UI._isRecent(book);
     const cardClasses = ['book-card'];
@@ -1654,6 +1675,7 @@ export const UI = {
         return `
         <a href="book-detail.html?id=${b.id}" class="result-item" style="--i: ${i};">
           <div class="result-item__cover" style="background: ${window.LB_UI.bookCoverGradient(b)};" aria-hidden="true">
+            ${this.bookCoverImg(b)}
             <span>${esc(b.title.split(' ').slice(0, 3).join(' '))}</span>
           </div>
           <div class="result-item__main">
@@ -1919,7 +1941,8 @@ export const UI = {
               (b) => `
             <a href="book-detail.html?id=${b.id}" class="books-list__item">
               <div class="books-list__cover" style="background: ${window.LB_UI.bookCoverGradient(b)};">
-                ${esc(b.title.split(' ').slice(0, 2).join(' '))}
+                ${this.bookCoverImg(b)}
+                <span>${esc(b.title.split(' ').slice(0, 2).join(' '))}</span>
               </div>
               <div class="books-list__main">
                 <h4>${esc(b.title)}</h4>

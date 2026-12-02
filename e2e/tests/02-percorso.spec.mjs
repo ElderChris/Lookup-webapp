@@ -15,6 +15,7 @@ import {
   loginWithForm,
   deleteTestUsers,
   watchPage,
+  COVER_JPEG,
 } from '../helpers.mjs';
 
 test.describe.configure({ mode: 'serial' });
@@ -118,16 +119,28 @@ test('il lettore pubblica un secondo volume e lo ritrova nella sua libreria', as
   await expect(page.locator('#consent-row')).toBeHidden();
   await page.fill('#title', `${book.title} rivisto`);
   await page.selectOption('#condition', 'discrete');
+  // Foto della copertina: anteprima prima di salvare, poi immagine media nel
+  // dettaglio e miniatura nella libreria
+  await page.setInputFiles('#cover-file', COVER_JPEG);
+  await expect(page.locator('#cover-preview img.is-loaded')).toBeVisible();
+  await expect(page.locator('#cover-status')).toContainText('Foto pronta');
   await page.click('#submit-btn');
   await page.waitForURL(new RegExp(`/book-detail\\.html\\?id=${secondId}$`));
   await expect(page.locator('h1')).toHaveText(`${book.title} rivisto`);
   await expect(page.locator('main')).toContainText('discrete');
+  const detailCover = page.locator('.book-detail__cover img.is-loaded');
+  await expect(detailCover).toBeVisible();
+  await expect(detailCover).toHaveAttribute(
+    'src',
+    new RegExp(`^/api/media/covers/${secondId}-[a-f0-9]{12}\\.webp$`)
+  );
 
   const me = await (await page.request.get('/api/users/me')).json();
   await page.goto(`/library.html?id=${me.id}`);
   const cards = page.locator('#books-container .book-card');
   await expect(cards).toHaveCount(2);
   await expect(cards.locator('.book-card__category').filter({ hasText: /\S/ })).toHaveCount(2);
+  await expect(cards.locator('img.book-card__cover-img[src$="-thumb.webp"]')).toHaveCount(1);
   expect(watch.errors).toEqual([]);
 });
 

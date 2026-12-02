@@ -19,6 +19,7 @@
 
 import { UNCONFIRMED_WHERE } from '../lib/accountStatus.js';
 import { getCurrentUserId } from '../lib/authHelpers.js';
+import { coverUrls } from '../lib/covers.js';
 
 function userSummaryDto(u) {
   if (!u) return null;
@@ -174,7 +175,7 @@ export default async function statsRoutes(fastify) {
           id: s.book.id,
           title: s.book.title,
           author: s.book.author,
-          coverUrl: s.book.coverUrl,
+          ...coverUrls(s.book.coverKey),
           available: s.book.available,
           owner: userSummaryDto(s.book.owner),
           primaryCategory: s.primaryCategoryId

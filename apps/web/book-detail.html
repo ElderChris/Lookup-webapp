@@ -205,13 +205,9 @@
       document.title = `${book.title} — Lookup`;
       document.getElementById('breadcrumb-title').textContent = book.title;
 
-      const isbnClean = (book.isbn || '').replace(/[^\d]/g, '');
-      const coverSrc = book.coverUrl
-        || (isbnClean ? `https://covers.openlibrary.org/b/isbn/${isbnClean}-L.jpg?default=false` : '');
-      const coverImg = coverSrc
-        ? `<img class="book-card__cover-img" alt="" src="${esc(coverSrc)}"
-                onload="this.classList.add('is-loaded')" onerror="this.style.display='none'" />`
-        : '';
+      // Copertina caricata dal proprietario (immagine media), altrimenti
+      // quella di Open Library dall'ISBN, altrimenti il fondo colorato
+      const coverImg = UI.bookCoverImg(book, { size: 'medium', lazy: false });
 
       container.innerHTML = `
         <div class="book-detail__cover book-card__cover book-card__cover--placeholder"

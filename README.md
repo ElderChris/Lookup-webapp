@@ -184,6 +184,9 @@ In caso di errore il report dettagliato è in `e2e/report/index.html`.
 4. Verificare che nel secondo browser la notifica compaia **senza ricaricare
    la pagina**
 5. Accettare la richiesta e seguire il prestito fino alla restituzione
+6. Da «Modifica» di un proprio volume caricare una foto della copertina:
+   l'anteprima compare subito; dopo il salvataggio la scheda mostra la foto e
+   gli elenchi la miniatura
 
 ---
 
@@ -205,6 +208,11 @@ docker compose --profile backend down
 # Ferma i servizi e CANCELLA tutti i dati
 docker compose --profile backend down -v
 ```
+
+I dati stanno in volumi Docker: `lookup-postgres-data` (database) e
+`lookup-media-data` (foto delle copertine caricate, in WebP). Avviando l'API
+fuori da Docker (`npm run dev -w apps/api`) le foto vanno nella cartella
+indicata da `MEDIA_DIR` (di base `apps/api/data/media`).
 
 Dopo un reset, ripetere il passo 2 dell'avvio (database).
 

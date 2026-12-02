@@ -1194,6 +1194,27 @@ a:hover { color: var(--color-burgundy-dk); }
 .form__feedback--ok    { color: var(--color-sage); }
 .form__feedback--error { color: var(--color-burgundy); }
 
+/* Copertina nel modulo del volume: anteprima 2:3 e comandi accanto */
+.cover-upload__body {
+  display: flex; gap: var(--sp-5); align-items: flex-start; flex-wrap: wrap;
+}
+.cover-upload__preview {
+  width: 120px; flex: 0 0 120px;
+  display: grid; place-items: center;
+  border-radius: 2px; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08), 0 4px 12px var(--color-shadow);
+}
+.cover-upload__controls { flex: 1 1 240px; display: grid; gap: var(--sp-2); min-width: 0; }
+.cover-upload__buttons { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; }
+/* Il campo file resta raggiungibile da tastiera ma non si vede: il pulsante
+   e' la sua etichetta, che mostra il focus */
+.cover-upload__input {
+  position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden;
+}
+.cover-upload__input:focus-visible + label {
+  outline: 2px solid var(--color-burgundy); outline-offset: 2px;
+}
+
 /* Indicatore visuale di stato a destra dell'input */
 .form__group--validated {
   position: relative;
@@ -3582,7 +3603,8 @@ a:hover { color: var(--color-burgundy-dk); }
 .nearby-card__desc { margin-bottom: var(--sp-4); line-height: 1.55; }
 .nearby-card__hilite { padding-top: var(--sp-4); gap: var(--sp-4); }
 
-/* Copertine libri con immagine reale da Open Library (con fallback) */
+/* Copertine con immagine reale: caricata dal proprietario o, in mancanza,
+   da Open Library tramite l'ISBN (con ripiego sul fondo colorato) */
 .book-card__cover { position: relative; }
 .book-card__cover-img {
   position: absolute; inset: 0;
@@ -3596,6 +3618,13 @@ a:hover { color: var(--color-burgundy-dk); }
   /* quando l'immagine reale c'è, nascondi il titolo placeholder */
   opacity: 0;
 }
+
+/* Miniature negli elenchi (risultati di Esplora, libreria a elenco,
+   prestiti): stessa immagine, il titolo di riserva sparisce quando arriva */
+.books-list__cover { position: relative; overflow: hidden; }
+.result-item__cover .book-card__cover-img.is-loaded ~ span,
+.books-list__cover .book-card__cover-img.is-loaded ~ span,
+.loan-card__cover .book-card__cover-img.is-loaded ~ span { opacity: 0; }
 
 /* ---- Stato "non disponibile" per le card libro -----------
    Quando un volume è attualmente in prestito (book.available = false)
@@ -6467,6 +6496,11 @@ a:hover { color: var(--color-burgundy-dk); }
   gap: 6px;
   justify-content: flex-end;
   white-space: nowrap;
+}
+.admin-book-title { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.admin-cover-thumb {
+  width: 32px; height: 48px; object-fit: cover; border-radius: 2px; flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.12);
 }
 .admin-icon-btn {
   appearance: none;

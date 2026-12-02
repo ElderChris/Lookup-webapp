@@ -109,7 +109,7 @@ async function parseError(res) {
 }
 
 async function doFetch(method, path, options = {}) {
-  const { query, body, headers: extraHeaders, signal: userSignal } = options;
+  const { query, body, rawBody, headers: extraHeaders, signal: userSignal } = options;
   const url = buildUrl(path, query);
 
   // Timeout via AbortController, combinato con eventuale signal dell'utente
@@ -123,8 +123,12 @@ async function doFetch(method, path, options = {}) {
   try {
     res = await fetch(url, {
       method,
-      headers: buildHeaders(extraHeaders),
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      // rawBody: un file (Blob) inviato cosi' com'e', con il suo tipo (es.
+      // la copertina di un volume); altrimenti JSON
+      headers: rawBody
+        ? { 'Content-Type': rawBody.type || 'application/octet-stream', ...extraHeaders }
+        : buildHeaders(extraHeaders),
+      body: rawBody ?? (body !== undefined ? JSON.stringify(body) : undefined),
       signal: controller.signal,
       credentials: 'include', // per future sessioni cookie
     });
