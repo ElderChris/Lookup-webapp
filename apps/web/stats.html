@@ -24,7 +24,7 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
         <span class="site-logo__mark" aria-hidden="true"></span>
         <span>Lookup</span>
       </a>
@@ -73,8 +73,9 @@
         I picchi indicano le settimane più vive della piattaforma.
       </p>
       <div class="chart-wrap">
-        <canvas id="chart-activity" role="img" aria-label="Grafico attività ultime 12 settimane"></canvas>
+        <canvas id="chart-activity" role="img" aria-label="Attività per settimana nelle ultime 12 settimane: i dati sono nella tabella sotto"></canvas>
       </div>
+      <div id="chart-activity-data"></div>
 
       <!-- ============= SEZIONE 4: GENERI E INTERSEZIONI ============= -->
       <div class="stats-section-head">
@@ -90,11 +91,13 @@
       </p>
       <div class="stats-genre-grid">
         <div class="chart-wrap chart-wrap--square">
-          <canvas id="chart-sunburst" role="img" aria-label="Sunburst dei generi"></canvas>
+          <canvas id="chart-sunburst" role="img" aria-label="Volumi per macro-genere e sotto-genere: i dati sono nella tabella sotto"></canvas>
         </div>
-        <div class="cooccurrence-matrix-wrap">
-          <h3 style="font-size: 1rem; margin: 0 0 .75rem;">Matrice di co-occorrenza</h3>
-          <div id="cooccurrence-matrix" role="table" aria-label="Matrice di co-occorrenza dei generi"></div>
+        <div id="chart-sunburst-data"></div>
+        <!-- Scorre in orizzontale su schermi stretti: raggiungibile da tastiera -->
+        <div class="cooccurrence-matrix-wrap" tabindex="0" role="region" aria-labelledby="cooccurrence-title">
+          <h3 id="cooccurrence-title" style="font-size: 1rem; margin: 0 0 .75rem;">Matrice di co-occorrenza</h3>
+          <div id="cooccurrence-matrix"></div>
           <p class="cooccurrence-legend">
             <span class="cooccurrence-swatch cooccurrence-swatch--0"></span> 0
             <span class="cooccurrence-swatch cooccurrence-swatch--low"></span> basso
@@ -126,12 +129,12 @@
         completati × 3 + recensioni × 2 + libri + follower), prestiti completati,
         recensioni scritte, e altre.
       </p>
-      <div class="top-users-tabs" role="tablist" aria-label="Ranking utenti">
-        <button type="button" class="top-users-tab is-active" data-tab="score">Punteggio</button>
-        <button type="button" class="top-users-tab" data-tab="loans">Prestiti</button>
-        <button type="button" class="top-users-tab" data-tab="reviews">Recensioni</button>
-        <button type="button" class="top-users-tab" data-tab="books">Volumi</button>
-        <button type="button" class="top-users-tab" data-tab="followers">Follower</button>
+      <div class="top-users-tabs" role="group" aria-label="Classifica degli utenti per">
+        <button type="button" class="top-users-tab is-active" data-tab="score" aria-pressed="true">Punteggio</button>
+        <button type="button" class="top-users-tab" data-tab="loans" aria-pressed="false">Prestiti</button>
+        <button type="button" class="top-users-tab" data-tab="reviews" aria-pressed="false">Recensioni</button>
+        <button type="button" class="top-users-tab" data-tab="books" aria-pressed="false">Volumi</button>
+        <button type="button" class="top-users-tab" data-tab="followers" aria-pressed="false">Follower</button>
       </div>
       <div class="top-users-list" id="top-users-list"></div>
 
@@ -147,6 +150,7 @@
           sovrapposte come tracce in una partitura.
         </p>
         <div id="ridgeline-canvas-wrap"></div>
+        <div id="ridgeline-data"></div>
       </div>
 
     </section>
@@ -255,6 +259,11 @@
         const d = new Date(ms);
         return d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
       };
+      document.getElementById('chart-activity-data').innerHTML = UI.chartDataTable({
+        caption: 'Attività per settimana',
+        columns: ['Settimana dal', 'Libri pubblicati', 'Prestiti avviati', 'Recensioni', 'Messaggi', 'Cataloghi scaricati'],
+        rows: timeline.map((b) => [fmtWeek(b.weekStart), b.books, b.loans, b.reviews, b.messages, b.downloads]),
+      });
       const ctx1 = document.getElementById('chart-activity');
       if (ctx1 && window.Chart) {
         new Chart(ctx1, {
@@ -290,6 +299,11 @@
 
       // ============= 4. SUNBURST + MATRICE =============
       const bisac = overview.hierarchy;
+      document.getElementById('chart-sunburst-data').innerHTML = UI.chartDataTable({
+        caption: 'Volumi per genere',
+        columns: ['Macro-genere', 'Volumi', 'Sotto-generi'],
+        rows: bisac.map((m) => [m.name, m.count, m.children.map((c) => `${c.name} (${c.count})`).join(', ') || '—']),
+      });
       const ctx2 = document.getElementById('chart-sunburst');
       if (ctx2 && window.Chart) {
         // Sunburst implementato come doppio doughnut nidificato (Chart.js
@@ -364,6 +378,12 @@
         if (isDiag) return `rgba(122, 30, 43, ${0.15 + intensity * 0.75})`;
         return `rgba(176, 136, 64, ${0.10 + intensity * 0.70})`;
       };
+      // Testo chiaro sulle celle bordeaux piu' scure, scuro sulle altre:
+      // contrasto almeno 4.5:1 in tutti i casi
+      const textFor = (val, isDiag) => {
+        const intensity = maxVal > 0 ? val / maxVal : 0;
+        return isDiag && 0.15 + intensity * 0.75 > 0.5 ? 'var(--color-paper)' : 'var(--color-ink)';
+      };
       // Abbrevia i nomi per i header
       const abbr = name => name.replace('Letteratura per ragazzi', 'Ragazzi')
                               .replace('Arte e fotografia', 'Arte')
@@ -373,16 +393,17 @@
                               .slice(0, 12);
       const tbl = document.createElement('table');
       tbl.className = 'cooccurrence-matrix__table';
-      let html = '<thead><tr><th></th>' + macros.map(m => `<th><span title="${m}">${abbr(m)}</span></th>`).join('') + '</tr></thead><tbody>';
+      let html = '<caption class="sr-only">Volumi che hanno insieme due macro-generi; sulla diagonale il totale del genere</caption>'
+        + '<thead><tr><td></td>' + macros.map(m => `<th scope="col"><span title="${esc(m)}">${esc(abbr(m))}</span></th>`).join('') + '</tr></thead><tbody>';
       macros.forEach(m1 => {
-        html += `<tr><th><span title="${m1}">${abbr(m1)}</span></th>`;
+        html += `<tr><th scope="row"><span title="${esc(m1)}">${esc(abbr(m1))}</span></th>`;
         macros.forEach(m2 => {
           const v = coocc.matrix[m1][m2];
           const isDiag = m1 === m2;
           const titleTxt = isDiag
             ? `${m1}: ${v} libri totali`
             : `${m1} ∩ ${m2}: ${v} libri condivisi`;
-          html += `<td style="background:${colorFor(v, isDiag)}" title="${titleTxt}">${v || ''}</td>`;
+          html += `<td style="background:${colorFor(v, isDiag)}; color:${textFor(v, isDiag)}" title="${esc(titleTxt)}">${v || ''}</td>`;
         });
         html += '</tr>';
       });
@@ -568,8 +589,12 @@
       renderUserList('score');
       document.querySelectorAll('.top-users-tab').forEach(btn => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.top-users-tab').forEach(b => b.classList.remove('is-active'));
+          document.querySelectorAll('.top-users-tab').forEach(b => {
+            b.classList.remove('is-active');
+            b.setAttribute('aria-pressed', 'false');
+          });
           btn.classList.add('is-active');
+          btn.setAttribute('aria-pressed', 'true');
           renderUserList(btn.dataset.tab);
         });
       });
@@ -743,11 +768,19 @@
                   text-anchor="middle" fill="currentColor">${lbl}</text>`;
         });
 
+        document.getElementById('ridgeline-data').innerHTML = UI.chartDataTable({
+          caption: 'Attività settimanale dei dieci utenti più attivi',
+          columns: ['Utente', 'Attività in 26 settimane', 'Settimana più attiva'],
+          rows: data.users.map((u) => {
+            const best = u.weeks.indexOf(Math.max(...u.weeks));
+            return [u.name, u.total, u.weeks[best] ? `${data.labels[best] || `settimana ${best + 1}`} (${u.weeks[best]})` : '—'];
+          }),
+        });
         wrap.innerHTML = `
-          <div class="ridgeline-svg-wrap">
+          <div class="ridgeline-svg-wrap" tabindex="0" role="region" aria-label="Grafico dell'attività dei più attivi (scorre in orizzontale)">
             <svg viewBox="0 0 ${WIDTH} ${totalH}" xmlns="http://www.w3.org/2000/svg"
                  class="ridgeline-svg" role="img"
-                 aria-label="Ridgeline dei top 10 utenti per attività settimanale">
+                 aria-label="Attività settimanale dei dieci utenti più attivi: i dati sono nella tabella sotto">
               ${svgRows}
               ${svgLabels}
             </svg>

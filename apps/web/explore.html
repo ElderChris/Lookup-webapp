@@ -24,7 +24,7 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
         <span class="site-logo__mark" aria-hidden="true"></span>
         <span>Lookup</span>
       </a>
@@ -540,7 +540,14 @@
 
       byOwner.forEach((ownerBooks, ownerId) => {
         const owner = ownerBooks[0].owner;
-        const m = L.marker([owner.lat, owner.lng], { icon: customIcon });
+        // title e alt danno un nome al segnaposto (Leaflet lo rende un
+        // pulsante raggiungibile da tastiera che apre il riquadro)
+        const ownerName = owner.displayName || 'Libreria';
+        const m = L.marker([owner.lat, owner.lng], {
+          icon: customIcon,
+          title: `${ownerName}: ${ownerBooks.length} ${ownerBooks.length === 1 ? 'volume' : 'volumi'}`,
+          alt: ownerName,
+        });
         const booksList = ownerBooks.slice(0, 5).map((b) =>
           `<li><a href="book-detail.html?id=${b.id}">${esc(b.title)}</a> <em>${esc(b.author)}</em></li>`
         ).join('');

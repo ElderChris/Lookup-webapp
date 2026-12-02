@@ -28,6 +28,7 @@
     "test:e2e": "playwright test -c e2e/playwright.config.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
     "eslint": "^10.15.0",

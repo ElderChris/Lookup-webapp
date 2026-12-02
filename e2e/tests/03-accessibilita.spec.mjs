@@ -1,0 +1,130 @@
+// =============================================================================
+// Accessibilità: controllo automatico con axe-core (WCAG 2.1 livello A e AA)
+// su tutte le pagine, da ospite e da amministratore, su schermo largo e a
+// 375 px, più alcuni stati aperti (finestra di prestito, notifiche, schede
+// del profilo). Nessuna violazione ammessa.
+//
+// axe-core trova i problemi verificabili dal codice (contrasti, ruoli, nomi
+// dei controlli, etichette, struttura delle tabelle); navigazione da
+// tastiera, ordine di lettura e prova con un lettore di schermo restano da
+// fare a mano (vedi la documentazione locale, verifica dei requisiti).
+// =============================================================================
+
+import { test, expect } from '@playwright/test';
+import { AxeBuilder } from '@axe-core/playwright';
+import { ADMIN_STATE } from '../helpers.mjs';
+
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
+const PUBLIC_PAGES = [
+  'index.html',
+  'explore.html',
+  'explore.html?q=Napoli',
+  'stats.html',
+  'library.html?id=usr_chiara',
+  'library.html?id=usr_biblio_sanita',
+  'catalog.html?id=usr_biblio_sanita',
+  'book-detail.html?id=1',
+  'register.html',
+  'login.html',
+  'reset-password.html',
+  'verify-email.html',
+  'account-bloccato.html',
+  'privacy.html',
+  'terms.html',
+];
+const ADMIN_PAGES = [
+  'index.html',
+  'profile.html',
+  'profile.html#panel-stats',
+  'profile.html#panel-jury',
+  'profile.html#panel-settings',
+  'profile-setup.html',
+  'loans.html',
+  'add-book.html',
+  'admin.html',
+];
+
+/** Violazioni in forma leggibile nel messaggio di errore */
+function describe(violations) {
+  return violations.map(
+    (v) =>
+      `${v.id} (${v.impact}): ${v.help} — ${v.nodes
+        .slice(0, 3)
+        .map((n) => n.target.join(' '))
+        .join(' | ')}`
+  );
+}
+
+async function expectAccessible(page, label, include) {
+  let builder = new AxeBuilder({ page }).withTags(WCAG_TAGS);
+  if (include) builder = builder.include(include);
+  const { violations } = await builder.analyze();
+  expect(describe(violations), `problemi di accessibilità in ${label}`).toEqual([]);
+}
+
+async function open(page, path) {
+  await page.goto(`/${path}`);
+  await page.waitForLoadState('networkidle');
+}
+
+for (const viewport of [null, { width: 375, height: 800 }]) {
+  const where = viewport ? ' (375 px)' : '';
+
+  test.describe(`accessibilità da ospite${where}`, () => {
+    if (viewport) test.use({ viewport });
+    for (const path of PUBLIC_PAGES) {
+      test(path, async ({ page }) => {
+        await open(page, path);
+        await expectAccessible(page, path);
+      });
+    }
+  });
+
+  test.describe(`accessibilità da amministratore${where}`, () => {
+    test.use({ storageState: ADMIN_STATE, ...(viewport ? { viewport } : {}) });
+    for (const path of ADMIN_PAGES) {
+      test(path, async ({ page }) => {
+        await open(page, path);
+        await expectAccessible(page, path);
+      });
+    }
+  });
+}
+
+test('il primo Tab porta al link «Vai al contenuto principale», visibile e leggibile', async ({
+  page,
+}) => {
+  await open(page, 'explore.html');
+  await page.keyboard.press('Tab');
+  const skip = page.locator('.skip-link');
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await expectAccessible(page, 'link «Vai al contenuto» con il focus', '.skip-link');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#main$/);
+});
+
+test.describe('accessibilità degli stati aperti', () => {
+  test.use({ storageState: ADMIN_STATE });
+
+  test('finestra della richiesta di prestito', async ({ page }) => {
+    await open(page, 'book-detail.html?id=1');
+    await page.click('#request-loan-btn');
+    await expect(page.locator('#loan-dialog')).toBeVisible();
+    await expectAccessible(page, 'finestra di prestito', '#loan-dialog');
+  });
+
+  test('pannello delle notifiche', async ({ page }) => {
+    await open(page, 'index.html');
+    await page.click('.notif__bell');
+    await expect(page.locator('.notif__panel')).toBeVisible();
+    await expectAccessible(page, 'pannello delle notifiche', '.notif');
+  });
+
+  test('statistiche: tabelle dei grafici aperte', async ({ page }) => {
+    await open(page, 'stats.html');
+    for (const summary of await page.locator('.chart-data summary').all()) await summary.click();
+    await expectAccessible(page, 'stats.html con le tabelle aperte');
+  });
+});

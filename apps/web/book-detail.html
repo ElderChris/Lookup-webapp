@@ -21,7 +21,7 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
         <span class="site-logo__mark" aria-hidden="true"></span>
         <span>Lookup</span>
       </a>
@@ -301,8 +301,9 @@
             <p class="book-timeline__totals" id="book-timeline-totals">Caricamento…</p>
             <div class="book-timeline__chart">
               <canvas id="book-timeline-chart" role="img"
-                      aria-label="Visualizzazioni, mi piace e richieste di prestito per giorno"></canvas>
+                      aria-label="Visualizzazioni, mi piace e richieste di prestito per giorno: i dati sono nella tabella sotto"></canvas>
             </div>
+            <div id="book-timeline-data"></div>
           </section>` : ''}
         </div>
       `;
@@ -480,10 +481,16 @@
         n(tl.totals.likes, 'nuovo «mi piace»', 'nuovi «mi piace»'),
         n(tl.totals.loanRequests, 'richiesta di prestito', 'richieste di prestito'),
       ].join(' · ');
+      const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+      document.getElementById('book-timeline-data').innerHTML = UI.chartDataTable({
+        caption: 'Andamento per giorno',
+        columns: ['Giorno', 'Visualizzazioni', '«Mi piace»', 'Richieste di prestito'],
+        rows: [...tl.series].reverse().map((p) => [dayLabel(p.date), p.views, p.likes, p.loanRequests]),
+      });
       try {
         await loadChartJs();
       } catch (_) {
-        return; // restano i totali
+        return; // restano i totali e la tabella
       }
       // Stessi caratteri della pagina
       window.Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
