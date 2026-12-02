@@ -65,6 +65,39 @@ Il primo comando crea le tabelle, il secondo carica i dati di prova
 > Il comando `db:seed` **azzera** i dati esistenti prima di ricaricare
 > quelli di prova. Va eseguito solo al primo avvio o dopo un reset.
 
+#### Script SQL del database
+
+La struttura del database è definita dalle migrazioni
+(`apps/api/prisma/migrations`, SQL leggibile) e i dati di prova da
+`apps/api/prisma/seed.mjs`. Per leggere il database o crearlo senza Node, le
+stesse informazioni sono in tre file SQL in `apps/api/prisma/sql`:
+
+| File | Contenuto |
+|---|---|
+| `01-schema.sql` | struttura completa: estensioni PostGIS, pg_trgm e citext; tabelle; campi geografici `geography(Point, 4326)` con indice GiST; funzioni, trigger, indici e vincoli |
+| `02-comuni.sql` | elenco dei comuni italiani usato dalla ricerca per luogo |
+| `03-dati-di-prova.sql` | dati di prova: generi, 11 utenti (persone, enti, amministratore), 20 volumi |
+
+Si caricano in ordine su un database vuoto (PostgreSQL 16 con PostGIS):
+
+```bash
+psql -d lookup -f apps/api/prisma/sql/01-schema.sql
+psql -d lookup -f apps/api/prisma/sql/02-comuni.sql
+psql -d lookup -f apps/api/prisma/sql/03-dati-di-prova.sql
+```
+
+L'applicazione invece usa i due comandi qui sopra. I file si rigenerano dopo
+ogni nuova migrazione o modifica del seed, con i servizi avviati:
+
+```bash
+cd apps/api
+node scripts/export-sql.mjs
+```
+
+Lo script crea un database temporaneo, applica le migrazioni, carica i dati di
+prova, esporta i tre file con `pg_dump` e cancella il database temporaneo. Un
+test automatico segnala se `01-schema.sql` non corrisponde più alle migrazioni.
+
 ### 3. Indirizzi
 
 | Servizio | Indirizzo |
