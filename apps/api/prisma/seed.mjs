@@ -5,11 +5,12 @@
 //
 // Popola il database con dati di prova derivati da quelli del prototipo
 // (archive/prototipo/js/data.js):
-//   - 11 utenti (6 persone + 5 organizzazioni/librerie)
+//   - 11 utenti: 6 persone, 4 enti (biblioteca, associazione, libreria,
+//     centro culturale) e l'amministratore
 //   - Tassonomia BISAC completa (prisma/taxonomy.mjs, 81 generi)
 //   - 20 libri di esempio (subset di SAMPLE_BOOKS)
 //   - Preferenze utente (UserPreference) per chi le ha settate
-//   - Profili organizzazione (OrganizationProfile) per i 5 enti
+//   - Profili organizzazione (OrganizationProfile) per i 4 enti
 //
 // Idempotenza: lo script usa upsert dove possibile, e disconnette pulito alla fine.
 // =============================================================================
