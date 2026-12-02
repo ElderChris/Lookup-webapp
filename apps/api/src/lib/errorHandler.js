@@ -89,6 +89,18 @@ export function errorHandler(error, request, reply) {
     });
   }
 
+  // --- 3b. Corpo oltre il limite (Fastify: FST_ERR_CTP_BODY_TOO_LARGE) ---
+  if (error.code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
+    return reply.status(413).send({
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: /\/cover$/.test(request.url.split('?')[0])
+          ? "L'immagine supera i 5 MB"
+          : 'Dati troppo grandi per essere inviati',
+      },
+    });
+  }
+
   // --- 4. Errori HTTP espliciti (es. fastify.httpErrors o thrown con statusCode) ---
   if (error.statusCode && error.statusCode < 500) {
     return reply.status(error.statusCode).send({

@@ -104,11 +104,32 @@
             <label class="form__label" for="isbn">ISBN</label>
             <input type="text" id="isbn" name="isbn" class="form__input"
                    pattern="^\d{10}(\d{3})?$" aria-describedby="isbn-help" autocomplete="off" />
-            <span class="form__help" id="isbn-help">10 o 13 cifre, senza trattini né spazi. Con l'ISBN la copertina viene presa da Open Library, se disponibile.</span>
+            <span class="form__help" id="isbn-help">10 o 13 cifre, senza trattini né spazi. Se non carichi una foto, con l'ISBN la copertina viene presa da Open Library, se disponibile.</span>
           </div>
           <div class="form__group">
             <label class="form__label" for="pages">Pagine</label>
             <input type="number" id="pages" name="pages" class="form__input" min="1" max="10000" />
+          </div>
+        </div>
+
+        <!-- Copertina: foto caricata dal proprietario, con anteprima prima di
+             salvare. Il server ne ricava miniatura e immagine media in WebP. -->
+        <div class="form__group cover-upload" role="group" aria-labelledby="cover-label">
+          <span class="form__label" id="cover-label">Copertina</span>
+          <div class="cover-upload__body">
+            <div class="cover-upload__preview book-card__cover book-card__cover--placeholder" id="cover-preview">
+              <span class="book-card__cover-title" id="cover-preview-title">Nessuna foto</span>
+            </div>
+            <div class="cover-upload__controls">
+              <div class="cover-upload__buttons">
+                <input type="file" id="cover-file" class="cover-upload__input"
+                       accept="image/jpeg,image/png,image/webp" aria-describedby="cover-help cover-status" />
+                <label class="btn btn--ghost btn--small" for="cover-file" id="cover-pick">Scegli una foto…</label>
+                <button type="button" class="btn btn--ghost btn--small" id="cover-remove" hidden>Togli la foto</button>
+              </div>
+              <span class="form__help" id="cover-help">Facoltativa: una foto della copertina, JPEG, PNG o WebP fino a 5 MB e di almeno 160 pixel per lato. Ne ricaviamo un'immagine per la scheda e una miniatura per gli elenchi, senza i dati della foto (data, modello del telefono, posizione). Inquadra solo il libro.</span>
+              <span class="form__feedback cover-upload__status" id="cover-status" aria-live="polite"></span>
+            </div>
           </div>
         </div>
 
@@ -258,6 +279,113 @@
           : [],
       });
 
+      /* ----- Copertina -----------------------------------------
+         La foto scelta si vede subito nell'anteprima; si carica dopo il
+         salvataggio del volume (PUT /api/books/:id/cover). Controlli qui
+         (tipo, peso, lato minimo) per dire subito cosa non va: il server
+         li ripete sul contenuto reale del file. */
+      const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+      const COVER_MAX = 5 * 1024 * 1024;
+      const COVER_MIN_SIDE = 160;
+      const coverInput = document.getElementById('cover-file');
+      const coverPreview = document.getElementById('cover-preview');
+      const coverTitle = document.getElementById('cover-preview-title');
+      const coverRemove = document.getElementById('cover-remove');
+      const coverPick = document.getElementById('cover-pick');
+      const coverStatus = document.getElementById('cover-status');
+      coverPreview.style.background = window.LB_UI.bookCoverGradient(editing || { id: 0 });
+      let coverFile = null;        // foto scelta, da caricare al salvataggio
+      let coverRemoved = false;    // togliere quella gia' caricata
+      let previewUrl = null;
+
+      function showCover(src, caption) {
+        coverPreview.querySelector('img')?.remove();
+        if (src) {
+          const img = document.createElement('img');
+          img.className = 'book-card__cover-img';
+          img.alt = 'Anteprima della copertina';
+          img.onload = () => img.classList.add('is-loaded');
+          img.onerror = () => img.remove();
+          img.src = src;
+          coverPreview.prepend(img);
+        }
+        coverTitle.textContent = caption;
+      }
+      function coverState(message = '', isError = false) {
+        coverStatus.textContent = message;
+        coverStatus.classList.toggle('form__feedback--error', isError);
+      }
+      function refreshCoverButtons() {
+        const hasUploaded = !!editing?.coverUrl && !coverRemoved;
+        coverRemove.hidden = !coverFile && !hasUploaded;
+        coverPick.textContent = coverFile || hasUploaded ? 'Cambia foto…' : 'Scegli una foto…';
+      }
+      if (editing?.coverUrl) showCover(editing.coverUrl, 'Foto caricata');
+      refreshCoverButtons();
+
+      const imageSize = (file) => new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => { resolve({ w: img.naturalWidth, h: img.naturalHeight, url }); };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+        img.src = url;
+      });
+
+      coverInput.addEventListener('change', async () => {
+        const file = coverInput.files[0];
+        coverInput.value = '';
+        if (!file) return;
+        if (!COVER_TYPES.includes(file.type)) {
+          coverState('Formato non ammesso: scegli una foto JPEG, PNG o WebP.', true);
+          return;
+        }
+        if (file.size > COVER_MAX) {
+          coverState(`La foto pesa ${(file.size / 1048576).toFixed(1).replace('.', ',')} MB: al massimo 5 MB.`, true);
+          return;
+        }
+        const size = await imageSize(file);
+        if (!size) {
+          coverState('Il file non si apre come immagine: scegline un altro.', true);
+          return;
+        }
+        if (Math.min(size.w, size.h) < COVER_MIN_SIDE) {
+          URL.revokeObjectURL(size.url);
+          coverState(`La foto è troppo piccola (${size.w}×${size.h}): servono almeno ${COVER_MIN_SIDE} pixel per lato.`, true);
+          return;
+        }
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = size.url;
+        coverFile = file;
+        showCover(previewUrl, 'Anteprima');
+        coverState(`Foto pronta: verrà caricata quando ${editing ? 'salvi' : 'pubblichi'} il volume.`);
+        refreshCoverButtons();
+      });
+
+      coverRemove.addEventListener('click', () => {
+        if (coverFile) {
+          // Annulla la foto appena scelta: torna quella salvata, se c'e'
+          coverFile = null;
+          if (previewUrl) URL.revokeObjectURL(previewUrl);
+          previewUrl = null;
+          if (editing?.coverUrl && !coverRemoved) showCover(editing.coverUrl, 'Foto caricata');
+          else showCover(null, 'Nessuna foto');
+          coverState('');
+        } else {
+          coverRemoved = true;
+          showCover(null, 'Nessuna foto');
+          coverState('La foto verrà tolta quando salvi il volume.');
+        }
+        refreshCoverButtons();
+        coverPick.focus();
+      });
+
+      /** Dopo il salvataggio del volume: carica o togli la foto */
+      async function saveCover(bookId) {
+        if (coverFile) return window.LB_API.books.uploadCover(bookId, coverFile);
+        if (coverRemoved && editing?.coverUrl) return window.LB_API.books.removeCover(bookId);
+        return null;
+      }
+
       /* ----- Validazione live --------------------------------
          Le regole che superano i validity state nativi (es.
          lunghezza minima della descrizione, ISBN solo numerico)
@@ -369,6 +497,20 @@
             saved = await window.LB_API.books.create(body);
           }
           window.LB_API.cache.invalidate('books:');
+          try {
+            if (coverFile) submitBtn.textContent = 'Caricamento della foto…';
+            await saveCover(saved.id);
+          } catch (coverErr) {
+            // Il volume e' salvato: si torna alla modifica per riprovare
+            UI.toast(
+              `${editing ? 'Modifiche salvate' : 'Volume pubblicato'}, ma la foto non è stata caricata: ${
+                coverErr.status && coverErr.status < 500 ? coverErr.message : 'server non raggiungibile'
+              }. Riprova da qui.`,
+              'error'
+            );
+            setTimeout(() => location.href = `add-book.html?id=${saved.id}`, 2500);
+            return;
+          }
           UI.toast(editing ? 'Modifiche salvate.' : 'Volume pubblicato con successo!', 'success');
           setTimeout(() => location.href = `book-detail.html?id=${saved.id}`, 1200);
         } catch (err) {

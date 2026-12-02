@@ -51,6 +51,11 @@ export function deleteBookAs(bookId) {
   return apiClient.delete(`/api/admin/books/${bookId}`);
 }
 
+/** Toglie la copertina caricata di un volume (non adatta) */
+export function removeBookCover(bookId) {
+  return apiClient.delete(`/api/admin/books/${bookId}/cover`);
+}
+
 /**
  * Consulta il log azioni admin.
  * @param {{adminId?: string, action?: string, targetType?: string, targetId?: string, limit?: number, offset?: number}} query

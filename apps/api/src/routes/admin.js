@@ -3,7 +3,7 @@
 // =============================================================================
 // Route riservate al ruolo 'admin': utenti (modifica, sospensione,
 // conferma email, eliminazione definitiva), volumi (elenco completo,
-// modifica, nascondi/pubblica, eliminazione), segnalazioni dei post,
+// modifica, nascondi/pubblica, copertina tolta, eliminazione), segnalazioni dei post,
 // registro delle azioni e job in background.
 //
 // Autorizzazione: middleware `requireAdmin` verifica session + role.
@@ -20,6 +20,7 @@ import {
 } from '../lib/accountStatus.js';
 import { sendAccountDeletedEmail } from '../lib/accountEmails.js';
 import { findActiveLoan, bookOnLoanError } from '../lib/loanStatus.js';
+import { coverUrls, deleteCoverFiles } from '../lib/covers.js';
 
 export default async function adminRoutes(fastify) {
   // ===========================================================================
@@ -446,6 +447,7 @@ export default async function adminRoutes(fastify) {
             description: true,
             available: true,
             status: true,
+            coverKey: true,
             createdAt: true,
             owner: { select: { id: true, displayName: true, username: true, status: true } },
             categories: {
@@ -457,8 +459,9 @@ export default async function adminRoutes(fastify) {
         fastify.prisma.book.count({ where }),
       ]);
       return {
-        data: rows.map(({ categories, ...b }) => ({
+        data: rows.map(({ categories, coverKey, ...b }) => ({
           ...b,
+          ...coverUrls(coverKey),
           category: categories[0]?.category ?? null,
           createdAt: b.createdAt.toISOString(),
         })),
@@ -594,7 +597,7 @@ export default async function adminRoutes(fastify) {
       const { id } = request.params;
       const existing = await fastify.prisma.book.findUnique({
         where: { id },
-        select: { id: true },
+        select: { id: true, coverKey: true },
       });
       if (!existing)
         return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Libro non trovato' } });
@@ -604,12 +607,55 @@ export default async function adminRoutes(fastify) {
       const activeLoan = await findActiveLoan(fastify.prisma, id);
       if (activeLoan) return reply.code(409).send(bookOnLoanError(activeLoan));
       await fastify.prisma.book.delete({ where: { id } });
+      await deleteCoverFiles(existing.coverKey).catch(() => {});
       await logAdminAction(fastify, request, {
         adminId,
         action: 'book.delete',
         targetType: 'book',
         targetId: id,
       });
+      return reply.code(204).send();
+    }
+  );
+
+  // ===========================================================================
+  // DELETE /api/admin/books/:id/cover — Toglie una copertina non adatta
+  // ===========================================================================
+  // La copertina caricata e' una foto scelta dal proprietario: se non
+  // rispetta i termini (non e' la copertina, contiene persone o contenuti
+  // offensivi) l'amministratore la toglie; il volume resta.
+  fastify.delete(
+    '/api/admin/books/:id/cover',
+    {
+      schema: {
+        tags: ['Books'],
+        summary: '[ADMIN] Togli la copertina caricata di un volume',
+        params: {
+          type: 'object',
+          properties: { id: { type: 'integer', minimum: 1 } },
+          required: ['id'],
+        },
+      },
+    },
+    async (request, reply) => {
+      const adminId = await requireAdmin(request, fastify);
+      const { id } = request.params;
+      const existing = await fastify.prisma.book.findUnique({
+        where: { id },
+        select: { coverKey: true },
+      });
+      if (!existing)
+        return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Libro non trovato' } });
+      if (existing.coverKey) {
+        await fastify.prisma.book.update({ where: { id }, data: { coverKey: null } });
+        await deleteCoverFiles(existing.coverKey).catch(() => {});
+        await logAdminAction(fastify, request, {
+          adminId,
+          action: 'book.cover_remove',
+          targetType: 'book',
+          targetId: id,
+        });
+      }
       return reply.code(204).send();
     }
   );

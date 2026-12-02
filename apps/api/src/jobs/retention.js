@@ -7,12 +7,15 @@
 //   - sessioni e token di verifica scaduti
 //   - account bloccati per avvertimenti, 30 giorni dopo il blocco (resta
 //     l'impronta dell'email per 3 anni) e impronte scadute
+//   - file delle copertine che nessun volume usa piu' (volumi spariti con
+//     l'account, caricamenti interrotti)
 // I periodi si cambiano con RETENTION_AUDIT_MONTHS e RETENTION_PENDING_DAYS
 // e sono quelli dichiarati nell'informativa privacy.
 // =============================================================================
 
 import { prisma } from '../lib/prisma.js';
 import { deleteExpiredBans } from '../lib/accountBan.js';
+import { sweepOrphanCovers } from '../lib/covers.js';
 
 /**
  * Pulizia notturna dei dati scaduti:
@@ -43,6 +46,10 @@ export async function processRetentionPurge(job, logger) {
   ]);
   const bannedAccounts = await deleteExpiredBans(prisma, logger, now);
   const bannedEmails = await prisma.bannedEmail.deleteMany({ where: { expiresAt: { lt: now } } });
+  const orphanCovers = await sweepOrphanCovers(prisma).catch((err) => {
+    logger.warn({ err: err.message }, '[retention] covers sweep failed');
+    return 0;
+  });
 
   logger.info(
     {
@@ -52,6 +59,7 @@ export async function processRetentionPurge(job, logger) {
       expiredVerifications: verifications.count,
       bannedAccounts,
       expiredBannedEmails: bannedEmails.count,
+      orphanCovers,
       cutoff: cutoff.toISOString(),
       retentionMonths: months,
       pendingDays,
@@ -69,5 +77,6 @@ export async function processRetentionPurge(job, logger) {
     expiredVerifications: verifications.count,
     bannedAccounts,
     expiredBannedEmails: bannedEmails.count,
+    orphanCovers,
   };
 }

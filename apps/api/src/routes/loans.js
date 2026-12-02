@@ -27,6 +27,7 @@ import {
 } from '../services/notifications.js';
 import { loansCreated, loansTransitions } from '../lib/metrics.js';
 import { ACTIVE_LOAN_STATUSES } from '../lib/loanStatus.js';
+import { coverUrls } from '../lib/covers.js';
 
 // -----------------------------------------------------------------------------
 // State machine: definizione transizioni ammesse
@@ -102,7 +103,8 @@ function loanDto(loan, currentUserId, unreadCount = 0) {
           id: loan.book.id,
           title: loan.book.title,
           author: loan.book.author,
-          coverUrl: loan.book.coverUrl,
+          isbn: loan.book.isbn,
+          ...coverUrls(loan.book.coverKey),
           available: loan.book.available,
           // 'removed': ritirato dal proprietario dopo la fine del prestito
           status: loan.book.status,
@@ -177,7 +179,8 @@ const LOAN_INCLUDE = {
       id: true,
       title: true,
       author: true,
-      coverUrl: true,
+      isbn: true,
+      coverKey: true,
       available: true,
       ownerId: true,
       status: true,

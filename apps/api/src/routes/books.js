@@ -9,6 +9,9 @@
 //   PATCH  /api/books/:id       Modifica (owner only)
 //   DELETE /api/books/:id       Cancella (owner only)
 //   POST   /api/books/:id/views Incrementa view (debounce 60s via Redis)
+//   PUT    /api/books/:id/cover Carica la copertina (corpo = immagine, owner only)
+//   DELETE /api/books/:id/cover Toglie la copertina caricata (owner only)
+//   GET    /api/media/covers/:file  File WebP delle copertine (pubblico)
 //
 // Validazione: JSON Schema nativo di Fastify (verra' migrato a Zod in 1g).
 // Auth: sessione Better Auth (cookie), vedi lib/authHelpers.js.
@@ -17,6 +20,17 @@
 import { getCurrentUserId, requireUserId, requireOwner } from '../lib/authHelpers.js';
 import { findActiveLoan, bookOnLoanError } from '../lib/loanStatus.js';
 import { analyzeQuery } from '../lib/bookSearch.js';
+import { createReadStream } from 'node:fs';
+import path from 'node:path';
+import {
+  COVER_CONTENT_TYPES,
+  COVER_FILE_PATTERN,
+  COVER_MAX_BYTES,
+  coverUrls,
+  coversDir,
+  deleteCoverFiles,
+  saveCover,
+} from '../lib/covers.js';
 
 // -----------------------------------------------------------------------------
 // Helper: trasforma il record Prisma "raw" nel DTO che esponiamo via API
@@ -43,8 +57,8 @@ function toDto(book) {
     pages: book.pages,
     description: book.description,
     tags: book.tags,
-    coverUrl: book.coverUrl,
-    coverDataUrl: book.coverDataUrl,
+    // Copertina caricata (null se manca: l'interfaccia prova Open Library)
+    ...coverUrls(book.coverKey),
     condition: book.condition,
     available: book.available,
     loanPolicy: book.loanPolicy,
@@ -200,7 +214,7 @@ export default async function booksRoutes(fastify) {
           b.author,
           b.year,
           b.language,
-          b.cover_url AS "coverUrl",
+          b.cover_key AS "coverKey",
           b.available,
           b.view_count AS "viewCount",
           b.request_count AS "requestCount",
@@ -263,7 +277,7 @@ export default async function booksRoutes(fastify) {
         author: r.author,
         year: r.year,
         language: r.language,
-        coverUrl: r.coverUrl,
+        ...coverUrls(r.coverKey),
         available: r.available,
         viewCount: r.viewCount,
         requestCount: r.requestCount,
@@ -575,8 +589,6 @@ export default async function booksRoutes(fastify) {
             pages: { type: 'integer', minimum: 1 },
             description: { type: 'string', maxLength: 5000 },
             tags: { type: 'array', items: { type: 'string', maxLength: 50 }, maxItems: 20 },
-            coverUrl: { type: 'string', format: 'uri', maxLength: 500 },
-            coverDataUrl: { type: 'string', maxLength: 5_000_000 },
             condition: {
               type: 'string',
               enum: [
@@ -661,8 +673,6 @@ export default async function booksRoutes(fastify) {
             pages: { type: ['integer', 'null'], minimum: 1 },
             description: { type: ['string', 'null'], maxLength: 5000 },
             tags: { type: 'array', items: { type: 'string', maxLength: 50 }, maxItems: 20 },
-            coverUrl: { type: 'string', format: 'uri', maxLength: 500 },
-            coverDataUrl: { type: 'string', maxLength: 5_000_000 },
             condition: {
               type: 'string',
               enum: [
@@ -762,7 +772,7 @@ export default async function booksRoutes(fastify) {
 
       const existing = await fastify.prisma.book.findUnique({
         where: { id },
-        select: { ownerId: true, status: true },
+        select: { ownerId: true, status: true, coverKey: true },
       });
       if (!existing || existing.status === 'removed') {
         return reply.status(404).send({
@@ -782,8 +792,159 @@ export default async function booksRoutes(fastify) {
         });
       } else {
         await fastify.prisma.book.delete({ where: { id } });
+        // Il volume ritirato tiene la copertina (resta nei prestiti di chi
+        // l'ha preso); quello eliminato no
+        await deleteCoverFiles(existing.coverKey).catch((err) =>
+          request.log.warn({ err: err.message, bookId: id }, '[covers] delete failed')
+        );
       }
       return reply.status(204).send();
+    }
+  );
+
+  // ===========================================================================
+  // Copertine caricate
+  // ===========================================================================
+  // Il corpo della richiesta e' il file stesso (Content-Type image/jpeg,
+  // image/png o image/webp): un solo file per volta, niente multipart.
+  // Fastify rifiuta da solo i tipi non elencati (415) e i corpi oltre 5 MB
+  // (413); il formato reale lo controlla sharp (lib/covers.js).
+  fastify.addContentTypeParser(
+    COVER_CONTENT_TYPES,
+    { parseAs: 'buffer', bodyLimit: COVER_MAX_BYTES },
+    (request, body, done) => done(null, body)
+  );
+
+  const idParams = {
+    type: 'object',
+    properties: { id: { type: 'integer', minimum: 1 } },
+    required: ['id'],
+  };
+
+  /** Volume attivo del richiedente, o errore (404 / 403) */
+  async function ownBookForCover(request, id) {
+    const book = await fastify.prisma.book.findUnique({
+      where: { id },
+      select: { ownerId: true, status: true, coverKey: true },
+    });
+    if (!book || book.status === 'removed') {
+      const err = new Error(`Libro con id ${id} non trovato`);
+      err.statusCode = 404;
+      err.code = 'NOT_FOUND';
+      throw err;
+    }
+    await requireOwner(request, book.ownerId);
+    return book;
+  }
+
+  // PUT /api/books/:id/cover — carica o sostituisce la copertina
+  fastify.put(
+    '/api/books/:id/cover',
+    {
+      bodyLimit: COVER_MAX_BYTES,
+      config: { rateLimit: { max: 30, timeWindow: '1 hour' } },
+      schema: {
+        tags: ['Books'],
+        summary: 'Carica la copertina di un proprio volume (JPEG, PNG o WebP, max 5 MB)',
+        params: idParams,
+      },
+    },
+    async (request) => {
+      const { id } = request.params;
+      const book = await ownBookForCover(request, id);
+      if (!Buffer.isBuffer(request.body) || request.body.length === 0) {
+        // Content-Type diverso dai tre ammessi: il parser generico dell'app
+        // lascia il corpo vuoto
+        const type = String(request.headers['content-type'] || '')
+          .split(';')[0]
+          .trim();
+        const err = new Error(
+          type && !COVER_CONTENT_TYPES.includes(type)
+            ? 'Formato non ammesso: carica una foto JPEG, PNG o WebP'
+            : 'Nessuna immagine nel corpo della richiesta'
+        );
+        err.statusCode = type && !COVER_CONTENT_TYPES.includes(type) ? 415 : 400;
+        err.code = err.statusCode === 415 ? 'COVER_INVALID' : 'COVER_MISSING';
+        throw err;
+      }
+      const key = await saveCover(id, request.body);
+      try {
+        await fastify.prisma.book.update({ where: { id }, data: { coverKey: key } });
+      } catch (err) {
+        await deleteCoverFiles(key).catch(() => {});
+        throw err;
+      }
+      await deleteCoverFiles(book.coverKey).catch((err) =>
+        request.log.warn({ err: err.message, bookId: id }, '[covers] delete failed')
+      );
+      return coverUrls(key);
+    }
+  );
+
+  // DELETE /api/books/:id/cover — toglie la copertina caricata
+  fastify.delete(
+    '/api/books/:id/cover',
+    {
+      schema: {
+        tags: ['Books'],
+        summary: 'Togli la copertina caricata di un proprio volume',
+        params: idParams,
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      const book = await ownBookForCover(request, id);
+      if (book.coverKey) {
+        await fastify.prisma.book.update({ where: { id }, data: { coverKey: null } });
+        await deleteCoverFiles(book.coverKey).catch((err) =>
+          request.log.warn({ err: err.message, bookId: id }, '[covers] delete failed')
+        );
+      }
+      return reply.status(204).send();
+    }
+  );
+
+  // GET /api/media/covers/:file — file WebP (pubblici: chi vede il volume
+  // vede la copertina). Il nome contiene una parte casuale che cambia a ogni
+  // caricamento, quindi la risposta si puo' tenere in cache per un anno.
+  fastify.get(
+    '/api/media/covers/:file',
+    {
+      config: { rateLimit: false },
+      schema: {
+        tags: ['Books'],
+        summary: 'Immagine di una copertina caricata',
+        params: {
+          type: 'object',
+          properties: { file: { type: 'string', maxLength: 80 } },
+          required: ['file'],
+        },
+      },
+    },
+    async (request, reply) => {
+      const { file } = request.params;
+      if (!COVER_FILE_PATTERN.test(file)) {
+        return reply
+          .status(404)
+          .send({ error: { code: 'NOT_FOUND', message: 'Immagine non trovata' } });
+      }
+      const full = path.join(coversDir(), file);
+      const stream = createReadStream(full);
+      try {
+        await new Promise((resolve, reject) => {
+          stream.once('open', resolve);
+          stream.once('error', reject);
+        });
+      } catch (_) {
+        return reply
+          .status(404)
+          .send({ error: { code: 'NOT_FOUND', message: 'Immagine non trovata' } });
+      }
+      return reply
+        .header('Content-Type', 'image/webp')
+        .header('Cache-Control', 'public, max-age=31536000, immutable')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(stream);
     }
   );
 
