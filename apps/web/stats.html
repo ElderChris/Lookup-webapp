@@ -68,7 +68,8 @@
       </div>
       <p class="stats-section-lede">
         Aggrega tutte le interazioni significative degli utenti: libri pubblicati,
-        richieste di prestito avviate, recensioni scritte, messaggi inviati in chat.
+        richieste di prestito avviate, recensioni scritte, messaggi inviati in chat,
+        cataloghi delle librerie scaricati.
         I picchi indicano le settimane più vive della piattaforma.
       </p>
       <div class="chart-wrap">
@@ -239,6 +240,11 @@
           <div class="kpi-card__lbl">visualizzazioni libri</div>
           <div class="kpi-card__sub">media ${real.avgViewsPerBook} per libro</div>
         </div>
+        <div class="kpi-card kpi-card--real">
+          <div class="kpi-card__num">${real.totalDownloads.toLocaleString('it-IT')}</div>
+          <div class="kpi-card__lbl">cataloghi scaricati</div>
+          <div class="kpi-card__sub">CSV e versioni da stampare</div>
+        </div>
       `;
 
       // sezione "dati simulati" rimossa — tutti i KPI sono reali ora
@@ -263,7 +269,9 @@
               { label: 'Recensioni scritte', data: timeline.map(b => b.reviews),
                 backgroundColor: '#6e7a5a', stack: 'a' },
               { label: 'Messaggi inviati', data: timeline.map(b => b.messages),
-                backgroundColor: '#3d342e', stack: 'a' }
+                backgroundColor: '#3d342e', stack: 'a' },
+              { label: 'Cataloghi scaricati', data: timeline.map(b => b.downloads),
+                backgroundColor: '#9d4651', stack: 'a' }
             ]
           },
           options: {

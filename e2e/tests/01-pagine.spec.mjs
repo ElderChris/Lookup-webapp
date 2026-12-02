@@ -12,6 +12,7 @@ const PUBLIC_PAGES = [
   'explore.html',
   'stats.html',
   'library.html?id=usr_chiara',
+  'catalog.html?id=usr_chiara',
   'book-detail.html?id=1',
   'register.html',
   'login.html',
@@ -77,6 +78,24 @@ test.describe('pagine da ospite', () => {
     await expect(card.locator('.book-card__category')).not.toHaveText('');
     await expect(card.locator('.book-card__meta span').first()).not.toHaveText('');
     await expectNoMissingFields(page, 'library.html');
+  });
+
+  test('libreria: catalogo in CSV e versione da stampare', async ({ page }) => {
+    await page.goto('/library.html?id=usr_chiara');
+    const downloadPromise = page.waitForEvent('download');
+    await page.click('#catalog-csv');
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(
+      /^catalogo-chiara\.morandi-\d{4}-\d{2}-\d{2}\.csv$/
+    );
+
+    await page.click('#catalog-print');
+    await page.waitForURL(/\/catalog\.html\?id=usr_chiara$/);
+    await expect(page.locator('h1')).toHaveText('Chiara Morandi');
+    const rows = page.locator('.catalog-sheet__table tbody tr');
+    await expect(rows.first()).toBeVisible();
+    expect(await rows.count()).toBeGreaterThan(0);
+    await expectNoMissingFields(page, 'catalog.html');
   });
 
   test('esplora: la ricerca trova anche con un errore di battitura', async ({ page }) => {

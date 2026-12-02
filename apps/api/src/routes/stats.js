@@ -478,6 +478,7 @@ export default async function statsRoutes(fastify) {
         totalBooks,
         booksAvailable,
         totalPosts,
+        downloadsAgg,
         totalReviews,
         totalFollows,
         totalLikes,
@@ -496,6 +497,7 @@ export default async function statsRoutes(fastify) {
         fastify.prisma.book.count(),
         fastify.prisma.book.count({ where: { available: true } }),
         fastify.prisma.post.count({ where: { status: 'active' } }),
+        fastify.prisma.catalogDownloadDay.aggregate({ _sum: { count: true } }),
         fastify.prisma.review.count(),
         fastify.prisma.follow.count(),
         fastify.prisma.like.count(),
@@ -535,6 +537,8 @@ export default async function statsRoutes(fastify) {
         totalLoans,
         loansByStatus,
         totalPosts,
+        // Cataloghi delle librerie scaricati (CSV e versione da stampare)
+        totalDownloads: downloadsAgg._sum.count || 0,
         totalReviews,
         totalFollows,
         totalLikes,
@@ -806,7 +810,9 @@ export default async function statsRoutes(fastify) {
             (SELECT ROUND(AVG(rating)::numeric, 2) FROM reviews)::float AS "avgRating",
             (SELECT COUNT(*) FROM loan_messages)::int AS "totalMessages",
             (SELECT COUNT(*) FROM notifications)::int AS "totalNotifications",
-            (SELECT COALESCE(SUM(view_count), 0) FROM books WHERE status = 'active' AND owner_id IN (SELECT id FROM users WHERE status = 'active'))::int AS "totalViews"
+            (SELECT COALESCE(SUM(view_count), 0) FROM books WHERE status = 'active' AND owner_id IN (SELECT id FROM users WHERE status = 'active'))::int AS "totalViews",
+            (SELECT COALESCE(SUM(count), 0) FROM catalog_download_days
+               WHERE owner_id IN (SELECT id FROM users WHERE status = 'active'))::int AS "totalDownloads"
         `),
         // 12 settimane (da lunedi'), la corrente compresa
         q(`
@@ -825,7 +831,9 @@ export default async function statsRoutes(fastify) {
             (SELECT COUNT(*) FROM reviews r
                WHERE r.created_at >= w AND r.created_at < w + interval '1 week')::int AS reviews,
             (SELECT COUNT(*) FROM loan_messages m
-               WHERE m.created_at >= w AND m.created_at < w + interval '1 week')::int AS messages
+               WHERE m.created_at >= w AND m.created_at < w + interval '1 week')::int AS messages,
+            (SELECT COALESCE(SUM(d.count), 0) FROM catalog_download_days d
+               WHERE d.day >= w::date AND d.day < (w + interval '1 week')::date)::int AS downloads
           FROM weeks ORDER BY w
         `),
         // Libri per macro-area (un libro conta una volta per macro-area)

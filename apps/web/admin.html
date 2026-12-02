@@ -399,6 +399,7 @@
           [s.totalLoans, 'prestiti'],
           [s.totalReviews, 'recensioni'],
           [s.totalPosts, 'post'],
+          [s.totalDownloads, 'cataloghi scaricati'],
         ];
         box.innerHTML = kpi
           .map(([n, label]) => `<div class="admin-kpi"><strong>${Number(n || 0).toLocaleString('it-IT')}</strong><span>${label}</span></div>`)
