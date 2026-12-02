@@ -80,6 +80,27 @@ test.describe('pagine da ospite', () => {
     await expectNoMissingFields(page, 'library.html');
   });
 
+  test("esplora: «Cerca in quest'area» dopo aver spostato la mappa e «Solo disponibili»", async ({
+    page,
+  }) => {
+    await page.goto('/explore.html');
+    await page.waitForLoadState('networkidle');
+    const areaBtn = page.locator('#search-area');
+    await expect(areaBtn).toBeHidden();
+    await page.click('.leaflet-control-zoom-in');
+    await expect(areaBtn).toBeVisible();
+    await areaBtn.click();
+    await expect(page.locator('#search-area-note')).toBeVisible();
+    await expect(areaBtn).toBeHidden();
+    const inArea = await page.locator('.result-item').count();
+    await page.click('#area-off');
+    await expect(page.locator('#search-area-note')).toBeHidden();
+    await expect.poll(() => page.locator('.result-item').count()).toBeGreaterThanOrEqual(inArea);
+    await page.check('#search-available');
+    await expect(page.locator('.result-badge--loaned')).toHaveCount(0);
+    await expectNoMissingFields(page, 'explore.html (area)');
+  });
+
   test('libreria: catalogo in CSV e versione da stampare', async ({ page }) => {
     await page.goto('/library.html?id=usr_chiara');
     const downloadPromise = page.waitForEvent('download');

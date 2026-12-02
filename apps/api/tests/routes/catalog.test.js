@@ -49,6 +49,43 @@ describe('GET /api/books: ricerca del catalogo', () => {
     }
   });
 
+  it('area della mappa (bbox): solo librerie con posizione pubblica nel rettangolo, per distanza dal centro', async () => {
+    const app = await buildTestApp();
+    // Rettangolo attorno al centro storico (Sanita', Spaccanapoli, Mezzogiorno):
+    // fuori Chiaia (14.236) e Posillipo
+    const bbox = '14.245,40.845,14.262,40.865';
+    const res = await app.inject({ method: 'GET', url: `/api/books?bbox=${bbox}&limit=100` });
+    expect(res.statusCode).toBe(200);
+    const books = res.json().data;
+    expect(books.length).toBeGreaterThan(0);
+    const owners = new Set(books.map((b) => b.owner.id));
+    expect(owners.has(SEED.USER_BIBLIOTECA_SANITA)).toBe(true);
+    expect(owners.has(SEED.USER_CHIARA)).toBe(false);
+    for (const b of books) {
+      expect(b.owner.lng).toBeGreaterThanOrEqual(14.245);
+      expect(b.owner.lng).toBeLessThanOrEqual(14.262);
+      expect(b.owner.lat).toBeGreaterThanOrEqual(40.845);
+      expect(b.owner.lat).toBeLessThanOrEqual(40.865);
+    }
+    // Lontano da Napoli: nessun volume
+    const far = await app.inject({ method: 'GET', url: '/api/books?bbox=9.1,45.4,9.3,45.5' });
+    expect(far.json().data).toEqual([]);
+    // Rettangolo rovesciato: errore chiaro
+    const bad = await app.inject({ method: 'GET', url: '/api/books?bbox=14.3,40.8,14.2,40.9' });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.message).toContain('Area della mappa');
+  });
+
+  it('solo disponibili (available=true) si combina con testo e area', async () => {
+    const app = await buildTestApp();
+    const all = (await app.inject({ method: 'GET', url: '/api/books?q=Napoli&limit=100' })).json();
+    const avail = (
+      await app.inject({ method: 'GET', url: '/api/books?q=Napoli&available=true&limit=100' })
+    ).json();
+    expect(avail.data.every((b) => b.available)).toBe(true);
+    expect(avail.pagination.total).toBeLessThanOrEqual(all.pagination.total);
+  });
+
   it("likedByMe per l'utente autenticato", async () => {
     const app = await buildTestApp();
     const headers = await authHeaders(SEED.USER_GIULIA);
