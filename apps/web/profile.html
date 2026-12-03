@@ -1199,6 +1199,7 @@
           return;
         }
         const fmt = (n) => Number(n || 0).toLocaleString('it-IT');
+        const word = window.LB_UI.countWord;
         const card = (n, label, sub) => `
           <div class="kpi-card kpi-card--real">
             <div class="kpi-card__num">${fmt(n)}</div>
@@ -1206,9 +1207,9 @@
             <div class="kpi-card__sub">${sub}</div>
           </div>`;
         kpiBox.innerHTML =
-          card(st.windowTotals.views, 'visualizzazioni', `${fmt(st.allTime.views)} da sempre`) +
-          card(st.windowTotals.loanRequests, 'richieste di prestito', `${fmt(st.allTime.loanRequests)} da sempre`) +
-          card(st.windowTotals.downloads, 'cataloghi scaricati', `${fmt(st.allTime.downloads)} da sempre`);
+          card(st.windowTotals.views, word(st.windowTotals.views, 'visualizzazione', 'visualizzazioni'), `${fmt(st.allTime.views)} da sempre`) +
+          card(st.windowTotals.loanRequests, word(st.windowTotals.loanRequests, 'richiesta di prestito', 'richieste di prestito'), `${fmt(st.allTime.loanRequests)} da sempre`) +
+          card(st.windowTotals.downloads, word(st.windowTotals.downloads, 'catalogo scaricato', 'cataloghi scaricati'), `${fmt(st.allTime.downloads)} da sempre`);
 
         const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
         document.getElementById('lib-stats-table').innerHTML = UI.chartDataTable({

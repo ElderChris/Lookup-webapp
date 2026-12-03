@@ -211,42 +211,43 @@
 
       // ============= 1. INDICATORI =============
       const real = overview.kpi;
+      const w = window.LB_UI.countWord;
       document.getElementById('real-kpi-grid').innerHTML = `
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalBooks}</div>
-          <div class="kpi-card__lbl">volumi pubblicati</div>
+          <div class="kpi-card__lbl">${w(real.totalBooks, 'volume pubblicato', 'volumi pubblicati')}</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalUsers}</div>
-          <div class="kpi-card__lbl">utenti registrati</div>
-          <div class="kpi-card__sub">${real.curatorsCount} curatori · ${real.borrowersCount} lettori</div>
+          <div class="kpi-card__lbl">${w(real.totalUsers, 'utente registrato', 'utenti registrati')}</div>
+          <div class="kpi-card__sub">${real.curatorsCount} ${w(real.curatorsCount, 'curatore', 'curatori')} · ${real.borrowersCount} ${w(real.borrowersCount, 'lettore', 'lettori')}</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalLoans}</div>
-          <div class="kpi-card__lbl">prestiti totali</div>
-          <div class="kpi-card__sub">${real.completedLoans} conclusi · ${real.activeLoans} in corso</div>
+          <div class="kpi-card__lbl">${w(real.totalLoans, 'prestito in totale', 'prestiti totali')}</div>
+          <div class="kpi-card__sub">${real.completedLoans} ${w(real.completedLoans, 'concluso', 'conclusi')} · ${real.activeLoans} in corso</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalReviews}</div>
-          <div class="kpi-card__lbl">recensioni scritte</div>
+          <div class="kpi-card__lbl">${w(real.totalReviews, 'recensione scritta', 'recensioni scritte')}</div>
           ${real.avgRating ? `<div class="kpi-card__sub">media ★ ${real.avgRating}</div>` : ''}
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalMessages}</div>
-          <div class="kpi-card__lbl">messaggi in chat</div>
+          <div class="kpi-card__lbl">${w(real.totalMessages, 'messaggio in chat', 'messaggi in chat')}</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalNotifications}</div>
-          <div class="kpi-card__lbl">notifiche emesse</div>
+          <div class="kpi-card__lbl">${w(real.totalNotifications, 'notifica emessa', 'notifiche emesse')}</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalViews.toLocaleString('it-IT')}</div>
-          <div class="kpi-card__lbl">visualizzazioni libri</div>
+          <div class="kpi-card__lbl">${w(real.totalViews, 'visualizzazione di libri', 'visualizzazioni libri')}</div>
           <div class="kpi-card__sub">media ${real.avgViewsPerBook} per libro</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalDownloads.toLocaleString('it-IT')}</div>
-          <div class="kpi-card__lbl">cataloghi scaricati</div>
+          <div class="kpi-card__lbl">${w(real.totalDownloads, 'catalogo scaricato', 'cataloghi scaricati')}</div>
           <div class="kpi-card__sub">CSV e versioni da stampare</div>
         </div>
       `;

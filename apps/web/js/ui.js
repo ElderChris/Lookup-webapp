@@ -2445,7 +2445,11 @@ export const UI = {
       // (WCAG 2.5.3: il nome contiene il testo che si vede)
       bell.setAttribute(
         'aria-label',
-        unread ? `${badge.textContent} notifiche non lette` : 'Notifiche'
+        unread === 1
+          ? '1 notifica non letta'
+          : unread
+            ? `${badge.textContent} notifiche non lette`
+            : 'Notifiche'
       );
       bell.classList.toggle('has-unread', unread > 0);
 

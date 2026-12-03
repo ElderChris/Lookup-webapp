@@ -119,6 +119,19 @@ test('il lettore pubblica un secondo volume e lo ritrova nella sua libreria', as
   await expect(page.locator('#consent-row')).toBeHidden();
   await page.fill('#title', `${book.title} rivisto`);
   await page.selectOption('#condition', 'discrete');
+  // Senza foto caricata l'anteprima mostra la copertina di Open Library
+  // trovata con l'ISBN, come scheda ed elenchi (risposta simulata: niente rete)
+  await page.route('https://covers.openlibrary.org/**', (route) =>
+    route.fulfill({ contentType: 'image/jpeg', body: COVER_JPEG.buffer })
+  );
+  await expect(page.locator('#cover-preview img')).toHaveCount(0);
+  await page.fill('#isbn', '9788804668237');
+  await page.locator('#isbn').blur();
+  await expect(page.locator('#cover-preview img.is-loaded')).toHaveAttribute(
+    'src',
+    /covers\.openlibrary\.org\/b\/isbn\/9788804668237-L\.jpg/
+  );
+  await expect(page.locator('#cover-status')).toContainText('copertina di Open Library');
   // Foto della copertina: anteprima prima di salvare, poi immagine media nel
   // dettaglio e miniatura nella libreria
   await page.setInputFiles('#cover-file', COVER_JPEG);
