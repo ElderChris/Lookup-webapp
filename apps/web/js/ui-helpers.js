@@ -216,10 +216,11 @@ export async function requireUser(redirectTo = 'login.html') {
     return null;
   }
   if (!me) {
-    // Dopo l'accesso si torna alla pagina richiesta
+    // Dopo l'accesso si torna alla pagina richiesta, sulla stessa scheda
+    // (es. profile.html#panel-jury dai link delle email)
     window.location.href =
       redirectTo === 'login.html'
-        ? `login.html?next=${encodeURIComponent(location.pathname + location.search)}`
+        ? `login.html?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`
         : redirectTo;
     return null;
   }
@@ -228,15 +229,15 @@ export async function requireUser(redirectTo = 'login.html') {
 
 /**
  * Pagina interna in cui proseguire (parametro `next` di accesso e conferma
- * email). Accetta solo percorsi di questo sito del tipo /pagina.html?..., per
- * non poter essere usata per rimandare a siti esterni.
+ * email). Accetta solo percorsi di questo sito del tipo /pagina.html?...#scheda,
+ * per non poter essere usata per rimandare a siti esterni.
  *
  * @param {string|null} value
  * @returns {string|null}
  */
 export function safeNextPath(value) {
   if (!value) return null;
-  return /^\/[A-Za-z0-9_-]+\.html(\?[^#\s]*)?$/.test(value) ? value : null;
+  return /^\/[A-Za-z0-9_-]+\.html(\?[^#\s]*)?(#[A-Za-z0-9_-]+)?$/.test(value) ? value : null;
 }
 
 /** Avviso in testa al contenuto quando la sessione non e' verificabile. */
@@ -417,4 +418,16 @@ export function withPrep(prep, text) {
   if (day === 1) return `${prep} ${text.replace(/^1(?=\D)/, '1°')}`;
   if ((day === 8 || day === 11) && ELIDED[prep]) return `${ELIDED[prep]}${text}`;
   return `${prep} ${text}`;
+}
+
+/**
+ * Parola al singolare o al plurale secondo il numero: «1 richiesta di
+ * prestito», «3 richieste di prestito». Solo la parola, il numero lo
+ * scrive chi chiama (spesso in un elemento a parte).
+ * @param {number} n
+ * @param {string} one es. "richiesta di prestito"
+ * @param {string} many es. "richieste di prestito"
+ */
+export function countWord(n, one, many) {
+  return Number(n) === 1 ? one : many;
 }

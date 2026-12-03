@@ -5,7 +5,7 @@
 // =============================================================================
 
 import { test, expect } from '@playwright/test';
-import { ADMIN_STATE, ALLOWED_HOSTS, watchPage } from '../helpers.mjs';
+import { ADMIN, ADMIN_STATE, ALLOWED_HOSTS, loginWithForm, watchPage } from '../helpers.mjs';
 
 const PUBLIC_PAGES = [
   'index.html',
@@ -89,12 +89,17 @@ test.describe('pagine da ospite', () => {
     await expect(areaBtn).toBeHidden();
     await page.click('.leaflet-control-zoom-in');
     await expect(areaBtn).toBeVisible();
-    await areaBtn.click();
+    // Da tastiera: il pulsante usato sparisce, il focus non torna all'inizio
+    await areaBtn.focus();
+    await page.keyboard.press('Enter');
     await expect(page.locator('#search-area-note')).toBeVisible();
     await expect(areaBtn).toBeHidden();
+    await expect(page.locator('#map')).toBeFocused();
     const inArea = await page.locator('.result-item').count();
-    await page.click('#area-off');
+    await page.locator('#area-off').focus();
+    await page.keyboard.press('Enter');
     await expect(page.locator('#search-area-note')).toBeHidden();
+    await expect(page.locator('#results-title')).toBeFocused();
     await expect.poll(() => page.locator('.result-item').count()).toBeGreaterThanOrEqual(inArea);
     await page.check('#search-available');
     await expect(page.locator('.result-badge--loaned')).toHaveCount(0);
@@ -226,6 +231,32 @@ test.describe('pagine da ospite', () => {
   test("le pagine riservate rimandano all'accesso con ritorno", async ({ page }) => {
     await page.goto('/loans.html');
     await expect(page).toHaveURL(/\/login\.html\?next=%2Floans\.html$/);
+  });
+
+  test("il ritorno dopo l'accesso conserva la scheda (link delle email)", async ({ page }) => {
+    await page.goto('/profile.html#panel-settings');
+    await expect(page).toHaveURL(/\/login\.html\?next=%2Fprofile\.html%23panel-settings$/);
+    // Solo pagine di questo sito, con al piu' un nome di scheda dopo il #
+    await page.waitForFunction(() => globalThis.LB_UI);
+    const checks = await page.evaluate(() =>
+      [
+        '/profile.html#panel-jury',
+        '/book-detail.html?id=3#x',
+        '//esempio.it/a.html',
+        '/profile.html#a b',
+        '/profile.html#<x>',
+      ].map((v) => globalThis.LB_UI.safeNextPath(v))
+    );
+    expect(checks).toEqual([
+      '/profile.html#panel-jury',
+      '/book-detail.html?id=3#x',
+      null,
+      null,
+      null,
+    ]);
+    await loginWithForm(page, ADMIN.email, ADMIN.password, '/profile.html#panel-settings');
+    await expect(page).toHaveURL(/\/profile\.html#panel-settings$/);
+    await expect(page.locator('#tab-settings')).toHaveAttribute('aria-selected', 'true');
   });
 });
 

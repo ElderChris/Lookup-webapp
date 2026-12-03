@@ -298,19 +298,43 @@
       let coverRemoved = false;    // togliere quella gia' caricata
       let previewUrl = null;
 
-      function showCover(src, caption) {
+      function showCover(src, caption, { onLoad, onFail } = {}) {
         coverPreview.querySelector('img')?.remove();
         if (src) {
           const img = document.createElement('img');
           img.className = 'book-card__cover-img';
           img.alt = 'Anteprima della copertina';
-          img.onload = () => img.classList.add('is-loaded');
-          img.onerror = () => img.remove();
+          img.onload = () => { img.classList.add('is-loaded'); onLoad?.(); };
+          img.onerror = () => { img.remove(); onFail?.(); };
           img.src = src;
           coverPreview.prepend(img);
         }
         coverTitle.textContent = caption;
       }
+      /* Senza foto caricata gli altri vedono la copertina di Open Library
+         trovata con l'ISBN (UI.bookCoverImg): l'anteprima mostra quella,
+         se esiste, cosi' corrisponde a scheda ed elenchi */
+      const isbnInput = document.getElementById('isbn');
+      function showFallbackCover() {
+        const isbn = isbnInput.value.replace(/[^\d]/g, '');
+        if (!/^\d{10}(\d{3})?$/.test(isbn)) {
+          showCover(null, 'Nessuna foto');
+          return;
+        }
+        showCover(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`, 'Nessuna foto', {
+          onLoad: () => {
+            coverTitle.textContent = 'Copertina da Open Library';
+            if (!coverStatus.textContent) {
+              coverState('Senza una tua foto si vede la copertina di Open Library trovata con l\'ISBN.');
+            }
+          },
+        });
+      }
+      isbnInput.addEventListener('change', () => {
+        if (coverFile || (editing?.coverUrl && !coverRemoved)) return;
+        if (coverStatus.textContent.startsWith('Senza una tua foto')) coverState('');
+        showFallbackCover();
+      });
       function coverState(message = '', isError = false) {
         coverStatus.textContent = message;
         coverStatus.classList.toggle('form__feedback--error', isError);
@@ -321,6 +345,7 @@
         coverPick.textContent = coverFile || hasUploaded ? 'Cambia foto…' : 'Scegli una foto…';
       }
       if (editing?.coverUrl) showCover(editing.coverUrl, 'Foto caricata');
+      else showFallbackCover();
       refreshCoverButtons();
 
       const imageSize = (file) => new Promise((resolve) => {
@@ -367,13 +392,13 @@
           coverFile = null;
           if (previewUrl) URL.revokeObjectURL(previewUrl);
           previewUrl = null;
-          if (editing?.coverUrl && !coverRemoved) showCover(editing.coverUrl, 'Foto caricata');
-          else showCover(null, 'Nessuna foto');
           coverState('');
+          if (editing?.coverUrl && !coverRemoved) showCover(editing.coverUrl, 'Foto caricata');
+          else showFallbackCover();
         } else {
           coverRemoved = true;
-          showCover(null, 'Nessuna foto');
           coverState('La foto verrà tolta quando salvi il volume.');
+          showFallbackCover();
         }
         refreshCoverButtons();
         coverPick.focus();

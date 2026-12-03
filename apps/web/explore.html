@@ -126,7 +126,7 @@
       <!-- ============ RISULTATI (nascosti finché non si cerca) ============ -->
       <div id="results-section" hidden>
         <div class="section-header" style="margin-top: 3rem;">
-          <h2 id="results-title">Risultati</h2>
+          <h2 id="results-title" tabindex="-1">Risultati</h2>
           <span class="section-meta" id="results-count">— volumi</span>
         </div>
 
@@ -293,6 +293,9 @@
       areaBtn.addEventListener('click', () => {
         if (!map) return;
         areaBox = map.getBounds();
+        // Il pulsante sparisce: il focus passa alla mappa, che e' accanto,
+        // invece di tornare all'inizio della pagina (WCAG 2.4.3)
+        map.getContainer().focus({ preventScroll: true });
         areaBtn.hidden = true;
         radiusEl.value = 0;
         paintRadius();
@@ -300,6 +303,9 @@
         runSearch();
       });
       document.getElementById('area-off').addEventListener('click', () => {
+        // Anche qui il pulsante sparisce con la nota: focus sul titolo dei
+        // risultati, subito sopra
+        document.getElementById('results-title').focus({ preventScroll: true });
         clearArea();
         runSearch();
       });
