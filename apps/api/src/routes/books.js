@@ -111,6 +111,35 @@ async function ownersNear(prisma, center, radius) {
   return rows.map((r) => r.id);
 }
 
+/**
+ * Id dei proprietari attivi con la posizione pubblica dentro un rettangolo
+ * (area visibile della mappa in Esplora). box: { minLng, minLat, maxLng, maxLat }
+ */
+async function ownersInBox(prisma, box) {
+  const rows = await prisma.$queryRaw`
+    SELECT id FROM users
+    WHERE status = 'active' AND public_location IS NOT NULL
+      AND ST_Intersects(
+        public_location::geometry,
+        ST_MakeEnvelope(${box.minLng}, ${box.minLat}, ${box.maxLng}, ${box.maxLat}, 4326)
+      )`;
+  return rows.map((r) => r.id);
+}
+
+/** "minLng,minLat,maxLng,maxLat" → box, o null se non valido */
+export function parseBbox(value) {
+  const [minLng, minLat, maxLng, maxLat] = value.split(',').map(Number);
+  const ok =
+    [minLng, minLat, maxLng, maxLat].every(Number.isFinite) &&
+    minLng >= -180 &&
+    maxLng <= 180 &&
+    minLat >= -90 &&
+    maxLat <= 90 &&
+    minLng < maxLng &&
+    minLat < maxLat;
+  return ok ? { minLng, minLat, maxLng, maxLat } : null;
+}
+
 // Oltre questo numero di risultati l'ordinamento per distanza considera solo
 // i piu' recenti (l'app ne mostra al massimo 500)
 const DISTANCE_SORT_MAX = 2000;
@@ -326,6 +355,12 @@ export default async function booksRoutes(fastify) {
             lat: { type: 'number', minimum: -90, maximum: 90 },
             lng: { type: 'number', minimum: -180, maximum: 180 },
             radius: { type: 'number', minimum: 100, maximum: 100000 },
+            // Area visibile della mappa: "ovest,sud,est,nord" (gradi)
+            bbox: {
+              type: 'string',
+              maxLength: 120,
+              pattern: '^-?[0-9.]+,-?[0-9.]+,-?[0-9.]+,-?[0-9.]+$',
+            },
             // false: il testo non viene interpretato come luogo
             place: { type: 'boolean', default: true },
             limit: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
@@ -353,6 +388,7 @@ export default async function booksRoutes(fastify) {
         lat,
         lng,
         radius,
+        bbox,
         place: placeSearch,
         limit,
         offset,
@@ -360,6 +396,13 @@ export default async function booksRoutes(fastify) {
       } = request.query;
       // 401 se si chiedono i propri preferiti o seguiti senza accesso
       const meId = liked || following ? await requireUserId(request) : null;
+      const box = bbox ? parseBbox(bbox) : null;
+      if (bbox && !box) {
+        const err = new Error('Area della mappa non valida (ovest,sud,est,nord in gradi)');
+        err.statusCode = 400;
+        err.code = 'VALIDATION_ERROR';
+        throw err;
+      }
 
       // --- Costruzione WHERE clause ---
       // Solo volumi pubblicati di account attivi
@@ -396,22 +439,30 @@ export default async function booksRoutes(fastify) {
         });
       }
 
-      // Punto di riferimento: il luogo cercato, altrimenti lat/lng
+      // Punto di riferimento: il luogo cercato, altrimenti lat/lng,
+      // altrimenti il centro dell'area della mappa
       const center = place
         ? { lat: place.lat, lng: place.lng }
         : lat != null && lng != null
           ? { lat, lng }
-          : null;
+          : box
+            ? { lat: (box.minLat + box.maxLat) / 2, lng: (box.minLng + box.maxLng) / 2 }
+            : null;
 
       // Raggio: PostGIS sulla posizione pubblica dei proprietari. Chi ha la
       // posizione nascosta o solo la citta' non compare.
       const near =
         center && radius != null ? await ownersNear(fastify.prisma, center, radius) : null;
       if (near) and.push({ ownerId: { in: near } });
+      // Area della mappa: solo librerie con la posizione pubblica nel rettangolo
+      const inBox = box ? await ownersInBox(fastify.prisma, box) : null;
+      if (inBox) and.push({ ownerId: { in: inBox } });
       // Solo un comune: oltre al testo, tutte le librerie con posizione
       // pubblica (entro il raggio, se impostato)
       if (search?.mode === 'place') {
-        where.OR.push({ ownerId: { in: near ?? (await ownersNear(fastify.prisma, null, null)) } });
+        where.OR.push({
+          ownerId: { in: near ?? inBox ?? (await ownersNear(fastify.prisma, null, null)) },
+        });
       }
       if (and.length) where.AND = and;
 

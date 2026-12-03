@@ -17,6 +17,9 @@
   <!-- Leaflet: libreria per mappe interattive (OpenStreetMap tiles) -->
   <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css" />
   <script defer src="vendor/leaflet-1.9.4/leaflet.js"></script>
+  <!-- Raggruppamento dei segnaposti vicini (Leaflet.markercluster, MIT) -->
+  <link rel="stylesheet" href="vendor/leaflet.markercluster-1.5.3/MarkerCluster.css" />
+  <script defer src="vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js"></script>
 </head>
 <body>
 
@@ -69,6 +72,10 @@
         <div class="tag-input-wrap">
           <label class="sr-only" for="search-tags">Generi</label>
           <div id="search-tags"></div>
+          <label class="library-filter__avail search-bar__avail">
+            <input type="checkbox" id="search-available" />
+            <span>Solo disponibili</span>
+          </label>
         </div>
         <div>
           <label class="sr-only" for="search-radius">Raggio in km</label>
@@ -90,13 +97,20 @@
         (es. «Napoli» o «Pozzuoli (NA)») mostra le librerie in ordine di distanza dal suo centro,
         e il raggio si misura da lì; puoi anche unire le due cose: «Camilleri a Napoli».
         Quartiere, via e CAP trovano le librerie che li mostrano nel profilo. Per
-        <strong>genere</strong> aggiungi uno o più generi dalla casella accanto:
-        i risultati si aggiornano in tempo reale.
+        <strong>genere</strong> aggiungi uno o più generi dalla casella accanto;
+        «Solo disponibili» toglie i volumi in prestito. Spostando o ingrandendo la
+        mappa compare <strong>«Cerca in quest'area»</strong>, per limitare la ricerca
+        alle librerie visibili. I risultati si aggiornano in tempo reale.
       </p>
 
       <!-- ============ MAPPA ============ -->
       <div class="map-wrapper" role="region" aria-label="Mappa interattiva dei lettori">
         <div id="map"></div>
+        <!-- Compare quando si sposta o si ingrandisce la mappa: cerca solo
+             fra le librerie dell'area visibile -->
+        <button type="button" class="btn btn--primary btn--small map-area-btn" id="search-area" hidden>
+          Cerca in quest'area
+        </button>
       </div>
 
       <!-- Stato iniziale: invito a cercare. Visibile finché non si avvia
@@ -118,6 +132,11 @@
 
         <!-- Luogo riconosciuto nella ricerca (comune) -->
         <div class="search-place" id="search-place" hidden></div>
+        <!-- Ricerca limitata all'area visibile della mappa -->
+        <div class="search-place" id="search-area-note" hidden>
+          <p>Volumi delle librerie nell'area visibile della mappa, in ordine di distanza dal suo centro.
+            <button type="button" class="link-button" id="area-off">Cerca ovunque</button></p>
+        </div>
 
         <!-- Messaggio live region per annunci a screen reader -->
         <div class="sr-only" aria-live="polite" id="search-status"></div>
@@ -176,6 +195,8 @@
     let lastResults = [];         // risultati dell'ultima ricerca (per la mappa)
     let currentPlace = null;      // comune riconosciuto nell'ultima ricerca (centro e raggio)
     let placeOff = false;         // l'utente ha chiesto di cercare il testo solo come testo
+    let areaBox = null;           // area della mappa scelta con «Cerca in quest'area»
+    let userMovedMap = false;     // l'ultimo spostamento della mappa l'ha fatto l'utente
     const DEFAULT_CENTER = [40.8358, 14.2488];   // Napoli: solo inquadratura iniziale della mappa
     const DEFAULT_ZOOM = 12;
     const esc = (v) => UI._escapeHtml(v);
@@ -236,6 +257,7 @@
         positionStatus.textContent = 'Richiesta della posizione al browser…';
         try {
           const pos = await window.LB_UI.requestBrowserPosition();
+          clearArea();
           if (map) map.setView([pos.lat, pos.lng], 13);
           paintRadius();
           scheduleSearch();
@@ -257,7 +279,30 @@
       });
 
       paintRadius();
-      radiusEl.addEventListener('input', () => { paintRadius(); scheduleSearch(); });
+      radiusEl.addEventListener('input', () => {
+        // Un raggio sostituisce l'area della mappa
+        if (+radiusEl.value > 0) clearArea();
+        paintRadius();
+        scheduleSearch();
+      });
+      document.getElementById('search-available').addEventListener('change', () => scheduleSearch());
+
+      /* "Cerca in quest'area": la ricerca si limita alle librerie visibili
+         sulla mappa; il raggio torna a «qualsiasi distanza» */
+      const areaBtn = document.getElementById('search-area');
+      areaBtn.addEventListener('click', () => {
+        if (!map) return;
+        areaBox = map.getBounds();
+        areaBtn.hidden = true;
+        radiusEl.value = 0;
+        paintRadius();
+        scrollOnSearch = false;
+        runSearch();
+      });
+      document.getElementById('area-off').addEventListener('click', () => {
+        clearArea();
+        runSearch();
+      });
       // Dopo una ricerca che cambia il luogo riconosciuto (vedi runSearch)
       radiusEl.addEventListener('lb:repaint', paintRadius);
 
@@ -286,9 +331,11 @@
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        // Serve almeno un criterio: testo, un genere o un raggio
+        // Serve almeno un criterio: testo, un genere, un raggio, l'area
+        // della mappa o «solo disponibili»
         const hasTags = tagsBox.getTags && tagsBox.getTags().length > 0;
-        if (!queryInput.value.trim() && !hasTags && +radiusEl.value === 0) {
+        const onlyAvailable = document.getElementById('search-available').checked;
+        if (!queryInput.value.trim() && !hasTags && +radiusEl.value === 0 && !areaBox && !onlyAvailable) {
           queryInput.classList.remove('input-error');
           void queryInput.offsetWidth;          // reflow → riavvia l'animazione
           queryInput.classList.add('input-error');
@@ -357,6 +404,13 @@
 
     });
 
+    /** Toglie il limite all'area della mappa */
+    function clearArea() {
+      areaBox = null;
+      const note = document.getElementById('search-area-note');
+      if (note) note.hidden = true;
+    }
+
     /** Punto da cui si misura la distanza: il comune cercato, altrimenti la
         posizione di riferimento dell'utente */
     function searchCenter() {
@@ -406,7 +460,45 @@
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 18
       }).addTo(map);
-      markersLayer = L.layerGroup().addTo(map);
+      // Segnaposti vicini raggruppati con il loro numero finche' la mappa e'
+      // lontana; a 16 di zoom (quartiere) sempre separati. Senza il plugin
+      // restano segnaposti singoli.
+      markersLayer = L.markerClusterGroup
+        ? L.markerClusterGroup({
+            maxClusterRadius: 45,
+            disableClusteringAtZoom: 16,
+            showCoverageOnHover: false,
+            spiderfyOnMaxZoom: true,
+            iconCreateFunction: (cluster) => {
+              const n = cluster.getChildCount();
+              return L.divIcon({
+                className: 'map-cluster',
+                // Il numero si vede; il testo per i lettori di schermo dice
+                // cosa fa il pulsante (lo rende raggiungibile Leaflet)
+                html: `<span aria-hidden="true">${n}</span><span class="sr-only">${n} librerie: ingrandisci</span>`,
+                iconSize: [38, 38],
+              });
+            },
+          })
+        : L.layerGroup();
+      markersLayer.addTo(map);
+
+      // «Cerca in quest'area» compare solo dopo uno spostamento fatto
+      // dall'utente (trascinamento, zoom, tastiera), non dopo quelli della
+      // pagina (posizione, comune cercato, raggio)
+      const container = map.getContainer();
+      ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach((ev) =>
+        container.addEventListener(ev, (e) => {
+          // Aprire il riquadro di una libreria sposta la mappa ma non e' una scelta d'area
+          if (e.target.closest && e.target.closest('.leaflet-marker-icon:not(.map-cluster), .leaflet-popup')) return;
+          userMovedMap = true;
+        }, { passive: true })
+      );
+      map.on('moveend', () => {
+        if (!userMovedMap) return;
+        userMovedMap = false;
+        document.getElementById('search-area').hidden = false;
+      });
     }
 
     /** Ricerca sul server (testo su titolo, autore e luogo; generi con i
@@ -419,6 +511,13 @@
       const radiusKm = +document.getElementById('search-radius').value;
       const ref = window.LB_UI.referencePosition();
       const radiusEl = document.getElementById('search-radius');
+      const onlyAvailable = document.getElementById('search-available').checked;
+      // Area della mappa: rettangolo ovest,sud,est,nord; distanze dal centro
+      const bbox = areaBox
+        ? [areaBox.getWest(), areaBox.getSouth(), areaBox.getEast(), areaBox.getNorth()]
+            .map((v) => v.toFixed(5)).join(',')
+        : null;
+      const areaCenter = areaBox ? areaBox.getCenter() : null;
 
       const resultsBox = document.getElementById('books-results');
       const emptyState = document.getElementById('search-empty');
@@ -436,6 +535,9 @@
           ...(ids.length && { categories: ids.join(',') }),
           ...(radiusKm > 0 && ref && { lat: ref.lat, lng: ref.lng }),
           ...(radiusKm > 0 && (ref || currentPlace) && { radius: radiusKm * 1000 }),
+          ...(bbox && { bbox }),
+          ...(bbox && !radiusKm && { lat: areaCenter.lat, lng: areaCenter.lng }),
+          ...(onlyAvailable && { available: true }),
         }, { maxItems: 500 });
         results = res.data;
         place = res.place || null;
@@ -455,8 +557,13 @@
         document.getElementById('search-radius').dispatchEvent(new Event('lb:repaint'));
       }
       renderPlaceBanner(place, query);
+      document.getElementById('search-area-note').hidden = !areaBox;
       UI.renderSearchResults(resultsBox, results, {
-        distanceFrom: place ? `dal centro di ${place.name}` : (radiusKm > 0 && ref ? 'da te' : null),
+        distanceFrom: place
+          ? `dal centro di ${place.name}`
+          : areaBox
+            ? 'dal centro della mappa'
+            : (radiusKm > 0 && ref ? 'da te' : null),
       });
       document.getElementById('results-count').textContent =
         `${results.length} volum${results.length === 1 ? 'e' : 'i'}`;
@@ -464,7 +571,7 @@
         `Trovati ${results.length} risultati.`;
 
       updateMapMarkers(results);
-      if (placeChanged && place && map && +radiusEl.value === 0) {
+      if (placeChanged && place && map && +radiusEl.value === 0 && !areaBox) {
         map.setView([place.lat, place.lng], 13);
       }
 
