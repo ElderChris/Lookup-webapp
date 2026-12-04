@@ -6,8 +6,8 @@
 // =============================================================================
 
 import { describe, it, expect } from 'vitest';
-import { buildTestApp } from '../helpers.mjs';
-import { foldText, isbnCandidates, splitTextPlace } from '../../src/lib/bookSearch.js';
+import { buildTestApp, createTestPrisma } from '../helpers.mjs';
+import { foldText, isbnCandidates, splitTextPlace, textMatches } from '../../src/lib/bookSearch.js';
 
 async function search(app, query) {
   const res = await app.inject({ method: 'GET', url: `/api/books?${new URLSearchParams(query)}` });
@@ -48,7 +48,7 @@ describe('funzioni della ricerca', () => {
 describe('GET /api/books: cosa trova la ricerca', () => {
   it('ISBN con e senza trattini, anche nella forma a 10 cifre', async () => {
     const app = await buildTestApp();
-    for (const q of ['9788807900037', '978-88-07-90003-7', '8807900033']) {
+    for (const q of ['9788807883828', '978-88-07-88382-8', '8807883821']) {
       expect(titles(await search(app, { q }))).toEqual(['Il Gattopardo']);
     }
   });
@@ -64,9 +64,18 @@ describe('GET /api/books: cosa trova la ricerca', () => {
 
   it('errori di battitura sui nomi lunghi senza scambiare autori simili', async () => {
     const app = await buildTestApp();
-    expect(titles(await search(app, { q: 'Camillieri' }))).toContain('Il commissario Montalbano');
-    // "Montalbano" non e' "Montale"
-    expect(titles(await search(app, { q: 'Montalbano' }))).not.toContain('Ossi di seppia');
+    expect(titles(await search(app, { q: 'Camillieri' }))).toContain("La forma dell'acqua");
+    // "Montalbano" non e' "Montale" (somiglianza 0,55, sotto la soglia 0,6).
+    // Confronto sul solo testo: la ricerca intera lo riconosce come comune
+    // (Montalbano Jonico) e mostra tutti i volumi per distanza
+    const prisma = createTestPrisma();
+    try {
+      const montale = await prisma.book.findFirst({ where: { title: 'Ossi di seppia' } });
+      const { titleAuthor } = await textMatches(prisma, 'Montalbano');
+      expect(titleAuthor).not.toContain(montale.id);
+    } finally {
+      await prisma.$disconnect();
+    }
   });
 
   it("CAP e indirizzo degli enti, quartiere della citta' pubblica", async () => {
@@ -97,9 +106,9 @@ describe('GET /api/books: testo e comune insieme', () => {
 
   it('un titolo che contiene un comune resta un titolo', async () => {
     const app = await buildTestApp();
-    const body = await search(app, { q: 'Storia di Napoli' });
+    const body = await search(app, { q: 'Storia del Regno di Napoli' });
     expect(body.place).toBeNull();
-    expect(titles(body)).toEqual(['Storia di Napoli']);
+    expect(titles(body)).toEqual(['Storia del Regno di Napoli']);
   });
 
   it('con il raggio, solo i volumi entro la distanza dal comune', async () => {

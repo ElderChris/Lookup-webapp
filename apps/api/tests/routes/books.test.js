@@ -19,7 +19,7 @@ describe('GET /api/books', () => {
         .data.map((b) => b.title);
     expect(await titles('Calvno')).toContain('Le città invisibili');
     expect(await titles('Gatopardo')).toContain('Il Gattopardo');
-    expect(await titles('promesi sposi')).toContain('I Promessi Sposi');
+    expect(await titles('promesi sposi')).toContain('I promessi sposi');
     // Parole diverse e ricerche corte restano senza risultati imprecisi
     expect(await titles('zzzqqq')).toEqual([]);
     expect(await titles('Gtp')).not.toContain('Il Gattopardo');

@@ -70,7 +70,7 @@ describe('GET /api/users/:id/catalog.csv', () => {
     expect(authors).toEqual(
       [...authors].sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }))
     );
-    expect(res.body).toContain('Il Gattopardo;Giuseppe Tomasi di Lampedusa;1958');
+    expect(res.body).toContain('Il Gattopardo;Giuseppe Tomasi di Lampedusa;2013;Feltrinelli');
     expect(res.body).toMatch(/\/book-detail\.html\?id=\d+\r\n/);
   });
 

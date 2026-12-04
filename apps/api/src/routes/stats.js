@@ -175,9 +175,18 @@ export default async function statsRoutes(fastify) {
           id: s.book.id,
           title: s.book.title,
           author: s.book.author,
+          // isbn e categories come nelle altre schede dei volumi: servono alla
+          // copertina di Open Library e all'etichetta del genere
+          isbn: s.book.isbn,
           ...coverUrls(s.book.coverKey),
           available: s.book.available,
           owner: userSummaryDto(s.book.owner),
+          categories: s.book.categories.map((bc) => ({
+            id: bc.category.id,
+            name: bc.category.name,
+            slug: bc.category.slug,
+            isPrimary: true,
+          })),
           primaryCategory: s.primaryCategoryId
             ? { id: s.primaryCategoryId, name: s.primaryCategoryName }
             : null,

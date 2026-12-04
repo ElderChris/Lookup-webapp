@@ -54,7 +54,7 @@ function isbn13CheckDigit(twelve) {
 /**
  * Forme dell'ISBN da cercare: quella scritta e quella equivalente a 10/13
  * cifre (978...). [] se il testo non e' un ISBN.
- *   "978-88-07-90003-7" -> ['9788807900037', '8807900034']
+ *   "978-88-07-90003-7" -> ['9788807900037', '8807900033']
  */
 export function isbnCandidates(q) {
   const compact = String(q ?? '')
@@ -174,7 +174,7 @@ export async function analyzeQuery(prisma, q, { placeSearch = true } = {}) {
   if (place) return { ...result, mode: 'place', place: { ...place, text: null } };
 
   // 2. Testo seguito da un comune, solo se l'intera ricerca non e' gia' in
-  //    un titolo o in un autore ("Storia di Napoli" resta un titolo)
+  //    un titolo o in un autore ("Storia del Regno di Napoli" resta un titolo)
   if (whole.exactTitleAuthor > 0) return result;
   for (const split of splitTextPlace(q)) {
     const p = await resolvePlace(prisma, split.place, { allowFuzzy: false });
