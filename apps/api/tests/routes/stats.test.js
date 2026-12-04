@@ -21,6 +21,10 @@ describe('GET /api/stats/featured', () => {
     expect(body.data).toBeInstanceOf(Array);
     for (const item of body.data) {
       expect(item).toHaveProperty('id');
+      // Stessi campi delle schede dei volumi usati dalla home: copertina
+      // (isbn) ed etichetta del genere (categories)
+      expect(item).toHaveProperty('isbn');
+      expect(item.categories).toEqual([expect.objectContaining({ isPrimary: true })]);
       expect(item).toHaveProperty('metrics');
       expect(item.metrics).toHaveProperty('score');
       expect(item.metrics).toHaveProperty('loanCount');

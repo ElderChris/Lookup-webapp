@@ -5,7 +5,14 @@
 // =============================================================================
 
 import { test, expect } from '@playwright/test';
-import { ADMIN, ADMIN_STATE, ALLOWED_HOSTS, loginWithForm, watchPage } from '../helpers.mjs';
+import {
+  ADMIN,
+  ADMIN_STATE,
+  ALLOWED_HOSTS,
+  COVER_JPEG,
+  loginWithForm,
+  watchPage,
+} from '../helpers.mjs';
 
 const PUBLIC_PAGES = [
   'index.html',
@@ -69,6 +76,26 @@ test.describe('pagine da ospite', () => {
     await expect(page.locator('.book-detail-stats__since').first()).toBeVisible();
     await expectNoMissingFields(page, 'stats.html (dettaglio)');
     expect(watch.errors).toEqual([]);
+  });
+
+  test("home, «In evidenza»: copertina dall'ISBN e genere in ogni scheda", async ({ page }) => {
+    // Risposta simulata di Open Library: la prova non dipende dalla rete
+    await page.route('https://covers.openlibrary.org/**', (route) =>
+      route.fulfill({ contentType: 'image/jpeg', body: COVER_JPEG.buffer })
+    );
+    await page.goto('/index.html');
+    const cards = page.locator('#featured-books .book-card');
+    await expect(cards).toHaveCount(4);
+    // Prima l'etichetta del genere restava vuota (l'API non mandava i generi)
+    await expect(cards.locator('.book-card__category')).toHaveCount(4);
+    for (const label of await cards.locator('.book-card__category').allInnerTexts()) {
+      expect(label.trim()).not.toBe('');
+    }
+    await expect(cards.locator('img.book-card__cover-img.is-loaded')).toHaveCount(4);
+    await expect(cards.locator('img.book-card__cover-img').first()).toHaveAttribute(
+      'src',
+      /covers\.openlibrary\.org\/b\/isbn\/\d{13}-M\.jpg/
+    );
   });
 
   test('libreria: le schede dei volumi mostrano genere e città', async ({ page }) => {
@@ -161,7 +188,7 @@ test.describe('pagine da ospite', () => {
   });
 
   test('esplora: ISBN con i trattini e testo insieme a un comune', async ({ page }) => {
-    await page.goto(`/explore.html?q=${encodeURIComponent('978-88-07-90003-7')}`);
+    await page.goto(`/explore.html?q=${encodeURIComponent('978-88-07-88382-8')}`);
     await expect(page.locator('.result-item__title')).toHaveText(['Il Gattopardo']);
     await page.fill('#search-query', 'Camilleri a Napoli');
     await page.keyboard.press('Enter');

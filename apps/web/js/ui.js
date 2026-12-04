@@ -858,6 +858,8 @@ export const UI = {
          </button>`
         : '';
     const coverImg = this.bookCoverImg(book, { sizes: '(max-width: 640px) 45vw, 240px' });
+    // Senza genere niente etichetta (prima restava un riquadro vuoto)
+    const category = window.LB_UI.bookCategory(book);
     // Badge "Novità" solo dove richiesto (es. "Novità da chi segui")
     const isRecent = options.highlightRecent && UI._isRecent(book);
     const cardClasses = ['book-card'];
@@ -875,7 +877,7 @@ export const UI = {
           ${coverImg}
           <span class="book-card__cover-title">${esc(book.title)}</span>
         </div>
-        <span class="book-card__category">${esc(window.LB_UI.bookCategory(book)?.name || '')}</span>
+        ${category ? `<span class="book-card__category">${esc(category.name)}</span>` : ''}
         <h3 class="book-card__title">${esc(book.title)}</h3>
         <p class="book-card__author">${esc(book.author)}${yearPart}</p>
         <div class="book-card__meta">
