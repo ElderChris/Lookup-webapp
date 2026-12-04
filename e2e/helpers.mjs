@@ -89,8 +89,14 @@ export async function loginWithForm(page, email, password, next) {
   }
 }
 
-/** Unici host esterni che le pagine possono contattare (vedi informativa). */
-export const ALLOWED_HOSTS = /(^|\.)tile\.openstreetmap\.org$|^covers\.openlibrary\.org$/;
+/**
+ * Unici host esterni che le pagine possono contattare (vedi informativa):
+ * mattonelle di OpenStreetMap e copertine di Open Library, che rimanda alle
+ * immagini conservate sui server dell'Internet Archive (archive.org,
+ * iaNNNNNN.us.archive.org).
+ */
+export const ALLOWED_HOSTS =
+  /(^|\.)tile\.openstreetmap\.org$|^covers\.openlibrary\.org$|(^|\.)archive\.org$/;
 
 function hostOf(url) {
   try {
