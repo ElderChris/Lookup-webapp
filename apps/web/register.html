@@ -515,7 +515,8 @@
       // Una persona che non aggiunge volumi parte come lettore (ruolo
       // 'borrower': prende in prestito e apre la libreria quando vuole dal
       // profilo); con almeno un volume e' subito curatrice della sua
-      // libreria. Un ente cura sempre la propria libreria.
+      // libreria. Un ente cura sempre la propria libreria. Il ruolo lo
+      // stabilisce il server (POST /api/register); qui serve per i testi.
       function isOrganization() {
         return form.account_type.value === 'organization';
       }
@@ -742,7 +743,7 @@
           name: form.display_name.value.trim(),
           username: form.username.value.trim().toLowerCase(),
           accountType: isOrg ? 'organization' : 'person',
-          libraryRole: isBorrower() ? 'borrower' : 'curator',
+          // Il ruolo (lettore o curatore) lo decide il server dai volumi
           acceptTerms: document.getElementById('consent_tos').checked,
           confirmAge: document.getElementById('consent_age').checked,
           callbackURL: auth.verifyPageUrl(nextPath),

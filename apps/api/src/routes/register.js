@@ -43,9 +43,9 @@ const registerBodySchema = {
     password: { type: 'string', minLength: 8, maxLength: 128 },
     name: { type: 'string', minLength: 1, maxLength: 100 },
     username: { type: 'string', pattern: USERNAME_PATTERN },
-    // person | organization; il lettore e' una persona con libraryRole borrower
+    // person | organization. Il ruolo (lettore o curatore) non si sceglie:
+    // lo decide il server dai volumi inseriti (vedi libraryRoleFor)
     accountType: { type: 'string', enum: ['person', 'organization'] },
-    libraryRole: { type: 'string', enum: ['curator', 'borrower'], default: 'curator' },
     bio: { type: 'string', maxLength: 500 },
     city: { type: 'string', maxLength: 150 },
     motto: { type: 'string', maxLength: 120 },
@@ -88,6 +88,18 @@ const registerBodySchema = {
     callbackURL: { type: 'string', maxLength: 1000 },
   },
 };
+
+/**
+ * Ruolo nella rete deciso dal server (dic 2026, «Persona» e «Lettore» uniti
+ * nella registrazione): una persona che si iscrive senza volumi parte come
+ * lettore (`borrower`: chiede prestiti e apre la libreria dal profilo), con
+ * almeno un volume la sua libreria e' subito aperta (`curator`); un ente
+ * cura sempre la propria libreria. Un `libraryRole` mandato dal client non
+ * e' nello schema e viene scartato dalla validazione.
+ */
+export function libraryRoleFor(accountType, books) {
+  return accountType === 'person' && books.length === 0 ? 'borrower' : 'curator';
+}
 
 function fail(reply, status, code, message) {
   return reply.status(status).send({ error: { code, message } });
@@ -148,6 +160,8 @@ export default async function registerRoutes(fastify) {
         description:
           "Crea l'account senza aprire una sessione e invia l'email di conferma. " +
           "I volumi restano nascosti finche' l'email non viene confermata. " +
+          'Una persona senza volumi diventa lettore (libraryRole borrower), con almeno un ' +
+          "volume curatrice della propria libreria; un ente e' sempre curatore. " +
           "Con un'email gia' registrata la risposta e' la stessa.",
         body: registerBodySchema,
         response: {
@@ -178,9 +192,6 @@ export default async function registerRoutes(fastify) {
           'ORGANIZATION_NOT_ALLOWED',
           'I dati di un ente valgono solo per gli enti'
         );
-      }
-      if (isOrg && b.libraryRole === 'borrower') {
-        return fail(reply, 400, 'INVALID_LIBRARY_ROLE', 'Un ente cura sempre la propria libreria');
       }
       let callbackURL;
       if (b.callbackURL) {
@@ -265,7 +276,7 @@ export default async function registerRoutes(fastify) {
             where: { id: userId },
             data: {
               status: 'pending',
-              libraryRole: b.libraryRole ?? 'curator',
+              libraryRole: libraryRoleFor(b.accountType, books),
               termsAcceptedAt: new Date(),
             },
           }),

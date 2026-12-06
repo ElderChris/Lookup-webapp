@@ -280,7 +280,8 @@ export default async function usersRoutes(fastify) {
               maxLength: 1_000_000,
               pattern: AVATAR_DATA_URL.source,
             },
-            // Lettore (borrower) o curatore della propria libreria
+            // Lettore (borrower) o curatore della propria libreria. Si torna
+            // lettore solo da persona senza volumi (vedi sotto)
             libraryRole: { type: 'string', enum: ['borrower', 'curator'] },
             publicProfile: { type: 'boolean' },
             // false: volumi fuori da ricerche, mappa ed elenchi e nessuna
@@ -350,6 +351,31 @@ export default async function usersRoutes(fastify) {
         return reply.status(404).send({
           error: { code: 'NOT_FOUND', message: 'Utente non trovato' },
         });
+      }
+
+      // Lettore = persona senza volumi (stessa regola dell'iscrizione,
+      // libraryRoleFor in register.js): un ente cura sempre la propria
+      // libreria e chi ha volumi pubblicati non torna lettore
+      if (userPatch.libraryRole === 'borrower') {
+        if (current.accountType === 'organization') {
+          return reply.status(400).send({
+            error: {
+              code: 'INVALID_LIBRARY_ROLE',
+              message: 'Un ente cura sempre la propria libreria',
+            },
+          });
+        }
+        const books = await fastify.prisma.book.count({
+          where: { ownerId: userId, status: { not: 'removed' } },
+        });
+        if (books > 0) {
+          return reply.status(409).send({
+            error: {
+              code: 'LIBRARY_HAS_BOOKS',
+              message: 'La libreria ha dei volumi: per tornare lettore vanno prima tolti',
+            },
+          });
+        }
       }
 
       if (organization && current.accountType !== 'organization') {

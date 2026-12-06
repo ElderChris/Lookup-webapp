@@ -181,7 +181,9 @@ test.describe('pagine da ospite', () => {
     });
     await finish.click();
     await expect(page.locator('#check-email')).toBeVisible();
-    expect(sent).toMatchObject({ accountType: 'person', libraryRole: 'borrower' });
+    // Il ruolo lo decide il server: persona senza volumi = lettore
+    expect(sent.accountType).toBe('person');
+    expect(sent.libraryRole).toBeUndefined();
     expect(sent.books).toBeUndefined();
   });
 
