@@ -182,6 +182,7 @@ export async function buildUserExport(prisma, userId) {
     bannedAt: user.bannedAt ? user.bannedAt.toISOString() : null,
     deletionDueAt: user.deletionDueAt ? user.deletionDueAt.toISOString() : null,
     createdAt: user.createdAt.toISOString(),
+    organizationSince: user.organizationSince ? user.organizationSince.toISOString() : null,
   };
 
   return {

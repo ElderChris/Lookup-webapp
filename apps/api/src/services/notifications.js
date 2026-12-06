@@ -28,6 +28,7 @@
 //   - loan_cancelled anche per le richieste annullate dal blocco di un account
 //   - jury_case (estratto come giurato per un caso)
 //   - jury_status (candidatura accettata o rifiutata, ruolo revocato)
+//   - account_organization (l'account e' diventato l'account di un ente)
 //
 // Convenzione: la notifica appartiene al destinatario (userId = chi la riceve).
 // Il campo `actorId` è chi ha generato l'evento.
@@ -386,4 +387,13 @@ export async function notifyJurorStatus(ctx, { userId, status }) {
     revoked: 'Il tuo ruolo di giurato è stato revocato',
   };
   return emit(ctx, { userId, type: 'jury_status', message: MESSAGES[status] });
+}
+
+/** L'account Persona e' diventato Ente (POST /api/me/organization) */
+export async function notifyAccountOrganization(ctx, { userId, legalName }) {
+  return emit(ctx, {
+    userId,
+    type: 'account_organization',
+    message: `Il tuo profilo ora è l'ente «${legalName}»: volumi, prestiti e follower sono rimasti`,
+  });
 }
