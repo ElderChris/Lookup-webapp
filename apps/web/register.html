@@ -46,15 +46,7 @@
         Hai già un account? <a href="login.html" id="login-link">Accedi</a>
       </p>
 
-      <span class="eyebrow">unisciti alla rete diffusa</span>
-      <h1 style="font-size: 2.5rem; margin-bottom: .5rem;">
-        Crea la tua <em style="color: var(--color-burgundy);">libreria</em>
-      </h1>
-      <p id="register-lede" style="color: var(--color-ink-soft); margin-bottom: 2rem;">
-        Una libreria è la raccolta di volumi di un membro della comunità: può essere
-        la collezione personale di un lettore oppure il fondo di un ente che mette i
-        propri libri a disposizione per il prestito. Tre passi e sei pronto.
-      </p>
+      <h1 class="register-title">Crea la tua <em>libreria</em></h1>
 
       <!-- Banner mostrato a chi arriva da una richiesta di prestito interrotta -->
       <div class="intent-banner" id="intent-banner" role="status" hidden>
@@ -98,51 +90,61 @@
         <!-- ============ STEP 1 — Tipo account + credenziali ============ -->
         <div class="wizard-panel is-active" data-panel="1">
 
-          <div class="wizard-panel-header">
-            <div class="wizard-panel-header__icon" aria-hidden="true">
-              <!-- Icona "scelta": due cerchi affiancati che evocano la dualità persona/ente -->
-              <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="28" cy="36" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/>
-                <circle cx="52" cy="44" r="14" fill="none" stroke="currentColor" stroke-width="2.4" opacity="0.5"/>
-                <path d="M40 56 v 14 m -6 -6 l 6 6 l 6 -6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
-              </svg>
-            </div>
+          <div class="wizard-panel-header wizard-panel-header--plain">
             <div class="wizard-panel-header__text">
-              <h2 data-account-type-label>Che tipo di libreria stai creando?</h2>
-              <p data-account-type-label>La scelta determina quali informazioni potrai pubblicare sul tuo profilo.</p>
+              <h2 data-account-type-label>Come ti iscrivi?</h2>
+              <p data-account-type-label>La scelta decide quali informazioni compaiono sulla tua pagina pubblica.</p>
             </div>
           </div>
 
-          <div class="account-type-choice account-type-choice--three account-type-grid" role="radiogroup" aria-label="Tipo di account">
+          <!-- Due scelte: persona o ente. Una persona senza volumi parte come
+               lettore (prende in prestito) e apre la libreria quando vuole;
+               con almeno un volume al passo 3 la libreria e' subito aperta. -->
+          <div class="account-type-choice account-type-grid" role="radiogroup" aria-label="Tipo di account">
             <label class="account-type-card">
               <input type="radio" name="account_type" value="person" checked />
-              <div class="account-type-card__icon" aria-hidden="true">☺</div>
-              <div class="account-type-card__title">Persona</div>
-              <div class="account-type-card__desc">
-                Un lettore che condivide la propria collezione privata con il vicinato.
-              </div>
-            </label>
-            <label class="account-type-card">
-              <input type="radio" name="account_type" value="borrower" />
-              <div class="account-type-card__icon" aria-hidden="true">⇄</div>
-              <div class="account-type-card__title">Lettore</div>
-              <div class="account-type-card__desc">
-                Voglio solo prendere in prestito. Potrò aprire la mia libreria
-                quando vorrò.
-              </div>
+              <span class="account-type-card__icon" aria-hidden="true">
+                <!-- Persona con i suoi libri sullo scaffale -->
+                <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="16" cy="13" r="6"/>
+                  <path d="M5 39 C5 29 10 24 16 24 C22 24 27 29 27 39"/>
+                  <path d="M31 39 V19 H36 V39"/>
+                  <path d="M36 39 V23 H41 V39"/>
+                  <path d="M41.5 23.5 L45.5 22.5 L47 38.5"/>
+                  <path d="M29 39 H47"/>
+                </svg>
+              </span>
+              <span class="account-type-card__body">
+                <span class="account-type-card__title">Persona</span>
+                <span class="account-type-card__desc">
+                  Un privato: prendi libri in prestito e, quando vuoi, condividi i tuoi
+                  con il vicinato.
+                </span>
+              </span>
             </label>
             <label class="account-type-card">
               <input type="radio" name="account_type" value="organization" />
-              <div class="account-type-card__icon" aria-hidden="true">⌂</div>
-              <div class="account-type-card__title">Ente</div>
-              <div class="account-type-card__desc">
-                Un'associazione, una biblioteca di quartiere, una libreria indipendente
-                o un centro culturale.
-              </div>
+              <span class="account-type-card__icon" aria-hidden="true">
+                <!-- Edificio pubblico con frontone e colonne -->
+                <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 17 L24 6 L43 17 Z"/>
+                  <path d="M8 21 H40"/>
+                  <path d="M12 21 V35 M20 21 V35 M28 21 V35 M36 21 V35"/>
+                  <path d="M8 35 H40"/>
+                  <path d="M5 40 H43"/>
+                </svg>
+              </span>
+              <span class="account-type-card__body">
+                <span class="account-type-card__title">Ente</span>
+                <span class="account-type-card__desc">
+                  Un'associazione, una biblioteca di quartiere, una libreria indipendente
+                  o un centro culturale.
+                </span>
+              </span>
             </label>
           </div>
 
-          <h3 style="font-family: var(--font-display); font-size: 1.3rem; margin: 1.5rem 0 .5rem;">Credenziali di accesso</h3>
+          <h3 class="register-subtitle">Credenziali di accesso</h3>
 
           <div class="form">
             <div class="form__row">
@@ -180,9 +182,7 @@
 
             <!-- Campi specifici dell'ente: visibili solo se account_type = organization -->
             <div class="org-fields" id="org-fields" aria-hidden="true">
-              <h3 style="font-family: var(--font-display); font-size: 1.3rem; margin: 1rem 0 .5rem;">
-                Dati dell'ente
-              </h3>
+              <h3 class="register-subtitle">Dati dell'ente</h3>
               <div class="form__group">
                 <label class="form__label" for="legal_name">Denominazione ufficiale *</label>
                 <input type="text" id="legal_name" name="legal_name" class="form__input"
@@ -249,13 +249,13 @@
           <div class="form">
             <div class="form__group">
               <label class="form__label" for="bio">
-                <span data-label-person>Biografia *</span>
+                <span data-label-person>Biografia</span>
                 <span data-label-org hidden>Descrizione dell'ente *</span>
               </label>
               <textarea id="bio" name="bio" class="form__textarea" required
                         minlength="20" maxlength="500"
                         placeholder="I tuoi interessi di lettura, il tipo di volumi che raccogli, la missione del tuo ente…"></textarea>
-              <span class="form__help">Tra 20 e 500 caratteri.</span>
+              <span class="form__help" id="bio-help">Tra 20 e 500 caratteri.</span>
             </div>
 
             <div class="form__row">
@@ -300,19 +300,19 @@
               <span class="form__help">Determina la copertina generata della tua libreria. Modificabile in seguito.</span>
             </div>
 
-            <fieldset id="consent-block" style="border: 1px solid var(--color-line); border-radius: var(--radius); padding: 1rem 1.25rem;">
-              <legend style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .1em; color: var(--color-ink-soft); padding: 0 .5rem;">Consensi</legend>
+            <fieldset id="consent-block" class="register-consents">
+              <legend>Consensi</legend>
               <div class="form__check">
                 <input type="checkbox" id="consent_tos" required aria-required="true" />
                 <label for="consent_tos">Accetto i <a href="terms.html" target="_blank" rel="noopener">termini di servizio</a> e ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa sulla privacy</a>. *</label>
               </div>
-              <div class="form__check" style="margin-top: .5rem;">
+              <div class="form__check">
                 <input type="checkbox" id="consent_age" required aria-required="true" />
                 <label for="consent_age">Dichiaro di avere almeno 18 anni (o di rappresentare legalmente l'ente). *</label>
               </div>
             </fieldset>
 
-            <div class="alert alert--info" role="note" style="margin-top: 1rem;">
+            <div class="alert alert--info register-note" role="note">
               <strong>Privacy della posizione:</strong>
               il punto sulla mappa lo scegli dopo, dal profilo, insieme a quanto mostrarlo.
               <span data-label-person>Per le persone di base è approssimato (circa 200 m) e la città resta visibile.</span>
@@ -337,8 +337,15 @@
               </svg>
             </div>
             <div class="wizard-panel-header__text">
-              <h2>I tuoi primi volumi <span style="color: var(--color-ink-soft); font-weight: 400; font-size: 0.7em;">(opzionale)</span></h2>
-              <p>Se vuoi puoi aggiungere subito fino a 10 libri, oppure completare l'iscrizione senza: la tua libreria nascerà comunque e potrai pubblicare i volumi più tardi. Quelli aggiunti qui diventano visibili quando confermi l'email.</p>
+              <h2>I tuoi primi volumi <span class="register-optional">(facoltativo)</span></h2>
+              <p>
+                <span data-label-person>Aggiungi fino a 10 libri da prestare e la tua libreria è subito aperta.
+                  Se non ne aggiungi parti come lettore: puoi già chiedere prestiti e aprirai la libreria quando
+                  vorrai, dal profilo.</span>
+                <span data-label-org hidden>Se vuoi puoi aggiungere subito fino a 10 libri, oppure completare
+                  l'iscrizione senza: la libreria nasce comunque e pubblicherai i volumi più tardi.</span>
+                I volumi aggiunti qui diventano visibili quando confermi l'email.
+              </p>
             </div>
           </div>
 
@@ -370,9 +377,7 @@
             </button>
           </div>
 
-          <h3 style="font-family: var(--font-display); font-size: 1.2rem; margin: 1.5rem 0 .5rem;">
-            Volumi aggiunti (<span id="book-count">0</span>)
-          </h3>
+          <h3 class="register-subtitle">Volumi aggiunti (<span id="book-count">0</span>)</h3>
           <div class="onboarding-books" id="onboarding-books">
             <div class="onboarding-empty" id="onboarding-empty">
               Nessun volume aggiunto: puoi farlo anche dopo l'iscrizione.
@@ -383,7 +388,7 @@
         <!-- ============ Navigazione del wizard ============ -->
         <div class="wizard-nav">
           <button type="button" class="btn btn--ghost" id="wizard-back" hidden>← Indietro</button>
-          <div style="flex: 1;"></div>
+          <div class="wizard-nav__spacer"></div>
           <button type="button" class="btn btn--primary" id="wizard-next">Continua →</button>
           <button type="submit" class="btn btn--primary" id="wizard-finish" hidden>Crea la libreria</button>
         </div>
@@ -391,17 +396,17 @@
       </form>
 
       <!-- Dopo l'invio: conferma dell'email -->
-      <section id="check-email" class="card" style="padding: 2rem;" hidden tabindex="-1" aria-labelledby="check-email-title">
-        <h2 id="check-email-title" style="margin-top: 0;">Controlla la tua email</h2>
+      <section id="check-email" class="card register-check-email" hidden tabindex="-1" aria-labelledby="check-email-title">
+        <h2 id="check-email-title">Controlla la tua email</h2>
         <p>
           Abbiamo inviato un link di conferma a <strong id="check-email-address"></strong>.
           Aprilo, anche da un altro dispositivo, per attivare l'account ed entrare<span id="check-email-next"></span>.
         </p>
-        <p style="color: var(--color-ink-soft); font-size: .9rem;">
+        <p class="register-check-email__note">
           Il link vale 24 ore. Se non trovi l'email, controlla la cartella spam.
         </p>
         <button type="button" class="btn btn--ghost btn--small" id="resend-btn">Invia di nuovo l'email</button>
-        <p id="resend-msg" aria-live="polite" style="margin: .5rem 0 0; font-size: .9rem;"></p>
+        <p id="resend-msg" class="register-check-email__msg" aria-live="polite"></p>
       </section>
 
     </section>
@@ -506,22 +511,27 @@
 
       /* ----- Campi in base al tipo di account ----- */
       const orgFields = document.getElementById('org-fields');
-      const step3Indicator = document.querySelector('.wizard-step[data-step="3"]');
 
-      // Il "lettore" e' una persona che per ora vuole solo prendere in
-      // prestito: salta i primi volumi e parte con ruolo 'borrower'
+      // Una persona che non aggiunge volumi parte come lettore (ruolo
+      // 'borrower': prende in prestito e apre la libreria quando vuole dal
+      // profilo); con almeno un volume e' subito curatrice della sua
+      // libreria. Un ente cura sempre la propria libreria.
+      function isOrganization() {
+        return form.account_type.value === 'organization';
+      }
       function isBorrower() {
-        return form.account_type.value === 'borrower';
+        if (isOrganization()) return false;
+        return isBorrowIntent || addedBooks.length === 0;
       }
       function lastStep() {
-        if (isBorrowIntent) return 1;
-        return isBorrower() ? 2 : 3;
+        return isBorrowIntent ? 1 : 3;
+      }
+      function finishLabel() {
+        return isBorrower() ? "Completa l'iscrizione" : 'Crea la libreria';
       }
 
       function syncAccountType() {
-        const type = form.account_type.value;
-        const isOrg = type === 'organization';
-        const borrower = type === 'borrower';
+        const isOrg = isOrganization();
 
         orgFields.classList.toggle('is-visible', isOrg);
         orgFields.setAttribute('aria-hidden', String(!isOrg));
@@ -532,22 +542,20 @@
         document.querySelectorAll('[data-label-person]').forEach((el) => (el.hidden = isOrg));
         document.querySelectorAll('[data-label-org]').forEach((el) => (el.hidden = !isOrg));
 
-        step3Indicator.classList.toggle('is-skipped', borrower);
+        // Presentazione: obbligatoria per gli enti, facoltativa per le
+        // persone (la chiede il profilo quando aprono la libreria)
         const bioField = form.elements.bio;
-        bioField.required = !borrower;
-        bioField.minLength = borrower ? 0 : 20;
-        const help = bioField.parentElement.querySelector('.form__help');
-        if (help) {
-          help.textContent = borrower
-            ? 'Facoltativa per i lettori: scrivi due righe se vuoi presentarti.'
-            : 'Tra 20 e 500 caratteri.';
-        }
+        bioField.required = isOrg;
+        bioField.minLength = isOrg ? 20 : 0;
+        document.getElementById('bio-help').textContent = isOrg
+          ? 'Tra 20 e 500 caratteri.'
+          : 'Facoltativa: due righe su di te e su cosa leggi (almeno 20 caratteri, se la scrivi).';
         if (currentStep) showStep(Math.min(currentStep, lastStep()));
       }
       form.querySelectorAll('input[name="account_type"]').forEach((r) => r.addEventListener('change', syncAccountType));
 
       if (isBorrowIntent) {
-        form.querySelector('input[value="borrower"]').checked = true;
+        form.querySelector('input[value="person"]').checked = true;
         document.getElementById('intent-banner').hidden = false;
         form.querySelector('.account-type-grid').style.display = 'none';
         form.querySelectorAll('[data-account-type-label]').forEach((el) => (el.hidden = true));
@@ -564,7 +572,7 @@
         password: (v) => v.length >= 8 || 'La password deve avere almeno 8 caratteri.',
         bio: (v) => {
           const len = v.trim().length;
-          if (isBorrower() && len === 0) return true;
+          if (!isOrganization() && len === 0) return true;
           if (len < 20) return `Ancora ${20 - len} caratteri al minimo.`;
           if (len > 500) return 'Massimo 500 caratteri.';
           return true;
@@ -612,7 +620,7 @@
         backBtn.hidden = n === 1 || n === last;
         nextBtn.hidden = n >= last;
         finishBtn.hidden = n !== last;
-        finishBtn.textContent = isBorrower() ? "Completa l'iscrizione" : 'Crea la libreria';
+        finishBtn.textContent = finishLabel();
         errorBox.hidden = true;
       }
 
@@ -677,6 +685,7 @@
         bookCount.textContent = addedBooks.length;
         emptyMsg.style.display = addedBooks.length ? 'none' : 'block';
         addBookBtn.disabled = addedBooks.length >= MAX_BOOKS;
+        finishBtn.textContent = finishLabel();
         booksList.querySelectorAll('.onboarding-book').forEach((el) => el.remove());
         addedBooks.forEach((b, i) => {
           const row = document.createElement('div');
@@ -725,8 +734,7 @@
 
       /* ----- Invio ----- */
       function payload() {
-        const choice = form.account_type.value; // person | borrower | organization
-        const isOrg = choice === 'organization';
+        const isOrg = isOrganization();
         const text = (name) => form.elements[name].value.trim() || undefined;
         const body = {
           email: form.email.value.trim(),
@@ -734,7 +742,7 @@
           name: form.display_name.value.trim(),
           username: form.username.value.trim().toLowerCase(),
           accountType: isOrg ? 'organization' : 'person',
-          libraryRole: choice === 'borrower' ? 'borrower' : 'curator',
+          libraryRole: isBorrower() ? 'borrower' : 'curator',
           acceptTerms: document.getElementById('consent_tos').checked,
           confirmAge: document.getElementById('consent_age').checked,
           callbackURL: auth.verifyPageUrl(nextPath),
@@ -770,7 +778,7 @@
       }
 
       function showCheckEmail(email) {
-        document.querySelectorAll('.wizard-steps, #wizard-form, #intent-banner, .auth-switch--top, #register-lede').forEach((el) => {
+        document.querySelectorAll('.wizard-steps, #wizard-form, #intent-banner, .auth-switch--top').forEach((el) => {
           el.hidden = true;
         });
         errorBox.hidden = true;
