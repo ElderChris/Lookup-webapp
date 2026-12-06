@@ -380,6 +380,35 @@ test.describe('pagine da amministratore', () => {
     test(path, async ({ page }) => checkPage(page, path));
   }
 
+  test('barra: il nome delle icone compare sotto al passaggio del mouse', async ({ page }) => {
+    await page.goto('/index.html');
+    const explore = page.locator('.site-nav a.nav-icon[href="explore.html"]');
+    await expect(explore).not.toHaveAttribute('title', /.+/);
+    const label = () =>
+      explore.evaluate((el) => {
+        const s = globalThis.getComputedStyle(el, '::after');
+        return { text: s.content, opacity: s.opacity };
+      });
+    expect((await label()).opacity).toBe('0');
+    await explore.hover();
+    await expect.poll(async () => (await label()).opacity).toBe('1');
+    expect((await label()).text).toBe('"Esplora la mappa"');
+  });
+
+  test('volume salvato col cuore: segnalibro sulla scheda, tolto se si toglie il cuore', async ({
+    page,
+  }) => {
+    await page.goto('/index.html');
+    const card = page.locator('#featured-books .book-card').first();
+    const chip = card.locator('.like-chip');
+    const wasLiked = (await chip.getAttribute('aria-pressed')) === 'true';
+    await expect(card).toHaveClass(wasLiked ? /book-card--liked/ : /^(?!.*book-card--liked)/);
+    await chip.click();
+    await expect(card).toHaveClass(wasLiked ? /^(?!.*book-card--liked)/ : /book-card--liked/);
+    await chip.click();
+    await expect(card).toHaveClass(wasLiked ? /book-card--liked/ : /^(?!.*book-card--liked)/);
+  });
+
   test("il service worker non salva le risposte dell'API (dati personali)", async ({ page }) => {
     await page.goto('/profile.html');
     await page.waitForFunction(() => globalThis.navigator.serviceWorker.controller !== null);

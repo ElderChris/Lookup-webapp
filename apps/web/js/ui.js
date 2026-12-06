@@ -868,6 +868,8 @@ export const UI = {
     const isRecent = options.highlightRecent && UI._isRecent(book);
     const cardClasses = ['book-card'];
     if (!book.available) cardClasses.push('book-card--unavailable');
+    // Volume salvato (cuore): segnalibro bordeaux sulla copertina
+    if (liked && !isOwn) cardClasses.push('book-card--liked');
     if (isRecent) cardClasses.push('book-card--recent');
     const recentBadge = isRecent
       ? '<span class="book-card__recent-badge" aria-label="Aggiunto di recente">✦ Novità</span>'
@@ -1239,7 +1241,6 @@ export const UI = {
     adminLink.href = 'admin.html';
     adminLink.className = 'nav-admin nav-icon';
     adminLink.setAttribute('aria-label', 'Pannello amministrazione');
-    adminLink.setAttribute('title', 'Pannello amministrazione');
     // Solo icona, niente etichetta
     adminLink.innerHTML = UI.ICON.admin.replace('<svg ', '<svg class="nav-icon__svg" ');
     // Inserisci prima del bottone "Pubblica" (così l'ordine è
@@ -1647,6 +1648,8 @@ export const UI = {
       (nowLiked ? window.LB_API.books.like(bookId) : window.LB_API.books.unlike(bookId))
         .then(() => {
           chip.classList.toggle('is-liked', nowLiked);
+          // Il segnalibro scende sulla copertina (o risale)
+          chip.closest('.book-card')?.classList.toggle('book-card--liked', nowLiked);
           chip.setAttribute('aria-pressed', String(nowLiked));
           chip.setAttribute(
             'aria-label',

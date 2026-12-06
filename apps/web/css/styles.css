@@ -474,17 +474,21 @@ a:hover { color: var(--color-burgundy-dk); }
   gap: var(--sp-8) var(--sp-6);
 }
 
+/* Scheda del volume: cornice sottile; al passaggio la copertina ruota un
+   poco come un libro sfilato dallo scaffale (prototipo B scelto da Chris,
+   dic 2026). Il segnalibro bordeaux segna i volumi salvati col cuore. */
 .book-card {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
   text-decoration: none;
   color: inherit;
-  padding-bottom: var(--sp-4);
-  border-bottom: 1px solid var(--color-line);
-  transition: transform 0.3s ease;
+  padding: var(--sp-3) var(--sp-3) var(--sp-4);
+  border: 1px solid rgba(201, 188, 163, 0.75);
+  border-radius: var(--radius-md);
+  perspective: 1400px;
 }
-.book-card:hover { transform: translateY(-3px); }
+.book-card:focus-visible { outline: 2px solid var(--color-burgundy); outline-offset: 3px; }
 
 .book-card__cover {
   width: 100%;
@@ -495,6 +499,42 @@ a:hover { color: var(--color-burgundy-dk); }
   position: relative;
 }
 .book-card__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.book-card .book-card__cover {
+  transform-origin: left center;
+  transition: transform 0.45s cubic-bezier(.2, .7, .2, 1), box-shadow 0.45s ease;
+}
+/* Dorso: un'ombra sul bordo sinistro della copertina */
+.book-card .book-card__cover::before {
+  content: '';
+  position: absolute; inset: 0 auto 0 0; z-index: 2;
+  width: 6px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.25), transparent);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .book-card:hover .book-card__cover,
+  .book-card:focus-visible .book-card__cover {
+    transform: rotateY(-11deg) translateX(3px);
+    box-shadow: 14px 12px 24px rgba(26, 21, 18, 0.22), 2px 2px 4px rgba(26, 21, 18, 0.15);
+  }
+}
+/* Segnalibro dei volumi salvati: scende quando si mette il cuore */
+.book-card .book-card__cover::after {
+  content: '';
+  position: absolute; top: -44px; right: 50px; z-index: 3;
+  width: 14px; height: 40px;
+  background: var(--color-burgundy);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  transition: top 0.4s cubic-bezier(.2, .7, .2, 1);
+  pointer-events: none;
+}
+.book-card--liked .book-card__cover::after { top: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .book-card .book-card__cover,
+  .book-card .book-card__cover::after { transition: none; }
+  .book-card:hover .book-card__cover,
+  .book-card:focus-visible .book-card__cover { transform: none; }
+}
 
 /* Placeholder copertina quando manca immagine */
 .book-card__cover--placeholder {
@@ -7073,6 +7113,34 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 .site-nav .nav-icon:hover {
   background: rgba(122, 30, 43, 0.06);
+}
+/* Nome dell'icona in una pillola sotto, al passaggio del mouse o con il
+   focus da tastiera (barra orizzontale; nel menu del telefono no) */
+@media (min-width: 769px) {
+  .site-nav .nav-icon { position: relative; }
+  .site-nav .nav-icon::after {
+    content: attr(aria-label);
+    position: absolute; top: calc(100% + 8px); left: 50%; z-index: 120;
+    transform: translate(-50%, -4px);
+    white-space: nowrap;
+    pointer-events: none;
+    font-family: var(--font-body);
+    font-size: 0.8rem; font-weight: 400; letter-spacing: 0; text-transform: none;
+    color: var(--color-paper);
+    background: var(--color-ink);
+    padding: 4px 10px;
+    border-radius: 999px;
+    opacity: 0;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .site-nav .nav-icon:hover::after,
+  .site-nav .nav-icon:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@media (min-width: 769px) and (prefers-reduced-motion: reduce) {
+  .site-nav .nav-icon::after { transition: none; transform: translate(-50%, 0); }
 }
 .site-nav .nav-icon.active {
   background: rgba(122, 30, 43, 0.10);
