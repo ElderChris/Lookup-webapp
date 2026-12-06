@@ -40,6 +40,7 @@ const ADMIN_PAGES = [
   'profile.html#panel-jury',
   'profile.html#panel-settings',
   'profile-setup.html',
+  'diventa-ente.html',
   'loans.html',
   'add-book.html',
   'admin.html',

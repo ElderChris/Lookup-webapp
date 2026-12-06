@@ -2,11 +2,12 @@
 // Percorso completo con utenti nuovi: iscrizione con conferma dell'email,
 // pubblicazione di un volume,
 // prestito chiesto da ospite, ciclo del prestito, sospensione, recupero
-// della password, eliminazione degli account. Gli utenti creati vengono
+// della password, trasformazione in ente, eliminazione degli account. Gli utenti creati vengono
 // cancellati alla fine anche se un passo fallisce.
 // =============================================================================
 
 import { test, expect } from '@playwright/test';
+import { AxeBuilder } from '@axe-core/playwright';
 import {
   ADMIN_STATE,
   newPerson,
@@ -292,6 +293,67 @@ test('recupero della password dal link ricevuto per email', async () => {
 
   await loginWithForm(page, borrower.email, borrower.password, '/loans.html');
   await page.waitForURL(/\/loans\.html$/);
+});
+
+/** Nessun problema di accessibilita' (WCAG 2.1 AA) nella parte indicata */
+async function expectAccessible(page, include) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .include(include)
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+}
+
+test('il lettore trasforma il profilo in ente dal menu del profilo', async () => {
+  const page = await borrowerCtx.newPage();
+  const watch = watchPage(page);
+  await page.goto('/profile.html');
+  await page.click('.nav-avatar');
+  await expect(page.locator('#nav-org-badge')).toBeVisible();
+  await page.click('#nav-org-item');
+  await page.waitForURL(/\/diventa-ente\.html$/);
+
+  await expect(page.locator('#step-intro')).toBeVisible();
+  await expectAccessible(page, '#step-intro');
+  await page.click('#intro-next');
+  await expect(page.locator('#sec-org')).toBeFocused();
+  await expectAccessible(page, '#org-convert-form');
+
+  // Senza dichiarazione non parte
+  await page.fill('#org-legal-name', 'Biblioteca di prova APS');
+  await expect(page.locator('#display-name')).toHaveValue('Biblioteca di prova APS');
+  await page.selectOption('#org-category', 'biblioteca_comunita');
+  await page.fill('#org-address', 'Via di prova 1, Napoli');
+  await page.fill('#org-hours', 'mar-sab 10-13');
+  await page.fill('#bio', 'Biblioteca di comunità nata da una collezione privata.');
+  await page.fill('#city', 'Napoli');
+  await page.click('#convert-btn');
+  await expect(page.locator('#convert-error')).toBeVisible();
+  await expect(page.locator('#confirm-representative')).toBeFocused();
+
+  await page.check('#confirm-representative');
+  await page.click('#convert-btn');
+  await expect(page.locator('#step-done')).toBeVisible();
+  expect(
+    await emailsFor(page.request, borrower.email, 'Il tuo account Lookup ora è un ente')
+  ).toHaveLength(1);
+
+  const me = await (await borrowerCtx.request.get('/api/users/me')).json();
+  expect(me.accountType).toBe('organization');
+  expect(me.displayName).toBe('Biblioteca di prova APS');
+  expect(me.organizationProfile.orgCategory).toBe('biblioteca_comunita');
+
+  // Da ente: niente voce nel menu ne' collegamento in Personalizza
+  await page.goto('/profile-setup.html');
+  await expect(page.locator('#preview-type')).toHaveText('Ente');
+  await expect(page.locator('#org-switch')).toBeHidden();
+  await expect(page.locator('#org-legal-name')).toHaveValue('Biblioteca di prova APS');
+  await page.click('.nav-avatar');
+  await expect(page.locator('#nav-org-item')).toBeHidden();
+  expect(watch.errors).toEqual([]);
+  // Ogni pagina aperta tiene una connessione per le notifiche in tempo reale:
+  // chiusa, non toglie posto alle richieste delle pagine seguenti
+  await page.close();
 });
 
 test('il lettore elimina il proprio account dal profilo', async () => {

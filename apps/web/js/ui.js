@@ -2161,6 +2161,7 @@ export const UI = {
      profile.html. Si aggiorna se cambia lo stato di autenticazione.
      ------------------------------------------------------------- */
   initProfileAvatar() {
+    const ORG_PAGE_SEEN_KEY = 'lb_org_page_seen';
     const nav = document.querySelector('.site-nav');
     if (!nav || nav.querySelector('.nav-avatar-wrap')) return;
 
@@ -2187,6 +2188,16 @@ export const UI = {
         </a>
         <a href="profile-setup.html" class="nav-avatar__menu-item" role="menuitem">
           <span aria-hidden="true">⚙</span> Personalizza
+        </a>
+        <a href="diventa-ente.html" class="nav-avatar__menu-item" role="menuitem"
+           id="nav-org-item" hidden>
+          <svg class="nav-avatar__menu-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor"
+               stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 17 L24 6 L43 17 Z"/><path d="M8 21 H40"/>
+            <path d="M12 21 V35 M20 21 V35 M28 21 V35 M36 21 V35"/><path d="M8 35 H40"/><path d="M5 40 H43"/>
+          </svg>
+          Diventa un ente
+          <span class="nav-avatar__badge" id="nav-org-badge" hidden>Nuovo</span>
         </a>
         <button type="button" class="nav-avatar__menu-item nav-avatar__menu-item--danger"
                 role="menuitem" id="nav-logout-btn">
@@ -2232,6 +2243,19 @@ export const UI = {
       button.title = me.displayName || me.username || '';
       nameEl.textContent = me.displayName || '';
       userEl.textContent = '@' + (me.username || '');
+      // «Diventa un ente» solo per le persone; «Nuovo» finche' non si apre
+      // la pagina (ricordato in questo browser)
+      const isPerson = me.accountType !== 'organization' && !me.isAdmin;
+      wrap.querySelector('#nav-org-item').hidden = !isPerson;
+      wrap.querySelector('#nav-org-badge').hidden = !isPerson || orgPageSeen();
+    }
+
+    function orgPageSeen() {
+      try {
+        return localStorage.getItem(ORG_PAGE_SEEN_KEY) === '1';
+      } catch (_) {
+        return false;
+      }
     }
 
     function openMenu() {
@@ -2401,6 +2425,7 @@ export const UI = {
       moderation_dismissed: ['checkCircle', 'success'],
       moderation_outcome: ['flag', 'neutral'],
       moderation_appeal: ['flag', 'neutral'],
+      account_organization: ['checkCircle', 'success'],
       loan_party_blocked: ['alert', 'danger'],
       jury_case: ['flag', 'warning'],
       jury_status: ['flag', 'neutral'],

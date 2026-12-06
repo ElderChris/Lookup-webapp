@@ -8061,3 +8061,73 @@ body.is-offline .offline-badge {
 .chart-data__scroll { overflow-x: auto; margin-top: var(--sp-3); }
 .chart-data .data-table { font-size: var(--fs-sm); }
 .chart-data .data-table th[scope="row"] { font-weight: 500; text-align: left; white-space: nowrap; }
+
+/* Trasformazione dell'account Persona in Ente (diventa-ente.html) e i due
+   punti da cui si avvia: anteprima di Personalizza e menu dell'avatar */
+.profile-preview__switch {
+  margin: var(--sp-4) 0 0;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--color-line);
+  font-size: var(--fs-sm);
+  color: var(--color-ink-soft);
+  text-align: center;
+}
+.nav-avatar__menu-icon { width: 16px; height: 16px; flex-shrink: 0; }
+.nav-avatar__badge {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-gold-text);
+  color: var(--color-paper);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.org-switch { max-width: var(--max-width-narrow); }
+.org-switch .builder-section h2 {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  margin: 0 0 var(--sp-2);
+}
+.org-switch__cmp { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin: var(--sp-4) 0; }
+.org-switch__cmp th,
+.org-switch__cmp td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--color-line);
+}
+.org-switch__cmp thead th {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+.org-switch__cmp tbody th { font-weight: 500; }
+.org-switch__note {
+  border-left: 3px solid var(--color-gold);
+  padding-left: var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--color-ink-soft);
+}
+.org-switch__actions { display: flex; gap: var(--sp-3); justify-content: flex-end; flex-wrap: wrap; margin-top: var(--sp-5); }
+.org-switch__scroll { overflow-x: auto; }
+@media (max-width: 600px) {
+  /* Tabella a schede: una voce per blocco, «Oggi» e «Dopo» come etichette */
+  .org-switch__cmp thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .org-switch__cmp, .org-switch__cmp tbody, .org-switch__cmp tr,
+  .org-switch__cmp th, .org-switch__cmp td { display: block; }
+  .org-switch__cmp tr { padding: var(--sp-2) 0; border-bottom: 1px solid var(--color-line); }
+  .org-switch__cmp th, .org-switch__cmp td { border: 0; padding: 2px 0; }
+  .org-switch__cmp td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+  .org-switch__actions { justify-content: stretch; }
+  .org-switch__actions .btn { flex: 1 1 auto; justify-content: center; }
+}

@@ -34,6 +34,7 @@ const PRIVATE_PAGES = [
   'library.html?id=usr_chiara',
   'profile.html',
   'profile-setup.html',
+  'diventa-ente.html',
   'loans.html',
   'add-book.html',
   'admin.html',
