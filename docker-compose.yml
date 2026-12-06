@@ -159,6 +159,8 @@ services:
       SMTP_PASS: ${SMTP_PASS:-lookup-dev}
       SMTP_TLS_VERIFY: "false"   # solo per Mailpit: certificato autofirmato
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Richieste al minuto per indirizzo (verify.ps1 lo alza per i test)
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
       CORS_ORIGINS: http://localhost:${WEB_PORT:-8080},http://localhost:8765
       # Copertine caricate (WebP generati dall'API): restano nel volume anche
       # quando il container viene ricreato

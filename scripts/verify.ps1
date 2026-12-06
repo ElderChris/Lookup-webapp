@@ -266,6 +266,9 @@ Invoke-Step 'Build immagine API' $SkipBuild.IsPresent {
 }
 
 Invoke-Step 'Avvio container + healthcheck' $false {
+    # I test nel browser arrivano tutti dallo stesso indirizzo: con il limite
+    # normale (300 richieste al minuto) a volte ricevevano 429
+    $env:RATE_LIMIT_MAX = '3000'
     $r = Invoke-Native 'docker compose --profile backend up -d'
     if ($r.Code -ne 0) { return @{ Status = 'FAIL'; Detail = 'docker compose up fallito, vedi log' } }
     # L'API si ricrea sempre: i limiti di Better Auth (es. 3 richieste di

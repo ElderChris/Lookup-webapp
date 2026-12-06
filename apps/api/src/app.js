@@ -78,10 +78,15 @@ export async function buildApp(opts = {}) {
   // qui applichiamo un limite piu' generoso al resto delle route business.
   //
   // Skip nei test per evitare flaky su suite parallele.
+  //
+  // RATE_LIMIT_MAX (di base 300) alza il limite dove tutte le richieste
+  // arrivano dallo stesso indirizzo per motivi di prova: i test nel browser
+  // del verify (scripts/verify.ps1 lo imposta) superavano 300 richieste al
+  // minuto e ricevevano 429.
   if (process.env.NODE_ENV !== 'test') {
     await fastify.register(rateLimit, {
       global: true,
-      max: 300, // 300 richieste ogni finestra
+      max: Number(process.env.RATE_LIMIT_MAX) || 300, // richieste ogni finestra
       timeWindow: '1 minute', // per IP
       // Escludi endpoint di health per non falsare monitoring
       skipOnError: true, // se Redis giu', non bloccare (fail open)
