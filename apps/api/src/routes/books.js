@@ -670,6 +670,15 @@ export default async function booksRoutes(fastify) {
       // categoryIds[0] e' la categoria primaria
       const [primaryId, ...secondaryIds] = categoryIds;
 
+      // Il primo volume apre la libreria: un lettore (borrower) diventa
+      // curatore, come all'iscrizione (libraryRoleFor in register.js).
+      // L'interfaccia passa prima dal riquadro «Apri la tua libreria» del
+      // profilo; qui la regola vale anche per chi usa l'API direttamente.
+      await fastify.prisma.user.updateMany({
+        where: { id: ownerId, libraryRole: 'borrower' },
+        data: { libraryRole: 'curator' },
+      });
+
       const book = await fastify.prisma.book.create({
         data: {
           ...bookData,

@@ -8,6 +8,7 @@ import {
   authHeaders,
   createTestPrisma,
   createReturnedLoan,
+  randomBookData,
   SEED,
 } from '../helpers.mjs';
 
@@ -325,7 +326,8 @@ describe('Foto profilo e ruolo', () => {
 
   it('libraryRole: lettore e ritorno a curatore; valori ignoti rifiutati', async () => {
     const app = await buildTestApp();
-    const headers = await authHeaders(SEED.USER_LUCA);
+    // L'amministratore dei dati di prova e' una persona senza volumi
+    const headers = await authHeaders(SEED.USER_ADMIN);
     const r1 = await app.inject({
       method: 'PATCH',
       url: '/api/users/me',
@@ -333,7 +335,7 @@ describe('Foto profilo e ruolo', () => {
       payload: { libraryRole: 'borrower' },
     });
     expect(r1.json().libraryRole).toBe('borrower');
-    const agg = await app.inject({ method: 'GET', url: `/api/users/${SEED.USER_LUCA}/library` });
+    const agg = await app.inject({ method: 'GET', url: `/api/users/${SEED.USER_ADMIN}/library` });
     expect(agg.json().user.libraryRole).toBe('borrower');
 
     const bad = await app.inject({
@@ -351,6 +353,44 @@ describe('Foto profilo e ruolo', () => {
       payload: { libraryRole: 'curator' },
     });
     expect(r2.json().libraryRole).toBe('curator');
+  });
+
+  it("libraryRole: non torna lettore un ente ne' una persona con volumi", async () => {
+    const app = await buildTestApp();
+    const org = await app.inject({
+      method: 'PATCH',
+      url: '/api/users/me',
+      headers: await authHeaders(SEED.USER_BIBLIOTECA_SANITA),
+      payload: { libraryRole: 'borrower' },
+    });
+    expect(org.statusCode).toBe(400);
+    expect(org.json().error.code).toBe('INVALID_LIBRARY_ROLE');
+    const withBooks = await app.inject({
+      method: 'PATCH',
+      url: '/api/users/me',
+      headers: await authHeaders(SEED.USER_LUCA),
+      payload: { libraryRole: 'borrower' },
+    });
+    expect(withBooks.statusCode).toBe(409);
+    expect(withBooks.json().error.code).toBe('LIBRARY_HAS_BOOKS');
+    const luca = await prisma.user.findUnique({ where: { id: SEED.USER_LUCA } });
+    expect(luca.libraryRole).toBe('curator');
+  });
+
+  it('il primo volume pubblicato apre la libreria di un lettore', async () => {
+    const app = await buildTestApp();
+    const headers = await authHeaders(SEED.USER_ADMIN);
+    await prisma.user.update({ where: { id: SEED.USER_ADMIN }, data: { libraryRole: 'borrower' } });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/books',
+      headers,
+      payload: randomBookData(),
+    });
+    expect(res.statusCode).toBe(201);
+    const admin = await prisma.user.findUnique({ where: { id: SEED.USER_ADMIN } });
+    expect(admin.libraryRole).toBe('curator');
+    await prisma.book.delete({ where: { id: res.json().id } });
   });
 });
 

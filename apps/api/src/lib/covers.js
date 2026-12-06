@@ -10,7 +10,7 @@
 // caricamento, cosi' gli indirizzi si possono mettere in cache per sempre e
 // non si indovinano scorrendo i numeri.
 //
-// Scelte (vedi docs/verifica-requisiti-cliente.md, documentazione locale):
+// Scelte:
 // - il tipo si controlla sul contenuto (sharp legge l'intestazione del file),
 //   non sul Content-Type dichiarato dal browser;
 // - la rotazione EXIF viene applicata e tutti i metadati (EXIF, GPS, profilo

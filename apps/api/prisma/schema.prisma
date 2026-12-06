@@ -2,7 +2,8 @@
 // Lookup — Schema Prisma
 // =============================================================================
 // Modelli derivati in origine da:
-//   - apps/api/prisma/_reference/schema.sql (riferimento storico, 15 tabelle)
+//   - lo schema SQL di giugno 2026 (15 tabelle; tolto il 2 dic 2026, al suo
+//     posto prisma/sql/, generato dalle migrazioni)
 //   - i dati del prototipo (archive/prototipo/js/data.js)
 //
 // Convenzioni:
@@ -37,7 +38,7 @@ model User {
   username       String    @unique @db.VarChar(30)
   email          String    @unique @db.VarChar(255)
   // passwordHash rimosso. Better Auth memorizza le credenziali
-  // nel modello Account (provider 'credential') con hash Argon2id gestito
+  // nel modello Account (provider 'credential') con hash scrypt gestito
   // internamente. Sessioni HTTP → modello Session (cookie httpOnly).
 
   // Profilo pubblico
@@ -497,9 +498,9 @@ model PostReport {
 // =============================================================================
 // Un caso per libreria segnalata (al massimo uno aperto alla volta): le
 // segnalazioni successive si aggiungono al caso aperto. La libreria puo'
-// rispondere una volta entro defense_due_at; poi decide l'amministratore
-// (la giuria arriva con un ramo successivo). Progetto: docs locali,
-// progetto-moderazione.md.
+// rispondere una volta entro defense_due_at; poi votano cinque giurati
+// estratti a sorte (case_jurors) o, se non ce ne sono abbastanza,
+// l'amministratore. Regole: lib/moderation.js e lib/moderationFlow.js.
 // =============================================================================
 
 model ModerationCase {
@@ -627,7 +628,8 @@ model BannedEmail {
 //
 // - Session: cookie httpOnly (sliding window 7 giorni)
 // - Account: 1 record per provider auth (credential/google/github/...)
-//   Per email/password, "password" contiene l'hash Argon2id
+//   Per email/password, "password" contiene l'hash scrypt (algoritmo di
+//   base di Better Auth)
 // - Verification: token temporanei per verify email + reset password
 
 model Session {
@@ -658,7 +660,7 @@ model Account {
   accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz
   refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz
   scope                 String?   @db.Text
-  password              String?   @db.Text                     // hash Argon2id per provider='credential'
+  password              String?   @db.Text                     // hash scrypt per provider='credential'
   createdAt             DateTime  @map("created_at") @db.Timestamptz
   updatedAt             DateTime  @map("updated_at") @db.Timestamptz
 

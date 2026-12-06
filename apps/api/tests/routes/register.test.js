@@ -156,8 +156,8 @@ describe('POST /api/register', () => {
     expect(after.statusCode).toBe(200);
   });
 
-  it('lettore: ruolo borrower e nessun volume', async () => {
-    const p = body({ libraryRole: 'borrower', bio: undefined, motto: undefined, theme: undefined });
+  it('persona senza volumi: lettore (borrower); il ruolo inviato dal client non conta', async () => {
+    const p = body({ libraryRole: 'curator', bio: undefined, motto: undefined, theme: undefined });
     expect((await register(p)).statusCode).toBe(201);
     const user = await prisma.user.findUnique({
       where: { email: p.email },
@@ -166,6 +166,17 @@ describe('POST /api/register', () => {
     expect(user.libraryRole).toBe('borrower');
     expect(user.preferences).toBeNull();
     expect(user.books).toHaveLength(0);
+  });
+
+  it('persona con almeno un volume: curatrice anche se il client chiede borrower', async () => {
+    const p = body({
+      libraryRole: 'borrower',
+      bio: undefined,
+      books: [{ title: 'Lessico famigliare', author: 'Natalia Ginzburg', categoryId }],
+    });
+    expect((await register(p)).statusCode).toBe(201);
+    const user = await prisma.user.findUnique({ where: { email: p.email } });
+    expect(user.libraryRole).toBe('curator');
   });
 
   it("ente: crea il profilo dell'ente; senza dati dell'ente rifiuta", async () => {
@@ -189,6 +200,8 @@ describe('POST /api/register', () => {
       include: { organizationProfile: true },
     });
     expect(user.accountType).toBe('organization');
+    // Un ente senza volumi cura comunque la propria libreria
+    expect(user.libraryRole).toBe('curator');
     expect(user.organizationProfile).toMatchObject({
       legalName: 'Associazione di prova APS',
       orgCategory: 'associazione_culturale',
