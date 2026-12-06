@@ -99,7 +99,10 @@ export const auth = betterAuth({
   // L'iscrizione diretta di Better Auth e' chiusa: si passa solo da
   // POST /api/register, che controlla consensi e dati del profilo. La
   // chiamata interna auth.api.signUpEmail resta disponibile.
-  disabledPaths: ['/sign-up/email'],
+  // Chiuso anche /update-user: accetterebbe i campi con `input: true`
+  // (tipo di account, nome utente, posizione) senza i controlli del
+  // profilo. Il profilo si modifica solo da PATCH /api/users/me.
+  disabledPaths: ['/sign-up/email', '/update-user'],
 
   // -- Verifica email --------------------------------------------------------
   emailVerification: {
