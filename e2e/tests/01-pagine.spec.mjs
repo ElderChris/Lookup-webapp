@@ -185,6 +185,23 @@ test.describe('pagine da ospite', () => {
     expect(sent.books).toBeUndefined();
   });
 
+  test("logo: a ogni passaggio del mouse un'animazione diversa dalla precedente", async ({
+    page,
+  }) => {
+    await page.goto('/index.html');
+    const logo = page.locator('.site-logo');
+    const anim = async () => (await logo.getAttribute('class')).match(/logo-anim--(\w+)/)?.[1];
+    expect(await anim()).toBeUndefined();
+    const seen = [];
+    for (let i = 0; i < 4; i++) {
+      await page.mouse.move(600, 400);
+      await logo.hover();
+      seen.push(await anim());
+    }
+    for (const a of seen) expect(['open', 'flip', 'shelf', 'ribbon']).toContain(a);
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).not.toBe(seen[i - 1]);
+  });
+
   test('libreria: le schede dei volumi mostrano genere e città', async ({ page }) => {
     await page.goto('/library.html?id=usr_chiara');
     const card = page.locator('#books-container .book-card').first();
