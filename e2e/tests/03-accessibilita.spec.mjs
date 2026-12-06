@@ -7,7 +7,7 @@
 // axe-core trova i problemi verificabili dal codice (contrasti, ruoli, nomi
 // dei controlli, etichette, struttura delle tabelle); navigazione da
 // tastiera, ordine di lettura e prova con un lettore di schermo restano da
-// fare a mano (vedi la documentazione locale, verifica dei requisiti).
+// fare a mano.
 // =============================================================================
 
 import { test, expect } from '@playwright/test';

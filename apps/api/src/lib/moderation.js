@@ -9,7 +9,7 @@
 // si puo' contestare una volta (ricorso all'amministratore) entro APPEAL_DAYS
 // giorni. Con BAN_THRESHOLD avvertimenti in corso l'account viene bloccato
 // ed eliminato dopo BAN_DELETION_DAYS giorni (lib/accountBan.js).
-// Regole complete: progetto-moderazione.md (documentazione locale).
+// Flusso completo (difesa, sorteggio, voto, ricorso): lib/moderationFlow.js.
 // =============================================================================
 
 /** Motivi della segnalazione (chiave -> etichetta mostrata) */

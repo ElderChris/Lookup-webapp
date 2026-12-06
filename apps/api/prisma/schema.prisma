@@ -498,9 +498,9 @@ model PostReport {
 // =============================================================================
 // Un caso per libreria segnalata (al massimo uno aperto alla volta): le
 // segnalazioni successive si aggiungono al caso aperto. La libreria puo'
-// rispondere una volta entro defense_due_at; poi decide l'amministratore
-// (la giuria arriva con un ramo successivo). Progetto: docs locali,
-// progetto-moderazione.md.
+// rispondere una volta entro defense_due_at; poi votano cinque giurati
+// estratti a sorte (case_jurors) o, se non ce ne sono abbastanza,
+// l'amministratore. Regole: lib/moderation.js e lib/moderationFlow.js.
 // =============================================================================
 
 model ModerationCase {

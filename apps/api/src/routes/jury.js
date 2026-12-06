@@ -9,7 +9,7 @@
 //   GET  /api/admin/jurors                  ?status=candidate|active|revoked|rejected|withdrawn
 //   POST /api/admin/jurors/:userId/decision { approve: bool, note? } (anche reintegro)
 //   POST /api/admin/jurors/:userId/revoke   { note }
-// Regole: lib/moderationFlow.js e progetto-moderazione.md (documentazione locale).
+// Regole: lib/moderation.js e lib/moderationFlow.js.
 // =============================================================================
 
 import { requireUserId, requireAdmin } from '../lib/authHelpers.js';
