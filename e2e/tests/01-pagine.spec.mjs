@@ -132,6 +132,59 @@ test.describe('pagine da ospite', () => {
     expect(valid).toEqual([true, false, true, false, false]);
   });
 
+  test('iscrizione: persona o ente, campi allineati, chi non aggiunge volumi parte come lettore', async ({
+    page,
+  }) => {
+    await page.goto('/register.html');
+    await expect(page.locator('input[name="account_type"]')).toHaveCount(2);
+    await expect(page.locator('main')).not.toContainText('Unisciti alla rete');
+    await expect(page.locator('main')).not.toContainText('Tre passi e sei pronto');
+    // Campi della stessa riga alla stessa altezza (prima «Nome visualizzato»
+    // si allungava per riempire la riga)
+    const sameRow = async () => {
+      const a = await page.locator('#display_name').boundingBox();
+      const b = await page.locator('#username').boundingBox();
+      expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+      expect(Math.abs(a.height - b.height)).toBeLessThan(1);
+    };
+    await sameRow();
+    await page.locator('.account-type-card', { hasText: 'Ente' }).click();
+    await expect(page.locator('label[for="display_name"]')).toContainText('Nome della libreria');
+    await sameRow();
+    await page.locator('.account-type-card', { hasText: 'Persona' }).click();
+
+    // Persona senza presentazione e senza volumi: iscrizione da lettore
+    const id = Date.now().toString(36);
+    await page.fill('#display_name', 'Prova lettore');
+    await page.fill('#username', `e2e.lettore.${id}`);
+    await page.fill('#email', `e2e-lettore-${id}@example.com`);
+    await page.fill('#password', `Prova-${id}!`);
+    await page.click('#wizard-next');
+    await page.fill('#city', 'Napoli');
+    await page.check('#consent_tos');
+    await page.check('#consent_age');
+    await page.click('#wizard-next');
+    const finish = page.locator('#wizard-finish');
+    await expect(finish).toHaveText("Completa l'iscrizione");
+    await page.fill('#bk_title', 'Le città invisibili');
+    await page.fill('#bk_author', 'Italo Calvino');
+    await page.selectOption('#bk_category', { index: 1 });
+    await page.click('#add-book-btn');
+    await expect(finish).toHaveText('Crea la libreria');
+    await page.locator('.onboarding-book__remove').click();
+    await expect(finish).toHaveText("Completa l'iscrizione");
+    // La richiesta si intercetta: nessun account creato davvero
+    let sent;
+    await page.route('**/api/register', (route) => {
+      sent = route.request().postDataJSON();
+      return route.fulfill({ status: 201, contentType: 'application/json', body: '{}' });
+    });
+    await finish.click();
+    await expect(page.locator('#check-email')).toBeVisible();
+    expect(sent).toMatchObject({ accountType: 'person', libraryRole: 'borrower' });
+    expect(sent.books).toBeUndefined();
+  });
+
   test('libreria: le schede dei volumi mostrano genere e città', async ({ page }) => {
     await page.goto('/library.html?id=usr_chiara');
     const card = page.locator('#books-container .book-card').first();
