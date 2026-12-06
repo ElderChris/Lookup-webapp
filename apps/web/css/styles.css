@@ -216,6 +216,103 @@ a:hover { color: var(--color-burgundy-dk); }
   background: var(--color-burgundy);
 }
 
+/* Animazione del logo al passaggio del mouse o con il focus: una delle
+   quattro scelte a caso a ogni passaggio (UI.initLogoAnimation mette la
+   classe logo-anim--…; prototipi L1–L4 in docs/prototipi, dic 2026).
+   Il riquadro pieno e' la copertina, il bordo e' il libro. */
+.site-logo__text { display: inline-block; transition: letter-spacing 0.4s ease; }
+.site-logo__mark::before { content: none; }
+.site-logo.logo-anim--open .site-logo__mark,
+.site-logo.logo-anim--flip .site-logo__mark { perspective: 70px; }
+.site-logo.logo-anim--open .site-logo__mark::after,
+.site-logo.logo-anim--flip .site-logo__mark::after {
+  transform-origin: left center;
+  transition: transform 0.55s cubic-bezier(.3, .7, .2, 1);
+}
+
+/* L1 — Il libro si apre: la copertina ruota e mostra le righe della pagina */
+.site-logo.logo-anim--open .site-logo__mark::before {
+  content: '';
+  position: absolute; top: 4px; left: 4px;
+  width: 14px; height: 14px;
+  padding: 2px 2px 1px;
+  background: repeating-linear-gradient(180deg, #fbf8f2 0 2.5px, rgba(122, 30, 43, 0.35) 2.5px 3.2px) #fbf8f2;
+  background-clip: content-box;
+  outline: 1px solid rgba(122, 30, 43, 0.35);
+}
+.site-logo.logo-anim--open:is(:hover, :focus-visible) .site-logo__mark::after {
+  transform: rotateY(-155deg);
+}
+
+/* L2 — Si sfogliano le pagine: la copertina si apre, una pagina gira tre volte */
+.site-logo.logo-anim--flip .site-logo__mark::before {
+  content: '';
+  position: absolute; top: 4px; left: 4px; z-index: 1;
+  width: 14px; height: 14px;
+  background: #fbf8f2;
+  outline: 1px solid rgba(122, 30, 43, 0.4);
+  transform-origin: left center;
+  opacity: 0;
+}
+.site-logo.logo-anim--flip .site-logo__mark::after { z-index: 2; }
+.site-logo.logo-anim--flip:is(:hover, :focus-visible) .site-logo__mark::after {
+  transform: rotateY(-165deg);
+}
+.site-logo.logo-anim--flip:is(:hover, :focus-visible) .site-logo__mark::before {
+  animation: logo-page 0.7s 0.35s ease-in-out 3;
+}
+@keyframes logo-page {
+  0%   { opacity: 1; transform: rotateY(0); background: #fbf8f2; }
+  50%  { background: var(--color-paper-dark); }
+  100% { opacity: 1; transform: rotateY(-160deg); background: #fbf8f2; }
+}
+
+/* L3 — Dallo scaffale: il segno si inclina e si alza, compare il dorso */
+.site-logo.logo-anim--shelf .site-logo__mark {
+  transform-origin: bottom left;
+  transition: transform 0.45s cubic-bezier(.3, .7, .2, 1);
+}
+.site-logo.logo-anim--shelf .site-logo__mark::before {
+  content: '';
+  position: absolute; left: -1.5px; top: -1.5px; bottom: -1.5px;
+  width: 5px;
+  background: var(--color-burgundy);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 0.45s ease;
+}
+.site-logo.logo-anim--shelf:is(:hover, :focus-visible) .site-logo__mark {
+  transform: rotate(-12deg) translateY(-2px);
+}
+.site-logo.logo-anim--shelf:is(:hover, :focus-visible) .site-logo__mark::before { transform: scaleX(1); }
+.site-logo.logo-anim--shelf:is(:hover, :focus-visible) .site-logo__text { letter-spacing: 0.03em; }
+
+/* L4 — Segnalibro: scende un nastro bordeaux che oscilla */
+.site-logo.logo-anim--ribbon .site-logo__mark::before {
+  content: '';
+  position: absolute; top: 100%; left: 13px;
+  width: 6px; height: 0;
+  background: var(--color-burgundy);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+  transform-origin: top center;
+  transition: height 0.35s cubic-bezier(.3, .7, .2, 1);
+}
+.site-logo.logo-anim--ribbon:is(:hover, :focus-visible) .site-logo__mark::before {
+  height: 12px;
+  animation: logo-ribbon 1.2s 0.3s ease-in-out 2;
+}
+@keyframes logo-ribbon {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(9deg); }
+  70% { transform: rotate(-7deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-logo .site-logo__mark,
+  .site-logo .site-logo__mark::before,
+  .site-logo .site-logo__mark::after,
+  .site-logo .site-logo__text { transition: none !important; animation: none !important; transform: none !important; }
+}
+
 .site-nav { display: flex; gap: var(--sp-6); align-items: center; }
 .site-nav a {
   color: var(--color-ink);

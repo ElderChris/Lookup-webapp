@@ -1750,6 +1750,26 @@ export const UI = {
   },
 
   /** Gestione navigazione mobile */
+  /**
+   * Animazione del logo: a ogni passaggio del mouse (o focus da tastiera)
+   * una delle quattro animazioni a tema libro, scelta a caso e diversa
+   * dalla precedente (scelta di Chris, dic 2026). Le animazioni sono in CSS
+   * (classi logo-anim--open, --flip, --shelf, --ribbon).
+   */
+  initLogoAnimation() {
+    const logo = document.querySelector('.site-logo');
+    if (!logo) return;
+    const ANIMS = ['open', 'flip', 'shelf', 'ribbon'];
+    let last = null;
+    const pick = () => {
+      const choices = ANIMS.filter((a) => a !== last);
+      last = choices[Math.floor(Math.random() * choices.length)];
+      ANIMS.forEach((a) => logo.classList.toggle(`logo-anim--${a}`, a === last));
+    };
+    logo.addEventListener('pointerenter', pick);
+    logo.addEventListener('focus', pick);
+  },
+
   initMobileNav() {
     const toggle = document.querySelector('.nav-toggle');
     const nav = document.querySelector('.site-nav');
