@@ -269,6 +269,11 @@ principale e modificare la variabile corrispondente (`WEB_PORT`,
 La porta dell'API (`3000`) **non va modificata**: l'applicazione la usa
 come indirizzo fisso.
 
+Le altre impostazioni dell'API stanno in `apps/api/.env`, descritte una per
+una in `apps/api/.env.example` (per esempio `RATE_LIMIT_MAX`, le richieste al
+minuto accettate da uno stesso indirizzo: 300 di base, `verify.ps1` lo porta
+a 3000 per i test nel browser).
+
 ---
 
 ## Problemi comuni
@@ -298,3 +303,7 @@ rispettive licenze, incluse nelle loro cartelle.
   database dalla migrazione `20261125150000_places`, generata con
   `apps/api/scripts/build-places-migration.mjs` (istruzioni nel file).
 - **Mappe**: © contributori di OpenStreetMap, licenza ODbL.
+- **Copertine dei volumi senza foto caricata**: cercate con l'ISBN su
+  [Open Library](https://openlibrary.org) (immagini sui server dell'Internet
+  Archive) e, se lì mancano, su [Google Books](https://books.google.it). Le
+  carica il browser di chi guarda: Lookup non le conserva.
