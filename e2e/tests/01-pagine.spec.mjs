@@ -98,6 +98,40 @@ test.describe('pagine da ospite', () => {
     );
   });
 
+  test("copertina: se Open Library non l'ha, Google Books; mai il segnaposto di Google", async ({
+    page,
+  }) => {
+    // Risposte simulate: Open Library senza copertina; Google con la copertina
+    // solo per Noi del rione Sanità, per gli altri il suo «image not available»
+    await page.route('https://covers.openlibrary.org/**', (route) =>
+      route.fulfill({ status: 404 })
+    );
+    await page.route('https://books.google.com/**', (route) => {
+      const [w, h] = route.request().url().includes('ISBN9788804630715') ? [300, 391] : [575, 750];
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"/>`,
+      });
+    });
+    await page.goto('/book-detail.html?id=15');
+    const cover = page.locator('.book-detail__cover img');
+    await expect(cover).toHaveClass(/is-loaded/);
+    await expect(cover).toHaveAttribute(
+      'src',
+      /books\.google\.com\/books\/content\?vid=ISBN9788804630715/
+    );
+    await page.goto('/book-detail.html?id=12');
+    await expect(page.locator('.book-detail__cover img')).toBeHidden();
+    await expect(page.locator('.book-detail__cover img')).not.toHaveClass(/is-loaded/);
+    // Codici con la cifra di controllo sbagliata non vengono chiesti a nessuno
+    const valid = await page.evaluate(() =>
+      ['9788804630715', '9788804630716', '880439594X', '8804395948', '123'].map((v) =>
+        globalThis.LB_UI.isValidIsbn(v)
+      )
+    );
+    expect(valid).toEqual([true, false, true, false, false]);
+  });
+
   test('libreria: le schede dei volumi mostrano genere e città', async ({ page }) => {
     await page.goto('/library.html?id=usr_chiara');
     const card = page.locator('#books-container .book-card').first();

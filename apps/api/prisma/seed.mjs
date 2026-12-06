@@ -243,11 +243,13 @@ const ORG_PROFILES = [
 // 4. LIBRI (20 di esempio)
 // =============================================================================
 // Selezionati per coprire le macro-aree principali. Ogni volume e' un'edizione
-// reale: anno, editore, pagine e ISBN sono della stessa edizione (riscontrati
-// su Open Library e su librerie online, dic 2026); l'anno della prima
-// pubblicazione, se diverso, sta nella descrizione. Con l'ISBN la copertina
-// arriva da Open Library, quando l'ha (non per tutte le edizioni italiane).
-// Pagine null: numero non riscontrato.
+// reale: anno, editore, pagine e ISBN sono della stessa edizione, riscontrati
+// nel catalogo del Servizio bibliotecario nazionale (OPAC SBN, dic 2026):
+// anno del primo record SBN con quell'ISBN, pagine della numerazione
+// principale. Larsson: anno dell'edizione Vintage con questo ISBN (Open
+// Library e SBN). L'anno della prima pubblicazione dell'opera, se serve, sta
+// nella descrizione. Con l'ISBN la copertina arriva da Open Library o, se li'
+// manca, da Google Books.
 const BOOKS = [
   // Narrativa italiana — Chiara Morandi (1)
   {
@@ -271,7 +273,7 @@ const BOOKS = [
     ownerId: 'usr_chiara',
     title: 'La cognizione del dolore',
     author: 'Carlo Emilio Gadda',
-    year: 1984,
+    year: 1971,
     publisher: 'Einaudi',
     pages: 270,
     isbn: '9788806031640',
@@ -342,9 +344,9 @@ const BOOKS = [
     ownerId: 'usr_anna',
     title: 'I promessi sposi',
     author: 'Alessandro Manzoni',
-    year: 1999,
+    year: 1995,
     publisher: 'Mondadori',
-    pages: 748,
+    pages: 746,
     isbn: '9788804394402',
     description: 'Il romanzo nella versione definitiva del 1840.',
     categories: [9, 7],
@@ -359,7 +361,7 @@ const BOOKS = [
     author: 'Carlo Collodi',
     year: 2022,
     publisher: 'Rizzoli',
-    pages: null,
+    pages: 331,
     isbn: '9788817158619',
     categories: [9, 4],
     primaryCategoryId: 9,
@@ -402,7 +404,7 @@ const BOOKS = [
     author: 'Eugenio Montale',
     year: 1991,
     publisher: 'Mondadori',
-    pages: 142,
+    pages: 137,
     isbn: '9788804343592',
     categories: [3, 14],
     primaryCategoryId: 14,
@@ -429,9 +431,9 @@ const BOOKS = [
     ownerId: 'usr_roberto',
     title: 'Cronache della galassia',
     author: 'Isaac Asimov',
-    year: 1995,
+    year: 1996,
     publisher: 'Mondadori',
-    pages: 208,
+    pages: 207,
     isbn: '9788804395942',
     language: 'Italiano (tradotto)',
     categories: [6, 8],
@@ -446,7 +448,7 @@ const BOOKS = [
     author: 'George Orwell',
     year: 2013,
     publisher: 'Mondadori',
-    pages: 425,
+    pages: 424,
     isbn: '9788804627821',
     language: 'Italiano (tradotto)',
     categories: [6, 8, 9],
@@ -492,7 +494,7 @@ const BOOKS = [
     author: 'Paolo Cognetti',
     year: 2018,
     publisher: 'Einaudi',
-    pages: 200,
+    pages: 199,
     isbn: '9788806239831',
     categories: [7],
     primaryCategoryId: 7,
@@ -522,7 +524,7 @@ const BOOKS = [
     author: 'Italo Calvino',
     year: 1993,
     publisher: 'Mondadori',
-    pages: 164,
+    pages: 166,
     isbn: '9788804425540',
     categories: [7, 9],
     primaryCategoryId: 7,
@@ -538,7 +540,7 @@ const BOOKS = [
     author: 'Federico De Roberto',
     year: 2017,
     publisher: 'Feltrinelli',
-    pages: 672,
+    pages: 664,
     isbn: '9788807902802',
     categories: [9, 7],
     primaryCategoryId: 7,

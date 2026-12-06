@@ -788,7 +788,7 @@
         case 'cover':
           askConfirm(
             'Togliere la foto della copertina?',
-            `La foto caricata per "${b.title}" non rispetta i termini (non è la copertina, inquadra persone o è offensiva): viene cancellata e il volume resta. Al suo posto, se c'è l'ISBN, la copertina di Open Library.`,
+            `La foto caricata per "${b.title}" non rispetta i termini (non è la copertina, inquadra persone o è offensiva): viene cancellata e il volume resta. Al suo posto, se c'è l'ISBN, la copertina di Open Library o Google Books.`,
             async () => {
               try {
                 await api.admin.removeBookCover(b.id);

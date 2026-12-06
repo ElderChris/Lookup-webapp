@@ -782,8 +782,10 @@ export const UI = {
   /**
    * <img> della copertina di un volume, o '' se non ce n'e': quella caricata
    * dal proprietario (miniatura 160×240 e immagine media 480×720, WebP),
-   * altrimenti quella di Open Library dall'ISBN. Resta invisibile finche'
-   * non arriva; se non arriva resta il fondo colorato con il titolo.
+   * altrimenti quella trovata con l'ISBN su Open Library e, se manca, su
+   * Google Books (LB_UI.externalCoverUrls). Resta invisibile finche' non
+   * arriva; se non arriva da nessuna fonte resta il fondo colorato con il
+   * titolo (LB_UI.coverLoaded / coverFailed).
    * @param {object} book BookDto (coverUrl, coverThumbUrl, isbn)
    * @param {{ size?: 'thumb'|'medium', sizes?: string, lazy?: boolean }} [opts]
    *   sizes: larghezza mostrata, per scegliere fra miniatura e media
@@ -792,18 +794,20 @@ export const UI = {
     const esc = (v) => this._escapeHtml(v);
     let src;
     let srcset = '';
+    let fallback = '';
     if (book?.coverThumbUrl && book?.coverUrl) {
       src = size === 'thumb' ? book.coverThumbUrl : book.coverUrl;
       if (size === 'thumb' && sizes) {
         srcset = ` srcset="${esc(book.coverThumbUrl)} 160w, ${esc(book.coverUrl)} 480w" sizes="${esc(sizes)}"`;
       }
     } else {
-      const isbn = String(book?.isbn || '').replace(/[^\d]/g, '');
-      if (!isbn) return '';
-      src = `https://covers.openlibrary.org/b/isbn/${isbn}-${size === 'thumb' ? 'M' : 'L'}.jpg?default=false`;
+      const urls = window.LB_UI.externalCoverUrls(book?.isbn, size);
+      if (!urls.length) return '';
+      [src] = urls;
+      fallback = ` data-fallback="${esc(urls[1])}"`;
     }
-    return `<img class="book-card__cover-img"${lazy ? ' loading="lazy"' : ''} alt="" src="${esc(src)}"${srcset}
-                 onload="this.classList.add('is-loaded')" onerror="this.style.display='none'" />`;
+    return `<img class="book-card__cover-img"${lazy ? ' loading="lazy"' : ''} alt="" src="${esc(src)}"${srcset}${fallback}
+                 onload="window.LB_UI.coverLoaded(this)" onerror="window.LB_UI.coverFailed(this)" />`;
   },
 
   /**

@@ -91,12 +91,13 @@ export async function loginWithForm(page, email, password, next) {
 
 /**
  * Unici host esterni che le pagine possono contattare (vedi informativa):
- * mattonelle di OpenStreetMap e copertine di Open Library, che rimanda alle
+ * mattonelle di OpenStreetMap; copertine di Open Library, che rimanda alle
  * immagini conservate sui server dell'Internet Archive (archive.org,
- * iaNNNNNN.us.archive.org).
+ * iaNNNNNN.us.archive.org), e di Google Books (books.google.com, che puo'
+ * rimandare a books.googleusercontent.com).
  */
 export const ALLOWED_HOSTS =
-  /(^|\.)tile\.openstreetmap\.org$|^covers\.openlibrary\.org$|(^|\.)archive\.org$/;
+  /(^|\.)tile\.openstreetmap\.org$|^covers\.openlibrary\.org$|(^|\.)archive\.org$|^books\.google\.com$|^books\.googleusercontent\.com$/;
 
 function hostOf(url) {
   try {
