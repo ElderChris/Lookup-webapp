@@ -206,7 +206,8 @@
       document.getElementById('breadcrumb-title').textContent = book.title;
 
       // Copertina caricata dal proprietario (immagine media), altrimenti
-      // quella di Open Library dall'ISBN, altrimenti il fondo colorato
+      // quella trovata con l'ISBN (Open Library, poi Google Books), altrimenti
+      // il fondo colorato
       const coverImg = UI.bookCoverImg(book, { size: 'medium', lazy: false });
 
       container.innerHTML = `

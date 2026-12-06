@@ -431,3 +431,84 @@ export function withPrep(prep, text) {
 export function countWord(n, one, many) {
   return Number(n) === 1 ? one : many;
 }
+
+// -----------------------------------------------------------------------------
+// Copertine dall'ISBN: Open Library, poi Google Books
+// -----------------------------------------------------------------------------
+
+/**
+ * ISBN-10 o ISBN-13 con la cifra di controllo giusta (solo cifre, o X finale
+ * per l'ISBN-10). Serve a non chiedere copertine per codici sbagliati: Google
+ * Books, con un codice inesistente ma ben formato, puo' rispondere con la
+ * copertina di un altro libro.
+ * @param {string} value
+ */
+export function isValidIsbn(value) {
+  const s = String(value || '')
+    .replace(/[\s-]/g, '')
+    .toUpperCase();
+  if (/^\d{13}$/.test(s)) {
+    const sum = [...s].reduce((acc, c, i) => acc + Number(c) * (i % 2 ? 3 : 1), 0);
+    return sum % 10 === 0;
+  }
+  if (/^\d{9}[\dX]$/.test(s)) {
+    const sum = [...s].reduce((acc, c, i) => acc + (c === 'X' ? 10 : Number(c)) * (10 - i), 0);
+    return sum % 11 === 0;
+  }
+  return false;
+}
+
+/** Immagine «image not available» di Google Books (zoom 1 e 2) */
+const GOOGLE_PLACEHOLDERS = new Set(['128x170', '575x750']);
+
+/**
+ * Indirizzi delle copertine da provare in ordine per un ISBN: Open Library,
+ * poi Google Books. [] se l'ISBN non e' valido.
+ * @param {string} isbn
+ * @param {'thumb'|'medium'} size
+ */
+export function externalCoverUrls(isbn, size = 'thumb') {
+  if (!isValidIsbn(isbn)) return [];
+  const digits = String(isbn).replace(/[\s-]/g, '').toUpperCase();
+  return [
+    `https://covers.openlibrary.org/b/isbn/${digits}-${size === 'thumb' ? 'M' : 'L'}.jpg?default=false`,
+    `https://books.google.com/books/content?vid=ISBN${digits}&printsec=frontcover&img=1&zoom=${size === 'thumb' ? 1 : 2}`,
+  ];
+}
+
+/** Google Books manda un'immagine segnaposto quando non ha la copertina */
+export function isCoverPlaceholder(img) {
+  return (
+    /books\.google\.com/.test(img.currentSrc || img.src) &&
+    GOOGLE_PLACEHOLDERS.has(`${img.naturalWidth}x${img.naturalHeight}`)
+  );
+}
+
+/**
+ * onload delle copertine di UI.bookCoverImg: mostra l'immagine, o passa alla
+ * fonte successiva se Google ha risposto con il segnaposto.
+ * @param {HTMLImageElement} img
+ */
+export function coverLoaded(img) {
+  if (isCoverPlaceholder(img)) {
+    coverFailed(img);
+    return;
+  }
+  img.classList.add('is-loaded');
+}
+
+/**
+ * onerror delle copertine: prova la fonte successiva (data-fallback), poi
+ * nasconde l'immagine e resta il fondo colorato con il titolo.
+ * @param {HTMLImageElement} img
+ */
+export function coverFailed(img) {
+  const next = img.dataset.fallback;
+  if (next) {
+    delete img.dataset.fallback;
+    img.removeAttribute('srcset');
+    img.src = next;
+    return;
+  }
+  img.style.display = 'none';
+}

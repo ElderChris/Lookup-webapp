@@ -104,7 +104,7 @@
             <label class="form__label" for="isbn">ISBN</label>
             <input type="text" id="isbn" name="isbn" class="form__input"
                    pattern="^\d{10}(\d{3})?$" aria-describedby="isbn-help" autocomplete="off" />
-            <span class="form__help" id="isbn-help">10 o 13 cifre, senza trattini né spazi. Se non carichi una foto, con l'ISBN la copertina viene presa da Open Library, se disponibile.</span>
+            <span class="form__help" id="isbn-help">10 o 13 cifre, senza trattini né spazi. Se non carichi una foto, con l'ISBN la copertina viene presa da Open Library o da Google Books, se disponibile.</span>
           </div>
           <div class="form__group">
             <label class="form__label" for="pages">Pagine</label>
@@ -304,31 +304,41 @@
           const img = document.createElement('img');
           img.className = 'book-card__cover-img';
           img.alt = 'Anteprima della copertina';
-          img.onload = () => { img.classList.add('is-loaded'); onLoad?.(); };
+          img.onload = () => {
+            // Google Books risponde con un segnaposto se non ha la copertina
+            if (window.LB_UI.isCoverPlaceholder(img)) { img.remove(); onFail?.(); return; }
+            img.classList.add('is-loaded');
+            onLoad?.();
+          };
           img.onerror = () => { img.remove(); onFail?.(); };
           img.src = src;
           coverPreview.prepend(img);
         }
         coverTitle.textContent = caption;
       }
-      /* Senza foto caricata gli altri vedono la copertina di Open Library
-         trovata con l'ISBN (UI.bookCoverImg): l'anteprima mostra quella,
-         se esiste, cosi' corrisponde a scheda ed elenchi */
+      /* Senza foto caricata gli altri vedono la copertina trovata con l'ISBN
+         su Open Library o Google Books (UI.bookCoverImg): l'anteprima mostra
+         quella, se esiste, cosi' corrisponde a scheda ed elenchi */
       const isbnInput = document.getElementById('isbn');
+      const COVER_SOURCES = ['Open Library', 'Google Books'];
       function showFallbackCover() {
-        const isbn = isbnInput.value.replace(/[^\d]/g, '');
-        if (!/^\d{10}(\d{3})?$/.test(isbn)) {
-          showCover(null, 'Nessuna foto');
-          return;
-        }
-        showCover(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`, 'Nessuna foto', {
-          onLoad: () => {
-            coverTitle.textContent = 'Copertina da Open Library';
-            if (!coverStatus.textContent) {
-              coverState('Senza una tua foto si vede la copertina di Open Library trovata con l\'ISBN.');
-            }
-          },
-        });
+        const urls = window.LB_UI.externalCoverUrls(isbnInput.value, 'medium');
+        const tryFrom = (i) => {
+          if (i >= urls.length) {
+            showCover(null, 'Nessuna foto');
+            return;
+          }
+          showCover(urls[i], 'Nessuna foto', {
+            onLoad: () => {
+              coverTitle.textContent = `Copertina da ${COVER_SOURCES[i]}`;
+              if (!coverStatus.textContent) {
+                coverState(`Senza una tua foto si vede la copertina di ${COVER_SOURCES[i]} trovata con l'ISBN.`);
+              }
+            },
+            onFail: () => tryFrom(i + 1),
+          });
+        };
+        tryFrom(0);
       }
       isbnInput.addEventListener('change', () => {
         if (coverFile || (editing?.coverUrl && !coverRemoved)) return;
