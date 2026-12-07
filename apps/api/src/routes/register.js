@@ -305,6 +305,8 @@ export default async function registerRoutes(fastify) {
                 publicPhone: clean(o.publicPhone),
                 publicAddress: clean(o.publicAddress),
                 openingHours: clean(o.openingHours),
+                // Consenso confirmAge: maggiore eta' o rappresentanza dell'ente
+                representationDeclaredAt: new Date(),
               },
             })
           );

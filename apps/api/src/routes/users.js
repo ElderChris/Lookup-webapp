@@ -6,6 +6,7 @@
 //   GET    /api/users/me                      Profilo completo current user
 //   GET    /api/users/:id                     Profilo pubblico
 //   PATCH  /api/users/me                      Aggiorna profilo (incl. OrgProfile)
+//   POST   /api/me/organization               Trasforma l'account Persona in Ente
 //   GET    /api/users/:id/avatar              Foto profilo (immagine)
 //
 //   GET    /api/users/:id/reviews             Recensioni ricevute o scritte (paginated)
@@ -20,7 +21,12 @@
 // =============================================================================
 
 import { getCurrentUserId, requireUserId } from '../lib/authHelpers.js';
-import { notifyNewFollower, notifyNewReview } from '../services/notifications.js';
+import {
+  notifyAccountOrganization,
+  notifyNewFollower,
+  notifyNewReview,
+} from '../services/notifications.js';
+import { sendOrganizationConvertedEmail } from '../lib/accountEmails.js';
 
 // -----------------------------------------------------------------------------
 // Helper: DTO
@@ -110,6 +116,17 @@ function reviewDto(r) {
     updatedAt: r.updatedAt,
   };
 }
+
+// Categorie di ente (come in register.js e orgProfile.js)
+const ORG_CATEGORIES = [
+  'biblioteca_pubblica',
+  'biblioteca_comunita',
+  'libreria_indipendente',
+  'associazione_culturale',
+  'centro_studi',
+  'scuola',
+  'altro',
+];
 
 // Foto profilo: data URL accettati (immagine gia' ritagliata dal client)
 const AVATAR_DATA_URL = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
@@ -425,6 +442,156 @@ export default async function usersRoutes(fastify) {
 
         return u;
       });
+
+      const counts = await fetchUserCounts(fastify.prisma, userId);
+      return userPrivateDto(updated, counts);
+    }
+  );
+
+  // ===========================================================================
+  // POST /api/me/organization — Trasforma l'account Persona in Ente
+  // ===========================================================================
+  // In autonomia, senza approvazione: come all'iscrizione, gli enti non sono
+  // verificati. Restano volumi, prestiti, recensioni, follower e post; da qui
+  // in poi compaiono con il nome dell'ente. Si torna persona solo
+  // dall'amministrazione. Bloccata durante un caso di moderazione aperto sulla
+  // libreria: chi giudica deve vedere la stessa identita' segnalata.
+  fastify.post(
+    '/api/me/organization',
+    {
+      // Riuscita una sola volta per account: il limite ferma solo i tentativi
+      // ripetuti (10 ogni 15 minuti per indirizzo)
+      config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+      schema: {
+        tags: ['Users'],
+        summary: "Trasforma l'account Persona in Ente",
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['organization', 'confirmRepresentative'],
+          properties: {
+            organization: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['legalName', 'orgCategory'],
+              properties: {
+                legalName: { type: 'string', minLength: 1, maxLength: 200 },
+                orgCategory: { type: 'string', enum: ORG_CATEGORIES },
+                contactPerson: { type: 'string', maxLength: 120 },
+                website: { type: 'string', format: 'uri', maxLength: 300 },
+                publicEmail: { type: 'string', format: 'email', maxLength: 255 },
+                publicPhone: { type: 'string', maxLength: 30 },
+                publicAddress: { type: 'string', maxLength: 200 },
+                openingHours: { type: 'string', maxLength: 2000 },
+              },
+            },
+            // Nome mostrato sul sito; se manca resta quello di oggi
+            displayName: { type: 'string', minLength: 1, maxLength: 100 },
+            bio: { type: 'string', maxLength: 5000 },
+            city: { type: 'string', maxLength: 150 },
+            // Posizione della sede: lat e lng insieme
+            lat: { type: 'number', minimum: -90, maximum: 90 },
+            lng: { type: 'number', minimum: -180, maximum: 180 },
+            // Se manca resta la privacy scelta da persona
+            locationPrecision: { type: 'integer', minimum: 0, maximum: 3 },
+            // Chi gestisce l'account dichiara di rappresentare l'ente
+            confirmRepresentative: { type: 'boolean', const: true },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const userId = await requireUserId(request);
+      const b = request.body;
+      const fail = (status, code, message) =>
+        reply.status(status).send({ error: { code, message } });
+
+      if ('lat' in b !== 'lng' in b) {
+        return fail(400, 'INVALID_LOCATION', 'Latitudine e longitudine vanno indicate insieme');
+      }
+
+      const user = await fastify.prisma.user.findUnique({
+        where: { id: userId },
+        select: { accountType: true, status: true, emailVerified: true },
+      });
+      if (!user) return fail(404, 'NOT_FOUND', 'Utente non trovato');
+      if (user.accountType === 'organization') {
+        return fail(409, 'ALREADY_ORGANIZATION', "L'account è già un ente");
+      }
+      if (user.status !== 'active' || !user.emailVerified) {
+        return fail(
+          403,
+          'ACCOUNT_NOT_ACTIVE',
+          "L'account deve essere attivo e con l'email confermata"
+        );
+      }
+      const openCases = await fastify.prisma.moderationCase.count({
+        where: { targetId: userId, status: 'open' },
+      });
+      if (openCases > 0) {
+        return fail(
+          409,
+          'MODERATION_CASE_OPEN',
+          'Durante una segnalazione in corso sulla tua libreria il tipo di account non cambia'
+        );
+      }
+
+      const clean = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+      const o = b.organization;
+      const legalName = o.legalName.trim();
+      if (!legalName) return fail(400, 'MISSING_LEGAL_NAME', "Indica la denominazione dell'ente");
+      const now = new Date();
+      const org = {
+        legalName,
+        orgCategory: o.orgCategory,
+        contactPerson: clean(o.contactPerson),
+        website: clean(o.website),
+        publicEmail: clean(o.publicEmail),
+        publicPhone: clean(o.publicPhone),
+        publicAddress: clean(o.publicAddress),
+        openingHours: clean(o.openingHours),
+        representationDeclaredAt: now,
+      };
+
+      const updated = await fastify.prisma.$transaction(async (tx) => {
+        // Solo se e' ancora persona: due richieste insieme non passano entrambe
+        const changed = await tx.user.updateMany({
+          where: { id: userId, accountType: 'person' },
+          data: {
+            accountType: 'organization',
+            // Un ente cura sempre la propria libreria (vedi libraryRoleFor)
+            libraryRole: 'curator',
+            organizationSince: now,
+            ...(clean(b.displayName) && { displayName: clean(b.displayName) }),
+            ...('bio' in b && { bio: clean(b.bio) }),
+            ...('city' in b && { city: clean(b.city) }),
+            ...('lat' in b && { lat: b.lat, lng: b.lng }),
+            ...('locationPrecision' in b && { locationPrecision: b.locationPrecision }),
+          },
+        });
+        if (changed.count === 0) return null;
+        // Un profilo d'ente rimasto da prima (non dovrebbe esserci) si sovrascrive
+        await tx.organizationProfile.upsert({
+          where: { userId },
+          create: { userId, ...org },
+          update: org,
+        });
+        return tx.user.findUnique({
+          where: { id: userId },
+          include: { preferences: true, organizationProfile: true },
+        });
+      });
+      if (!updated) return fail(409, 'ALREADY_ORGANIZATION', "L'account è già un ente");
+
+      request.log.info({ userId }, '[account] persona trasformata in ente');
+      // Avviso per email (sicurezza) e notifica: non bloccano la risposta
+      sendOrganizationConvertedEmail(updated, legalName).catch((err) =>
+        request.log.warn({ err: err.message }, '[account] email trasformazione non inviata')
+      );
+      await notifyAccountOrganization(
+        { prisma: fastify.prisma, log: request.log },
+        { userId, legalName }
+      );
 
       const counts = await fetchUserCounts(fastify.prisma, userId);
       return userPrivateDto(updated, counts);

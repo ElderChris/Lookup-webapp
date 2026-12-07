@@ -2,7 +2,7 @@
 -- Lookup — struttura del database (PostgreSQL 16 + PostGIS)
 -- =============================================================================
 -- Generato da apps/api/scripts/export-sql.mjs a partire dalle migrazioni in
--- apps/api/prisma/migrations (18, fino a 20261202150000_catalog_downloads). Non modificare a mano:
+-- apps/api/prisma/migrations (19, fino a 20261206100000_organization_conversion). Non modificare a mano:
 -- si rigenera con lo script.
 --
 -- Contiene estensioni (postgis, pg_trgm, citext), tabelle, campi geografici
@@ -510,7 +510,8 @@ CREATE TABLE public.organization_profiles (
     public_address character varying(200),
     opening_hours text,
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at timestamp with time zone NOT NULL
+    updated_at timestamp with time zone NOT NULL,
+    representation_declared_at timestamp with time zone
 );
 
 --
@@ -732,7 +733,8 @@ CREATE TABLE public.users (
     terms_accepted_at timestamp with time zone,
     accepts_loans boolean DEFAULT true NOT NULL,
     banned_at timestamp with time zone,
-    deletion_due_at timestamp with time zone
+    deletion_due_at timestamp with time zone,
+    organization_since timestamp with time zone
 );
 
 --
