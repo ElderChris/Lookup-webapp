@@ -103,6 +103,23 @@ describe('PATCH /api/users/me', () => {
     });
     expect(res.statusCode).toBe(400);
   });
+
+  it("l'aggiornamento diretto di Better Auth e' chiuso: tipo e nome utente non cambiano", async () => {
+    const app = await buildTestApp();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/auth/update-user',
+      headers: { ...(await authHeaders(SEED.USER_LUCA)), origin: 'http://localhost:8080' },
+      payload: { accountType: 'organization', username: 'non valido!!' },
+    });
+    expect(res.statusCode).toBe(404);
+    const luca = await prisma.user.findUnique({
+      where: { id: SEED.USER_LUCA },
+      select: { accountType: true, username: true },
+    });
+    expect(luca.accountType).toBe('person');
+    expect(luca.username).toMatch(/^[a-z0-9._]{3,30}$/);
+  });
 });
 
 describe('Recensioni: /api/users/:id/reviews', () => {
