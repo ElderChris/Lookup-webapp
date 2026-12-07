@@ -235,6 +235,9 @@ export default async function libraryRoutes(fastify) {
           MAX(b.created_at) AS "lastAddedAt",
           (SELECT COUNT(*) FROM reviews r WHERE r.target_user_id = u.id)::int AS "reviewsCount",
           (SELECT AVG(r.rating) FROM reviews r WHERE r.target_user_id = u.id)::float AS "avgRating",
+          -- Follower con account attivo (scheda della libreria sulla mappa)
+          (SELECT COUNT(*) FROM user_follows f JOIN users fu ON fu.id = f.follower_id
+            WHERE f.followed_id = u.id AND fu.status = 'active')::int AS "followersCount",
           CASE
             WHEN ${hasPoint} AND u.public_location IS NOT NULL THEN
               ST_Distance(

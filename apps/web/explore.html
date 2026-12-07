@@ -187,6 +187,11 @@
         <div id="results-section" hidden>
           <!-- Messaggio live region per annunci a screen reader -->
           <div class="sr-only" aria-live="polite" id="search-status"></div>
+          <!-- Sotto la mappa grande: cosa mostrano i risultati e ritorno alla mappa -->
+          <div class="results-context" id="results-context" hidden>
+            <p id="results-context-text" tabindex="-1"></p>
+            <button type="button" class="link-button" id="back-to-map">Torna alla mappa <span aria-hidden="true">↑</span></button>
+          </div>
           <div class="results-grid" id="books-results"></div>
           <button type="button" class="btn btn--ghost results-more" id="results-more" hidden>Mostra altri</button>
         </div>
@@ -244,6 +249,8 @@
     let currentPlace = null;      // comune riconosciuto nell'ultima ricerca (centro e raggio)
     let placeOff = false;         // l'utente ha chiesto di cercare il testo solo come testo
     let areaBox = null;           // area della mappa scelta con «Cerca in quest'area»
+    let ownerFilter = null;       // { id, name }: i volumi di una libreria (dalla mappa)
+    let areaBtnWanted = false;    // «Cerca in quest'area» da mostrare a riquadro chiuso
     let userMovedMap = false;     // l'ultimo spostamento della mappa l'ha fatto l'utente
     const DEFAULT_CENTER = [40.8358, 14.2488];   // Napoli: solo inquadratura iniziale della mappa
     const DEFAULT_ZOOM = 12;
@@ -351,15 +358,17 @@
       areaBtn.addEventListener('click', () => {
         if (!map) return;
         areaBox = map.getBounds();
+        // L'area vale per tutte le librerie visibili, non per una sola
+        ownerFilter = null;
         // Cercando dalla mappa grande la mappa resta grande
         userChoseMap = true;
-        // Il pulsante sparisce: il focus passa alla mappa, che e' accanto,
-        // invece di tornare all'inizio della pagina (WCAG 2.4.3)
-        map.getContainer().focus({ preventScroll: true });
         areaBtn.hidden = true;
+        areaBtnWanted = false;
         radiusEl.value = 0;
         paintRadius();
-        scrollOnSearch = false;
+        // La pagina scende ai risultati e il focus va sul loro titolo
+        // (il pulsante sparisce: WCAG 2.4.3)
+        scrollOnSearch = 'results';
         runSearch();
       });
       document.getElementById('area-off').addEventListener('click', () => {
@@ -389,6 +398,8 @@
       const params = new URLSearchParams(location.search);
       if (params.get('cat')) tagsBox.setTags(params.get('cat').split(',').filter(Boolean));
       if (params.get('q')) document.getElementById('site-search-q').value = params.get('q');
+      // ?libreria=<id>: i volumi di una libreria (il nome arriva con i risultati)
+      if (params.get('libreria')) ownerFilter = { id: params.get('libreria'), name: null };
 
       // Ricerca: collegata subito, prima di caricare la mappa (altrimenti un
       // Invio premuto durante il caricamento inviava il modulo al browser e
@@ -465,12 +476,22 @@
           document.getElementById('search-available').checked = false;
         } else if (kind === 'area') {
           clearArea();
+        } else if (kind === 'owner') {
+          ownerFilter = null;
         }
         paintRadius();
         document.getElementById('results-title').focus({ preventScroll: true });
         if (kind !== 'tag') scheduleSearch();
       });
 
+      // Dai risultati di nuovo alla mappa grande (il focus va sulla mappa)
+      document.getElementById('back-to-map').addEventListener('click', () => {
+        const wrapper = document.querySelector('.map-wrapper');
+        const header = document.querySelector('.site-header');
+        const top = wrapper.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 70) - 16;
+        window.scrollTo({ top, behavior: window.LB_UI.scrollBehavior() });
+        if (map) map.getContainer().focus({ preventScroll: true });
+      });
       document.getElementById('results-sort').addEventListener('change', () => renderResults());
       document.getElementById('results-more').addEventListener('click', () => renderResults(true));
 
@@ -495,7 +516,7 @@
       });
 
       // Con ?q= o ?cat= la ricerca parte subito (i generi servono caricati)
-      if (params.get('q') || params.get('cat')) {
+      if (params.get('q') || params.get('cat') || ownerFilter) {
         scrollOnSearch = true;
         (tagsBox.ready || Promise.resolve()).then(runSearch);
       }
@@ -537,6 +558,7 @@
           (tags.getTags && tags.getTags().length) ||
           +document.getElementById('search-radius').value > 0 ||
           areaBox ||
+          ownerFilter ||
           document.getElementById('search-available').checked
       );
     }
@@ -551,6 +573,8 @@
       else url.searchParams.delete('q');
       if (cats.length) url.searchParams.set('cat', cats.join(','));
       else url.searchParams.delete('cat');
+      if (ownerFilter) url.searchParams.set('libreria', ownerFilter.id);
+      else url.searchParams.delete('libreria');
       history.replaceState(null, '', url);
     }
 
@@ -589,6 +613,7 @@
       document.getElementById('toggle-map-mobile').setAttribute('aria-pressed', String(mapLarge));
       // La mappa piccola non offre «Cerca in quest'area» (resta su quella grande)
       if (!mapLarge) document.getElementById('search-area').hidden = true;
+      renderContext();
       if (map) setTimeout(() => map.invalidateSize(), 0);
     }
 
@@ -602,6 +627,7 @@
       } catch (_) { /* restano gli slug */ }
       const km = +document.getElementById('search-radius').value;
       const items = [];
+      if (ownerFilter) items.push(['owner', `Libreria: ${ownerFilter.name || 'scelta sulla mappa'}`]);
       if (query) items.push(['q', `«${query}»`]);
       if (place) items.push(['place', `${place.name} (${place.provinceCode})`]);
       (tags.getTags ? tags.getTags() : []).forEach((t) => items.push([`tag:${t}`, names.get(t) || t]));
@@ -745,7 +771,31 @@
       map.on('moveend', () => {
         if (!userMovedMap) return;
         userMovedMap = false;
-        document.getElementById('search-area').hidden = false;
+        // Col riquadro di una libreria aperto il pulsante aspetta: coprirebbe
+        // il nome della libreria
+        areaBtnWanted = true;
+        if (!map._popup || !map.hasLayer(map._popup)) document.getElementById('search-area').hidden = false;
+      });
+
+      /* Riquadro di una libreria: «Cerca in quest'area» si nasconde finche'
+         e' aperto; «Mostra i volumi» porta i suoi volumi fra i risultati */
+      map.on('popupopen', (e) => {
+        document.getElementById('search-area').hidden = true;
+        // Se la pagina e' scesa, la cima della scheda finisce sotto
+        // l'intestazione fissa: la pagina risale quanto basta
+        requestAnimationFrame(() => {
+          const el = e.popup.getElement();
+          if (!el) return;
+          const header = document.querySelector('.site-header');
+          const minTop = (header ? header.offsetHeight : 70) + 8;
+          const top = el.getBoundingClientRect().top;
+          if (top < minTop) window.scrollBy({ top: top - minTop, behavior: window.LB_UI.scrollBehavior() });
+        });
+        const btn = e.popup.getElement().querySelector('[data-show-owner]');
+        if (btn) btn.addEventListener('click', () => showOwnerBooks(btn.dataset.showOwner, btn.dataset.ownerName));
+      });
+      map.on('popupclose', () => {
+        if (areaBtnWanted && mapLarge) document.getElementById('search-area').hidden = false;
       });
     }
 
@@ -792,6 +842,7 @@
           ...(bbox && { bbox }),
           ...(bbox && !radiusKm && { lat: areaCenter.lat, lng: areaCenter.lng }),
           ...(onlyAvailable && { available: true }),
+          ...(ownerFilter && { ownerId: ownerFilter.id }),
         }, { maxItems: 500 });
         results = res.data;
         place = res.place || null;
@@ -804,6 +855,12 @@
       }
 
       lastResults = results;
+      // Libreria aperta da un link (?libreria=): il nome arriva con i volumi
+      if (ownerFilter && !ownerFilter.name) {
+        const owner = results[0] && results[0].owner;
+        ownerFilter.name = (owner && owner.displayName) ||
+          (libraryInfo.get(ownerFilter.id) || {}).displayName || null;
+      }
       const placeChanged = (place && place.code) !== (currentPlace && currentPlace.code);
       currentPlace = place;
       if (placeChanged) {
@@ -821,7 +878,11 @@
 
       // Intestazione: cosa si e' cercato, quanti volumi e librerie, filtri
       const title = document.getElementById('results-title');
-      title.innerHTML = query ? `Risultati per <em>«${esc(query)}»</em>` : 'Risultati';
+      title.innerHTML = query
+        ? `Risultati per <em>«${esc(query)}»</em>`
+        : ownerFilter && ownerFilter.name
+          ? `Volumi di <em>${esc(ownerFilter.name)}</em>`
+          : 'Risultati';
       const libraries = new Set(results.map((b) => b.owner && b.owner.id)).size;
       const countText = `${results.length} ${results.length === 1 ? 'volume' : 'volumi'} · ${libraries} ${libraries === 1 ? 'libreria' : 'librerie'}`;
       const count = document.getElementById('results-count');
@@ -830,6 +891,7 @@
       document.getElementById('sort-wrap').hidden = results.length < 2;
       document.getElementById('sort-default').textContent = lastDistanceFrom ? 'Più vicini' : 'Più pertinenti';
       renderChips(query, place);
+      renderContext(countText);
       renderResults();
       document.getElementById('search-status').textContent = results.length
         ? `Trovati ${countText.replace(' · ', ' in ')}.`
@@ -840,12 +902,26 @@
         map.setView([place.lat, place.lng], 13);
       }
 
-      // Dopo una ricerca esplicita il titolo dei risultati torna in vista
+      // Dopo una ricerca esplicita il titolo dei risultati torna in vista;
+      // da «Cerca in quest'area» o da una libreria della mappa la pagina
+      // scende sempre ai risultati, appena sotto l'intestazione fissa
       if (scrollOnSearch) {
+        // Il pulsante premuto (sulla mappa) sparisce: il focus va su cio' che
+        // si vede dopo (WCAG 2.4.3). Con la mappa piccola i risultati sono
+        // gia' sotto il titolo.
+        const fromMap = scrollOnSearch === 'results';
+        const toResults = fromMap && mapLarge;
         scrollOnSearch = false;
-        const top = title.getBoundingClientRect().top;
-        if (top < 70 || top > window.innerHeight * 0.6) {
-          window.scrollTo({ top: top + window.scrollY - 110, behavior: window.LB_UI.scrollBehavior() });
+        const header = document.querySelector('.site-header');
+        const offset = (header ? header.offsetHeight : 70) + 16;
+        const top = (toResults ? document.getElementById('results-section') : title)
+          .getBoundingClientRect().top;
+        if (toResults || top < offset || top > window.innerHeight * 0.6) {
+          window.scrollTo({ top: top + window.scrollY - offset, behavior: window.LB_UI.scrollBehavior() });
+        }
+        if (fromMap) {
+          (toResults ? document.getElementById('results-context-text') : title)
+            .focus({ preventScroll: true });
         }
       }
     }
@@ -879,6 +955,92 @@
       box.hidden = false;
     }
 
+    /** Riga in cima ai risultati quando la mappa grande li separa dal
+        titolo: di quale libreria o area sono, con il ritorno alla mappa */
+    let lastCountText = '';
+    function renderContext(countText = lastCountText) {
+      lastCountText = countText;
+      const box = document.getElementById('results-context');
+      const show = searchStarted && mapLarge && Boolean(ownerFilter || areaBox);
+      box.hidden = !show;
+      if (!show) return;
+      const what = ownerFilter
+        ? `Volumi di <strong>${esc(ownerFilter.name || 'questa libreria')}</strong>`
+        : '<strong>Nell\'area della mappa</strong>';
+      // Una libreria sola: basta il numero dei volumi
+      const count = ownerFilter ? countText.split(' · ')[0] : countText;
+      document.getElementById('results-context-text').innerHTML = `${what} · ${esc(count)}`;
+    }
+
+    /** Scheda della libreria nel riquadro della mappa: tipo, nome, zona e
+        distanza, valutazione, numeri e due azioni (volumi qui sotto o pagina
+        della libreria). HTML gia' sicuro. */
+    function libraryCard(owner, ownerBooks) {
+      const info = libraryInfo.get(owner.id) || {};
+      const isOrg = owner.accountType === 'organization';
+      const name = owner.displayName || 'Libreria';
+      const theme = `cover--${esc(info.theme || 'classic')}`;
+      const kind = isOrg
+        ? `<span aria-hidden="true">🏛</span> Ente · ${esc(window.LB_UI.orgCategoryLabel(info.orgCategory))}`
+        : 'Libreria personale';
+      // Distanza dal punto della ricerca (comune, centro della mappa, te)
+      const meters = ownerBooks[0].distanceMeters;
+      const dist = meters != null && lastDistanceFrom
+        ? `<span class="library-popup__dist">${esc(UI.formatDistance(meters))} ${esc(lastDistanceFrom)}</span>`
+        : info.distanceKm != null
+          ? `<span class="library-popup__dist">${esc(UI.formatDistance(info.distanceKm * 1000))} da te</span>`
+          : '';
+      const where = [owner.city ? esc(owner.city) : '', dist].filter(Boolean).join(' · ');
+      const reviews = info.reviewsCount > 0
+        ? UI.renderStars(info.avgRating || 0, { count: info.reviewsCount, size: 'sm' })
+        : '<span class="library-popup__muted">Nessuna recensione</span>';
+      // Con testo, generi o «solo disponibili» contano i volumi trovati;
+      // altrimenti tutti quelli della libreria
+      const narrowed = searchStarted && (
+        document.getElementById('site-search-q').value.trim() ||
+        (document.getElementById('search-tags').getTags?.() || []).length ||
+        document.getElementById('search-available').checked);
+      const books = narrowed ? ownerBooks.length : (info.booksCount ?? ownerBooks.length);
+      const available = narrowed
+        ? ownerBooks.filter((b) => b.available).length
+        : (info.availableCount ?? ownerBooks.filter((b) => b.available).length);
+      const stat = (n, one, many) => `<span><b>${n}</b> ${n === 1 ? one : many}</span>`;
+      const label = `Mostra ${books === 1 ? 'il volume' : `i ${books} volumi`}${narrowed ? ' trovati' : ''} qui sotto`;
+      return `
+        <div class="library-popup__top">
+          <span class="library-popup__avatar ${theme}" aria-hidden="true">${window.LB_UI.avatarInner(owner)}</span>
+          <div>
+            <p class="library-popup__kind${isOrg ? ' library-popup__kind--org' : ''}">${kind}</p>
+            <h4 class="library-popup__name">${esc(name)}</h4>
+          </div>
+        </div>
+        ${where ? `<p class="library-popup__where"><span aria-hidden="true">📍</span> ${where}</p>` : ''}
+        <div class="library-popup__rating">${reviews}</div>
+        <p class="library-popup__stats">
+          ${stat(books, narrowed ? 'volume trovato' : 'volume', narrowed ? 'volumi trovati' : 'volumi')}
+          ${stat(available, 'disponibile', 'disponibili')}
+          ${info.followersCount != null ? stat(info.followersCount, 'follower', 'follower') : ''}
+        </p>
+        <div class="library-popup__actions">
+          <button type="button" class="btn btn--primary btn--small" data-show-owner="${esc(owner.id)}"
+                  data-owner-name="${esc(name)}"><span aria-hidden="true">↓</span> ${label}</button>
+          <a class="btn btn--ghost btn--small" href="library.html?id=${encodeURIComponent(owner.id)}">Apri la libreria <span aria-hidden="true">→</span></a>
+        </div>`;
+    }
+
+    /** I volumi di una libreria fra i risultati: filtro «Libreria: Nome»
+        (insieme a testo e generi), riquadro chiuso, pagina sui risultati */
+    function showOwnerBooks(id, name) {
+      ownerFilter = { id, name };
+      // L'area della mappa non serve piu': la libreria e' una sola
+      clearArea();
+      areaBtnWanted = false;
+      userChoseMap = true;
+      map.closePopup();
+      scrollOnSearch = 'results';
+      runSearch();
+    }
+
     /** Marcatori: uno per libreria, sulla posizione pubblica del
         proprietario (chi non la mostra non compare sulla mappa) */
     function updateMapMarkers(books) {
@@ -910,25 +1072,16 @@
           title: `${ownerName}: ${ownerBooks.length} ${ownerBooks.length === 1 ? 'volume' : 'volumi'}`,
           alt: ownerName,
         });
-        const booksList = ownerBooks.slice(0, 5).map((b) =>
-          `<li><a href="book-detail.html?id=${b.id}">${esc(b.title)}</a> <em>${esc(b.author)}</em></li>`
-        ).join('');
-        const info = libraryInfo.get(ownerId);
-        const starsLine = info && info.reviewsCount > 0
-          ? `<div style="margin: .3rem 0 .2rem;">${UI.renderStars(info.avgRating || 0, { count: info.reviewsCount, size: 'sm' })}</div>`
-          : '';
-        const available = ownerBooks.filter((b) => b.available).length;
-
-        m.bindPopup(`
-          <h4>${esc(owner.displayName || 'Libreria')}</h4>
-          ${starsLine}
-          <p class="popup-author">${esc(owner.city || '')}</p>
-          <p style="margin-top:.5rem; font-size:.85rem;">
-            <strong>${available}</strong> volum${available === 1 ? 'e' : 'i'} disponibil${available === 1 ? 'e' : 'i'}
-          </p>
-          <ul style="margin-top:.5rem; padding-left: 1.2rem; font-size:.85rem;">${booksList}</ul>
-          <a href="library.html?id=${encodeURIComponent(ownerId)}" style="font-size:.85rem;">→ Vai alla libreria</a>
-        `);
+        // Contenuto calcolato all'apertura (dati della libreria gia' arrivati)
+        // Scheda piu' stretta sul telefono; a sinistra resta libero lo
+        // spazio dei pulsanti dello zoom
+        const width = map.getSize().x < 420 ? 232 : 268;
+        m.bindPopup(() => libraryCard(owner, ownerBooks), {
+          className: 'library-popup',
+          minWidth: width,
+          maxWidth: width,
+          autoPanPaddingTopLeft: [52, 12],
+        });
         markersLayer.addLayer(m);
       });
     }
