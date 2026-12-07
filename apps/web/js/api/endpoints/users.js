@@ -37,6 +37,16 @@ export const users = {
     return apiClient.patch('/api/users/me', { body });
   },
 
+  /**
+   * POST /api/me/organization — trasforma l'account Persona in Ente.
+   * @param {object} body - { organization: { legalName, orgCategory, ... },
+   *                          displayName?, bio?, city?, lat?, lng?,
+   *                          locationPrecision?, confirmRepresentative: true }
+   */
+  becomeOrganization(body) {
+    return apiClient.post('/api/me/organization', { body });
+  },
+
   // ---------------------------------------------------------------------------
   // Reviews
   // ---------------------------------------------------------------------------

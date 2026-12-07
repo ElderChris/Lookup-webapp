@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- PWA meta tags -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#7a1e2b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lookup" />
+  <link rel="apple-touch-icon" href="/img/icon-180.png" />
+
+  <title>Diventa un ente — Lookup</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/auth-hint.js"></script>
+</head>
+<body>
+
+  <a href="#main" class="skip-link">Vai al contenuto principale</a>
+
+  <header class="site-header" role="banner">
+    <div class="site-header__inner">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
+        <span class="site-logo__mark" aria-hidden="true"></span>
+        <span class="site-logo__text">Lookup</span>
+      </a>
+      <button class="nav-toggle" aria-label="Apri menu" aria-expanded="false">☰</button>
+            <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="stats.html" class="nav-icon" aria-label="Statistiche"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 V10"/><path d="M10 20 V4"/><path d="M16 20 V13"/><path d="M22 20 V7"/><path d="M3 20 H23"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <section class="section container org-switch">
+      <span class="eyebrow">il tuo account</span>
+      <h1 style="font-size: 2.75rem; margin-bottom: 1rem;">
+        Diventa un <em style="color: var(--color-burgundy);">ente</em>
+      </h1>
+
+      <!-- Account gia' ente o amministratore -->
+      <div class="alert alert--info" id="org-already" role="status" hidden></div>
+
+      <!-- =========== 1. Cosa cambia =========== -->
+      <section class="builder-section" id="step-intro" aria-labelledby="intro-title" hidden>
+        <h2 id="intro-title">Cosa cambia</h2>
+        <p class="builder-section__lead">
+          Per biblioteche, associazioni, librerie indipendenti, centri culturali e scuole
+          che finora hanno usato Lookup con un account personale. Prima di chiederti i
+          dati, ecco cosa cambia.
+        </p>
+        <div class="org-switch__scroll">
+          <table class="org-switch__cmp">
+            <caption class="sr-only">Il profilo oggi, da persona, e dopo, da ente</caption>
+            <thead>
+              <tr><th scope="col"><span class="sr-only">Aspetto</span></th><th scope="col">Oggi (persona)</th><th scope="col">Dopo (ente)</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Pagina pubblica</th><td data-label="Oggi">nome e presentazione</td><td data-label="Dopo">in più denominazione, categoria, indirizzo, orari e contatti</td></tr>
+              <tr><th scope="row">Copertina della libreria</th><td data-label="Oggi">il colore scelto</td><td data-label="Dopo">il disegno della categoria di ente</td></tr>
+              <tr><th scope="row">Posizione sulla mappa</th><td data-label="Oggi" id="intro-precision">come l'hai scelta</td><td data-label="Dopo">resta così, se non indichi che il punto di oggi è la sede</td></tr>
+              <tr><th scope="row">Volumi, prestiti, recensioni, follower</th><td colspan="2">restano tutti</td></tr>
+              <tr><th scope="row">Post e recensioni già scritti</th><td colspan="2">compariranno con il nome dell'ente</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="org-switch__note">
+          Ti chiederemo denominazione, categoria, referente, indirizzo e orari dell'ente, una
+          presentazione e la dichiarazione di rappresentarlo. Riceverai un'email di conferma.
+          Per tornare persona servirà l'amministrazione.
+        </p>
+        <div class="org-switch__actions">
+          <a href="profile.html" class="btn btn--ghost">Annulla</a>
+          <button type="button" class="btn btn--primary" id="intro-next">Continua →</button>
+        </div>
+      </section>
+
+      <!-- =========== 2. Dati dell'ente =========== -->
+      <form class="form" id="org-convert-form" novalidate hidden>
+        <section class="builder-section" aria-labelledby="sec-org">
+          <h2 id="sec-org" tabindex="-1">Dati dell'ente</h2>
+          <p class="builder-section__lead">
+            Compaiono nella pagina pubblica dell'ente, nella scheda «Informazioni».
+          </p>
+          <div class="form__group">
+            <label class="form__label" for="org-legal-name">Denominazione ufficiale *</label>
+            <input type="text" id="org-legal-name" class="form__input"
+                   required maxlength="200" autocomplete="organization" />
+          </div>
+          <div class="form__row">
+            <div class="form__group">
+              <label class="form__label" for="org-category">Categoria di ente *</label>
+              <select id="org-category" class="form__select" required>
+                <option value="">Scegli…</option>
+              </select>
+            </div>
+            <div class="form__group">
+              <label class="form__label" for="org-contact">Referente *</label>
+              <input type="text" id="org-contact" class="form__input"
+                     required maxlength="120" autocomplete="name" />
+            </div>
+          </div>
+          <div class="form__group">
+            <label class="form__label" for="org-address">Indirizzo pubblico *</label>
+            <input type="text" id="org-address" class="form__input"
+                   required maxlength="200" autocomplete="off" />
+          </div>
+          <div class="form__group">
+            <label class="form__label" for="org-hours">Orari di apertura *</label>
+            <input type="text" id="org-hours" class="form__input"
+                   required maxlength="200" autocomplete="off"
+                   placeholder="Es. Lun–Ven 10:00–18:00 · Sab 10:00–13:00" />
+          </div>
+          <div class="form__row">
+            <div class="form__group">
+              <label class="form__label" for="org-website">Sito web</label>
+              <input type="url" id="org-website" class="form__input"
+                     maxlength="300" placeholder="https://…" autocomplete="url" />
+            </div>
+            <div class="form__group">
+              <label class="form__label" for="org-phone">Telefono pubblico</label>
+              <input type="tel" id="org-phone" class="form__input" maxlength="30" autocomplete="off" />
+            </div>
+          </div>
+          <div class="form__group">
+            <label class="form__label" for="org-email">Email pubblica dell'ente</label>
+            <input type="email" id="org-email" class="form__input" maxlength="255" autocomplete="off" />
+            <span class="form__help">Facoltativa, visibile a tutti: usa un indirizzo dell'ente, non quello di accesso.</span>
+          </div>
+        </section>
+
+        <section class="builder-section" aria-labelledby="sec-look">
+          <h2 id="sec-look">Come apparirà</h2>
+          <div class="form__group">
+            <label class="form__label" for="display-name">Nome visualizzato *</label>
+            <input type="text" id="display-name" class="form__input"
+                   required minlength="2" maxlength="100" />
+            <span class="form__help">Di solito il nome con cui l'ente è conosciuto: compare sulla mappa e accanto a post e recensioni.</span>
+          </div>
+          <div class="form__group">
+            <label class="form__label" for="bio">Presentazione dell'ente *</label>
+            <textarea id="bio" class="form__textarea" required minlength="20" maxlength="500"></textarea>
+            <span class="form__help">Tra 20 e 500 caratteri.</span>
+          </div>
+          <div class="form__group">
+            <label class="form__label" for="city">Città / Quartiere *</label>
+            <input type="text" id="city" class="form__input" required minlength="2" maxlength="150" />
+          </div>
+        </section>
+
+        <section class="builder-section" aria-labelledby="sec-place">
+          <h2 id="sec-place">Posizione sulla mappa</h2>
+          <p class="builder-section__lead" id="place-lead"></p>
+          <fieldset class="form__group" id="place-choice" style="border: 0; padding: 0;">
+            <legend class="sr-only">Posizione della sede</legend>
+            <div class="form__check">
+              <input type="radio" name="place" id="place-keep" value="keep" checked />
+              <label for="place-keep">Lascia la posizione come oggi: sposterò il punto sulla sede da Personalizza</label>
+            </div>
+            <div class="form__check">
+              <input type="radio" name="place" id="place-exact" value="exact" />
+              <label for="place-exact">Il punto di oggi è la sede dell'ente: mostralo esatto a tutti</label>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="builder-section" aria-labelledby="sec-confirm">
+          <h2 id="sec-confirm">Conferma</h2>
+          <div class="form__check">
+            <input type="checkbox" id="confirm-representative" required aria-required="true" />
+            <label for="confirm-representative">Dichiaro di rappresentare l'ente o di essere autorizzato a gestirne il profilo. *</label>
+          </div>
+          <div class="alert alert--error" id="convert-error" role="alert" hidden></div>
+          <div class="org-switch__actions">
+            <a href="profile.html" class="btn btn--ghost">Annulla</a>
+            <button type="submit" class="btn btn--primary" id="convert-btn">Trasforma in ente</button>
+          </div>
+        </section>
+      </form>
+
+      <!-- =========== 3. Fatto =========== -->
+      <section class="builder-section" id="step-done" aria-labelledby="done-title" hidden>
+        <h2 id="done-title" tabindex="-1">Fatto: ora sei un ente</h2>
+        <p id="done-text"></p>
+        <div class="org-switch__actions">
+          <a href="profile-setup.html" class="btn btn--ghost">Personalizza</a>
+          <a href="profile.html" class="btn btn--primary">Vai al profilo</a>
+        </div>
+      </section>
+    </section>
+
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <div>
+        <h4>Lookup</h4>
+        <p style="color: rgba(244,239,230,.7); font-size: .9rem;">
+          Condivisione dei libri privati e delle biblioteche di comunità, fra vicini.
+        </p>
+      </div>
+      <div>
+        <h4>Esplora</h4>
+        <a href="explore.html">Mappa dei libri</a>
+        <a href="stats.html">Statistiche</a>
+        <a href="loans.html" class="auth-only">I miei prestiti</a>
+      </div>
+      <div>
+        <h4>Partecipa</h4>
+        <a href="add-book.html" class="auth-only">Pubblica un libro</a>
+        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="register.html" class="guest-only">Iscriviti</a>
+        <a href="login.html" class="guest-only">Accedi</a>
+      </div>
+      <div>
+        <h4>Informazioni</h4>
+        <a href="privacy.html">Informativa sulla privacy</a>
+        <a href="terms.html">Termini di utilizzo</a>
+      </div>
+      <div class="site-footer__colophon">
+        <span>© 2026 Lookup</span>
+        <span>Codice con licenza GPL-3.0<span data-app-version></span></span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/api-bootstrap.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const me = await window.LB_UI.requireUser('login.html');
+      if (!me) return;
+      // «Nuovo» nel menu dell'avatar si spegne dopo la prima visita
+      try { localStorage.setItem('lb_org_page_seen', '1'); } catch (_) { /* facoltativo */ }
+
+      const $ = (id) => document.getElementById(id);
+      const already = $('org-already');
+      if (me.accountType === 'organization' || me.isAdmin) {
+        already.innerHTML = me.isAdmin
+          ? "L'account di amministrazione non si trasforma in ente."
+          : 'Il tuo account è già un ente. Puoi modificarne i dati da <a href="profile-setup.html">Personalizza</a>.';
+        already.hidden = false;
+        return;
+      }
+
+      let profile;
+      try {
+        profile = await window.LB_API.users.getMe();
+      } catch (err) {
+        console.debug(`[diventa-ente] profilo non caricato: ${err.code || err.message}`);
+        already.className = 'alert alert--error';
+        already.textContent = 'Server non raggiungibile: riprova tra poco.';
+        already.hidden = false;
+        return;
+      }
+
+      const PRECISION = {
+        0: 'nascosta',
+        1: 'solo la città',
+        2: 'zona di circa 200\u00a0m',
+        3: 'punto esatto',
+      };
+      const precision = profile.locationPrecision ?? 2;
+      const hasPlace = profile.lat != null && profile.lng != null;
+      $('intro-precision').textContent = PRECISION[precision];
+      $('place-lead').textContent = hasPlace
+        ? `Oggi la tua libreria compare sulla mappa con questa precisione: ${PRECISION[precision]}. Il punto è quello che hai scelto da persona: rendilo esatto solo se è davvero la sede dell'ente.`
+        : 'Non hai ancora scelto un punto sulla mappa: potrai indicare la sede da Personalizza, con la precisione che preferisci.';
+      if (!hasPlace || precision === 3) $('place-choice').hidden = true;
+
+      $('step-intro').hidden = false;
+      $('intro-next').addEventListener('click', () => {
+        $('step-intro').hidden = true;
+        $('org-convert-form').hidden = false;
+        $('sec-org').focus();
+      });
+
+      // Campi precompilati con i dati di oggi
+      const cat = $('org-category');
+      Object.entries(window.LB_UI.ORG_CATEGORIES).forEach(([key, label]) => cat.add(new Option(label, key)));
+      $('org-contact').value = profile.displayName || '';
+      $('display-name').value = profile.displayName || '';
+      $('bio').value = profile.bio || '';
+      $('city').value = profile.city || '';
+      // Il nome visualizzato segue la denominazione finche' non lo si cambia
+      let nameTouched = false;
+      $('display-name').addEventListener('input', () => { nameTouched = true; });
+      $('org-legal-name').addEventListener('input', (e) => {
+        if (!nameTouched) $('display-name').value = e.target.value.slice(0, 100);
+      });
+
+      const form = $('org-convert-form');
+      UI.attachLiveValidation(form);
+      const errorBox = $('convert-error');
+      const value = (id) => $(id).value.trim();
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox.hidden = true;
+        form.querySelectorAll('input, select, textarea').forEach((f) => f.classList.add('touched'));
+        if (!form.checkValidity()) {
+          const first = form.querySelector(':invalid');
+          first?.focus();
+          errorBox.textContent = 'Controlla i campi segnati: alcuni dati obbligatori mancano o non sono validi.';
+          errorBox.hidden = false;
+          return;
+        }
+        const organization = {
+          legalName: value('org-legal-name'),
+          orgCategory: cat.value,
+          contactPerson: value('org-contact'),
+          publicAddress: value('org-address'),
+          openingHours: value('org-hours'),
+        };
+        if (value('org-website')) organization.website = value('org-website');
+        if (value('org-phone')) organization.publicPhone = value('org-phone');
+        if (value('org-email')) organization.publicEmail = value('org-email');
+        const body = {
+          organization,
+          displayName: value('display-name'),
+          bio: value('bio'),
+          city: value('city'),
+          confirmRepresentative: true,
+        };
+        if (!$('place-choice').hidden && $('place-exact').checked) body.locationPrecision = 3;
+
+        const btn = $('convert-btn');
+        btn.disabled = true;
+        btn.textContent = 'Trasformazione…';
+        try {
+          await window.LB_API.users.becomeOrganization(body);
+          await window.LB_UI.refreshCurrentUser();
+          form.hidden = true;
+          $('done-text').textContent =
+            `Il profilo ora è l'ente «${organization.legalName}». Volumi, prestiti, recensioni e follower sono rimasti; ti abbiamo scritto all'indirizzo dell'account.`;
+          $('step-done').hidden = false;
+          $('done-title').focus();
+          document.querySelector('#nav-org-item')?.setAttribute('hidden', '');
+        } catch (err) {
+          const MESSAGES = {
+            MODERATION_CASE_OPEN: 'Durante una segnalazione in corso sulla tua libreria il tipo di account non cambia: riprova quando il caso è chiuso.',
+            ALREADY_ORGANIZATION: 'Il tuo account è già un ente.',
+            RATE_LIMITED: 'Troppi tentativi: riprova tra un po\'.',
+          };
+          errorBox.textContent = MESSAGES[err.code] || err.message || 'Trasformazione non riuscita: riprova.';
+          errorBox.hidden = false;
+          btn.disabled = false;
+          btn.textContent = 'Trasforma in ente';
+        }
+      });
+    });
+  </script>
+</body>
+</html>
