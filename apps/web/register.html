@@ -63,6 +63,17 @@
 
       <h1 class="register-title">Crea la tua <em>libreria</em></h1>
 
+      <!-- Chi arriva dal cuore di un volume: iscrizione normale, poi il
+           volume finisce fra i salvati -->
+      <div class="intent-banner" id="like-banner" role="status" hidden>
+        <span class="intent-banner__icon" aria-hidden="true">♥</span>
+        <div>
+          <strong>Il volume ti aspetta fra i salvati.</strong>
+          Dopo la conferma dell'email torni al volume, che finisce fra i tuoi salvati:
+          ti avvisiamo quando torna disponibile.
+        </div>
+      </div>
+
       <!-- Banner mostrato a chi arriva da una richiesta di prestito interrotta -->
       <div class="intent-banner" id="intent-banner" role="status" hidden>
         <span class="intent-banner__icon" aria-hidden="true">📖</span>
@@ -488,10 +499,22 @@
       /* ----- Intento "prestito" ----- */
       const params = new URLSearchParams(location.search);
       const isBorrowIntent = params.get('intent') === 'borrow';
-      const pendingBookId =
-        parseInt(params.get('book'), 10) || parseInt(sessionStorage.getItem('pending_loan_book'), 10) || null;
+      // Dal cuore di un volume (?intent=like): iscrizione completa, poi il
+      // volume fra i salvati (book-detail.html?like=1)
+      const likedBookId = params.get('intent') === 'like' ? parseInt(params.get('book'), 10) || null : null;
+      const pendingBookId = likedBookId
+        ? null
+        : parseInt(params.get('book'), 10) || parseInt(sessionStorage.getItem('pending_loan_book'), 10) || null;
       // Pagina in cui proseguire dopo la conferma dell'email
-      const nextPath = pendingBookId ? `/book-detail.html?id=${pendingBookId}&loan=1` : '/profile.html';
+      const nextPath = likedBookId
+        ? `/book-detail.html?id=${likedBookId}&like=1`
+        : pendingBookId
+          ? `/book-detail.html?id=${pendingBookId}&loan=1`
+          : '/profile.html';
+      if (likedBookId) {
+        document.getElementById('like-banner').hidden = false;
+        document.getElementById('login-link').href = `login.html?next=${encodeURIComponent(nextPath)}`;
+      }
       if (pendingBookId) {
         document.getElementById('login-link').href = `login.html?next=${encodeURIComponent(nextPath)}`;
       }
@@ -794,14 +817,16 @@
       }
 
       function showCheckEmail(email) {
-        document.querySelectorAll('.wizard-steps, #wizard-form, #intent-banner, .auth-switch--top').forEach((el) => {
+        document.querySelectorAll('.wizard-steps, #wizard-form, #intent-banner, #like-banner, .auth-switch--top').forEach((el) => {
           el.hidden = true;
         });
         errorBox.hidden = true;
         document.getElementById('check-email-address').textContent = email;
         document.getElementById('check-email-next').textContent = pendingBookId
           ? ': poi tornerai al volume per completare la richiesta di prestito'
-          : '';
+          : likedBookId
+            ? ': poi tornerai al volume, che troverai fra i salvati'
+            : '';
         const panel = document.getElementById('check-email');
         panel.hidden = false;
         panel.focus();

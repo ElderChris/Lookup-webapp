@@ -342,12 +342,7 @@
         document.getElementById('like-count').textContent = `(${likesCount})`;
       }
       paintLike();
-      likeBtn.addEventListener('click', async () => {
-        if (!me) {
-          UI.toast('Iscriviti per salvare i preferiti ed essere avvisato sulla disponibilità.', 'info');
-          setTimeout(() => (location.href = `register.html?intent=borrow&book=${id}`), 1100);
-          return;
-        }
+      async function toggleLike() {
         likeBtn.disabled = true;
         try {
           const res = liked ? await window.LB_API.books.unlike(id) : await window.LB_API.books.like(id);
@@ -362,7 +357,25 @@
         } finally {
           likeBtn.disabled = false;
         }
+      }
+      likeBtn.addEventListener('click', async () => {
+        if (!me) {
+          // Iscrizione normale (non quella rapida del prestito): dopo la
+          // conferma dell'email si torna qui e il volume finisce fra i salvati
+          UI.toast('Iscriviti per salvare i preferiti ed essere avvisato sulla disponibilità.', 'info');
+          setTimeout(() => (location.href = `register.html?intent=like&book=${id}`), 1100);
+          return;
+        }
+        await toggleLike();
       });
+      // Ritorno dall'iscrizione cominciata con il cuore (?like=1): il volume
+      // finisce fra i salvati (se non lo e' gia') e il parametro sparisce
+      const returnParams = new URLSearchParams(location.search);
+      if (returnParams.get('like') === '1') {
+        returnParams.delete('like');
+        history.replaceState(null, '', `${location.pathname}?${returnParams}`);
+        if (me && !liked) toggleLike();
+      }
 
       // === Eliminazione (solo proprietario; l'admin usa il pannello) ===
       document.getElementById('delete-book-btn')?.addEventListener('click', async (e) => {
