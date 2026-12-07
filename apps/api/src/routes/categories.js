@@ -2,7 +2,9 @@
 // src/routes/categories.js
 // =============================================================================
 // Generi dei libri (categorie BISAC, tassonomia in prisma/taxonomy.mjs):
-// lista piatta con il genitore (macro-area) e il numero di volumi attivi.
+// lista piatta con il genitore (macro-area) e il numero di volumi attivi:
+// `booksCount` quelli del genere stesso, `totalBooksCount` anche quelli dei
+// sottogeneri, ciascuno contato una volta (menu «Generi» della barra).
 // Pubblico, non paginato (circa 80 righe).
 //
 // Usi: scelta dei generi in Pubblica volume ed Esplora, distribuzione per
@@ -40,6 +42,7 @@ export default async function categoriesRoutes(fastify) {
                     parentName: { type: ['string', 'null'] },
                     sortOrder: { type: 'integer' },
                     booksCount: { type: 'integer' },
+                    totalBooksCount: { type: 'integer' },
                   },
                   required: ['id', 'name', 'slug'],
                 },
@@ -50,7 +53,7 @@ export default async function categoriesRoutes(fastify) {
       },
     },
     async () => {
-      const [rows, counts] = await Promise.all([
+      const [rows, counts, totals] = await Promise.all([
         fastify.prisma.category.findMany({
           where: { isActive: true },
           select: {
@@ -71,13 +74,26 @@ export default async function categoriesRoutes(fastify) {
           where: { book: { status: 'active', owner: { status: 'active' } } },
           _count: { _all: true },
         }),
+        // Volumi attivi per macro-area, sottogeneri compresi: un volume con
+        // due sottogeneri della stessa area conta una volta (due livelli)
+        fastify.prisma.$queryRaw`
+          SELECT COALESCE(c.parent_id, c.id) AS "categoryId",
+                 COUNT(DISTINCT bc.book_id)::int AS "count"
+          FROM book_categories bc
+          JOIN categories c ON c.id = bc.category_id
+          JOIN books b ON b.id = bc.book_id
+          JOIN users u ON u.id = b.owner_id
+          WHERE b.status = 'active' AND u.status = 'active'
+          GROUP BY 1`,
       ]);
       const byCategory = new Map(counts.map((c) => [c.categoryId, c._count._all]));
+      const byArea = new Map(totals.map((t) => [t.categoryId, t.count]));
       return {
         data: rows.map(({ parent, ...c }) => ({
           ...c,
           parentName: parent ? parent.name : null,
           booksCount: byCategory.get(c.id) || 0,
+          totalBooksCount: c.parentId ? byCategory.get(c.id) || 0 : byArea.get(c.id) || 0,
         })),
       };
     }

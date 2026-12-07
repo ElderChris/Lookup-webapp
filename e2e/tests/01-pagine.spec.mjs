@@ -261,14 +261,54 @@ test.describe('pagine da ospite', () => {
   test('esplora: la ricerca trova anche con un errore di battitura', async ({ page }) => {
     // Invio subito, anche mentre la pagina carica ancora la mappa
     await page.goto('/explore.html', { waitUntil: 'domcontentloaded' });
-    await page.fill('input[type="search"]', 'Calvno');
+    await page.fill('#site-search-q', 'Calvno');
     await page.keyboard.press('Enter');
     await expect(page.locator('.result-item__title')).toContainText(['Le città invisibili']);
   });
 
+  test('barra in alto: la ricerca porta a Esplora con i risultati', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.fill('#site-search-q', 'Camilleri');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/explore\.html\?q=Camilleri$/);
+    await expect(page.locator('#site-search-q')).toHaveValue('Camilleri');
+    await expect(page.locator('.result-item__author')).toHaveText([
+      /Andrea Camilleri/,
+      /Andrea Camilleri/,
+    ]);
+    // In Esplora la stessa casella cerca senza ricaricare e aggiorna l'indirizzo
+    await page.evaluate(() => (globalThis.__stessaPagina = true));
+    await page.fill('#site-search-q', 'Gattopardo');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.result-item__title')).toHaveText(['Il Gattopardo']);
+    await expect(page).toHaveURL(/\?q=Gattopardo$/);
+    expect(await page.evaluate(() => globalThis.__stessaPagina)).toBe(true);
+  });
+
+  test('barra in alto: «Generi» apre le macro-aree con i volumi e porta a Esplora', async ({
+    page,
+  }) => {
+    await page.goto('/stats.html');
+    const btn = page.locator('.site-search__genres-btn');
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    const narrativa = page.locator('.site-search__menu a', { hasText: 'Narrativa' });
+    await expect(narrativa).toHaveAttribute('href', 'explore.html?cat=narrativa');
+    expect(Number(await narrativa.locator('small').textContent())).toBeGreaterThan(0);
+    // Esc chiude e riporta il focus sul pulsante
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.site-search__menu')).toBeHidden();
+    await expect(btn).toBeFocused();
+    await btn.click();
+    await narrativa.click();
+    await expect(page).toHaveURL(/\/explore\.html\?cat=narrativa$/);
+    await expect(page.locator('#search-tags .tag-chip')).toHaveCount(1);
+    await expect.poll(() => page.locator('.result-item').count()).toBeGreaterThan(0);
+  });
+
   test('esplora: un link con ?q= mostra subito i risultati', async ({ page }) => {
     await page.goto('/explore.html?q=Gattopardo');
-    await expect(page.locator('#search-query')).toHaveValue('Gattopardo');
+    await expect(page.locator('#site-search-q')).toHaveValue('Gattopardo');
     await expect(page.locator('.result-item__title')).toContainText(['Il Gattopardo']);
   });
 
@@ -297,7 +337,7 @@ test.describe('pagine da ospite', () => {
   test('esplora: ISBN con i trattini e testo insieme a un comune', async ({ page }) => {
     await page.goto(`/explore.html?q=${encodeURIComponent('978-88-07-88382-8')}`);
     await expect(page.locator('.result-item__title')).toHaveText(['Il Gattopardo']);
-    await page.fill('#search-query', 'Camilleri a Napoli');
+    await page.fill('#site-search-q', 'Camilleri a Napoli');
     await page.keyboard.press('Enter');
     await expect(page.locator('#search-place')).toContainText('Volumi per «Camilleri» vicino a');
     await expect(page.locator('.result-item__author')).toHaveText([
@@ -341,7 +381,7 @@ test.describe('pagine da ospite', () => {
       await page.locator('#search-radius').fill('2');
       await expect(page.locator('#radius-label')).toHaveText('entro 2 km');
       await expect(page.locator('path.search-radius-circle')).toHaveCount(1);
-      await page.fill('#search-query', 'Napoli');
+      await page.fill('#site-search-q', 'Napoli');
       await page.keyboard.press('Enter');
       const within = await page.locator('.result-item').count();
       await page.locator('#search-radius').fill('0');

@@ -1749,6 +1749,98 @@ export const UI = {
       .join('');
   },
 
+  /**
+   * Ricerca nella barra in alto (tutte le pagine): il modulo porta a
+   * explore.html?q=… da solo; qui solo il menu «Generi», letto dal server
+   * alla prima apertura, con i volumi di ogni macro-area (sottogeneri
+   * compresi). Si chiude con Esc, con un clic fuori o uscendo con il Tab.
+   */
+  initSiteSearch() {
+    const form = document.querySelector('.site-search');
+    if (!form) return;
+    const btn = form.querySelector('.site-search__genres-btn');
+    const menu = form.querySelector('.site-search__menu');
+    if (!btn || !menu) return;
+    let loaded = false;
+
+    const links = () => [...menu.querySelectorAll('a')];
+    async function fill() {
+      if (loaded) return;
+      menu.innerHTML =
+        '<p class="site-search__menu-msg" style="padding: 6px 16px;">Caricamento…</p>';
+      try {
+        const all = await window.LB_API.categories.all();
+        const areas = all
+          .filter((c) => c.parentId == null)
+          .sort(
+            (a, b) =>
+              (b.totalBooksCount || 0) - (a.totalBooksCount || 0) ||
+              a.name.localeCompare(b.name, 'it')
+          );
+        const esc = (v) => UI._escapeHtml(v);
+        menu.innerHTML = `<ul>${areas
+          .map((c) => {
+            const n = c.totalBooksCount || 0;
+            const label = n === 1 ? '1 volume' : `${n} volumi`;
+            return `<li><a href="explore.html?cat=${encodeURIComponent(c.slug)}"${n ? '' : ' class="is-empty"'}>${esc(c.name)}<small aria-label="${label}">${n}</small></a></li>`;
+          })
+          .join('')}</ul>
+          <div class="site-search__menu-all"><a href="explore.html#search-tags">Tutti i generi e sottogeneri →</a></div>`;
+        loaded = true;
+      } catch (_) {
+        menu.innerHTML =
+          '<p style="padding: 6px 16px;">Generi non disponibili: riprova tra poco.</p>';
+      }
+    }
+    function open() {
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      fill();
+    }
+    function close(focusButton = false) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      if (focusButton) btn.focus();
+    }
+    btn.addEventListener('click', () => (menu.hidden ? open() : close()));
+    document.addEventListener('click', (e) => {
+      if (!form.querySelector('.site-search__genres').contains(e.target)) close();
+    });
+    form.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) {
+        e.preventDefault();
+        close(true);
+        return;
+      }
+      // Frecce su e giu' fra le voci del menu aperto
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !menu.hidden) {
+        const items = links();
+        if (!items.length) return;
+        e.preventDefault();
+        const i = items.indexOf(document.activeElement);
+        const next =
+          e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+        items[i === -1 && e.key === 'ArrowDown' ? 0 : next].focus();
+      }
+    });
+    form.querySelector('.site-search__genres').addEventListener('focusout', (e) => {
+      if (!e.relatedTarget || !form.querySelector('.site-search__genres').contains(e.relatedTarget))
+        close();
+    });
+    // Campo vuoto fuori da Esplora: si apre Esplora senza ricerca (la mappa
+    // di tutte le librerie) invece di un indirizzo con ?q= vuoto. In Esplora
+    // la ricerca la gestisce la pagina.
+    const onExplore = /\/explore\.html$/.test(location.pathname);
+    form.addEventListener('submit', (e) => {
+      const input = form.querySelector('input[name="q"]');
+      if (!onExplore && !input.value.trim()) {
+        e.preventDefault();
+        location.href = 'explore.html';
+      }
+    });
+  },
+
   /** Gestione navigazione mobile */
   /**
    * Animazione del logo: a ogni passaggio del mouse (o focus da tastiera)
