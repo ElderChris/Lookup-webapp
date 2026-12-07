@@ -8,6 +8,7 @@
 //   GET    /api/me/loans/received         Richieste ricevute come lender
 //   GET    /api/loans/:id                 Dettaglio (participant only)
 //   PATCH  /api/loans/:id                 Transizione di stato (action)
+//   POST   /api/loans/:id/debug-advance   Debug: passo successivo (LOAN_DEBUG)
 //   POST   /api/loans/:id/messages        Aggiungi messaggio
 //   POST   /api/loans/:id/read            Segna come letti i messaggi
 //   GET    /api/loans/:id/messages        Storico messaggi (paginated)
@@ -74,6 +75,20 @@ const TRANSITIONS = {
   },
 };
 
+// Debug (fase di prova, scelta di Chris dic 2026): il passo successivo di un
+// prestito in corso, eseguito al posto di chi dovrebbe farlo, con la stessa
+// logica (notifiche, email, disponibilita' del volume, scadenza). Attivo
+// finche' LOAN_DEBUG non vale 'false'.
+const DEBUG_NEXT = {
+  requested: 'accept',
+  confirmed: 'mark_borrowed',
+  borrowed: 'mark_returning',
+  returning: 'mark_returned',
+};
+export function loanDebugEnabled() {
+  return process.env.LOAN_DEBUG !== 'false';
+}
+
 // -----------------------------------------------------------------------------
 // Helper: DTO
 // -----------------------------------------------------------------------------
@@ -118,6 +133,8 @@ function loanDto(loan, currentUserId, unreadCount = 0) {
     daysRequested: loan.daysRequested ?? null,
     deadline: loan.deadline ?? null,
     reminderSentAt: loan.reminderSentAt ?? null,
+    // Pulsante di debug «avanza» (vedi DEBUG_NEXT)
+    debugAdvance: loanDebugEnabled() && Boolean(DEBUG_NEXT[loan.status]),
     timestamps: {
       requested: loan.requestedAt,
       confirmed: loan.confirmedAt,
@@ -235,6 +252,84 @@ function requireParticipant(loan, userId) {
 // -----------------------------------------------------------------------------
 // Plugin Fastify
 // -----------------------------------------------------------------------------
+
+/**
+ * Applica una transizione gia' validata (stato e ruolo): stato e data,
+ * scadenza alla consegna, disponibilita' del volume, metrica, notifica
+ * all'altra persona, avviso a chi ha messo «mi piace» quando torna.
+ * Usata da PATCH /api/loans/:id e dal debug (che agisce al posto di chi
+ * dovrebbe fare il passo: `actorRole`/`actorId`).
+ */
+async function applyTransition(fastify, request, { loan, action, actorRole, actorId, reason }) {
+  const transition = TRANSITIONS[action];
+  const id = loan.id;
+  // 3. Applica transizione + side effect su book.available in transazione
+  // salva rejectReason quando action='reject' e reason fornita.
+  const updateData = {
+    status: transition.to,
+    [transition.timestampField]: new Date(),
+  };
+  if (action === 'reject' && typeof reason === 'string' && reason.trim().length > 0) {
+    updateData.rejectReason = reason.trim();
+  }
+  // quando il libro passa a 'borrowed', calcola la deadline
+  // (borrowedAt + daysRequested giorni) per abilitare il job overdue-loans.
+  // Se daysRequested non e' valorizzato (prestiti creati prima della durata), usa 14 giorni default.
+  if (action === 'mark_borrowed') {
+    const days = loan.daysRequested || 14;
+    const deadline = new Date();
+    deadline.setDate(deadline.getDate() + days);
+    updateData.deadline = deadline;
+    // reset reminderSentAt in caso il libro riparta dopo essere stato returned
+    updateData.reminderSentAt = null;
+  }
+
+  const ops = [
+    fastify.prisma.loanRequest.update({
+      where: { id },
+      data: updateData,
+      include: LOAN_INCLUDE,
+    }),
+  ];
+  if (typeof transition.bookAvailable === 'boolean') {
+    ops.push(
+      fastify.prisma.book.update({
+        where: { id: loan.bookId },
+        data: { available: transition.bookAvailable },
+      })
+    );
+  }
+
+  const [updated] = await fastify.prisma.$transaction(ops);
+
+  // metrics — transizione di stato
+  loansTransitions.labels(action).inc();
+
+  // Notifica all'altro partecipante (non-blocking)
+  const recipientId = actorRole === 'requester' ? loan.lenderId : loan.requesterId;
+  await notifyLoanStatusChange(
+    { prisma: fastify.prisma, log: request.log },
+    {
+      action,
+      actorId,
+      recipientId,
+      bookId: loan.bookId,
+      loanId: updated.id,
+      bookTitle: updated.book.title,
+      actorDisplayName:
+        actorRole === 'requester' ? updated.requester.displayName : updated.lender.displayName,
+    }
+  );
+
+  // Volume di nuovo disponibile: avviso a chi gli ha messo "mi piace"
+  if (action === 'mark_returned') {
+    await notifyBookAvailable(
+      { prisma: fastify.prisma, log: request.log },
+      { bookId: loan.bookId, excludeUserIds: [loan.requesterId] }
+    );
+  }
+  return updated;
+}
 
 export default async function loansRoutes(fastify) {
   // ===========================================================================
@@ -593,72 +688,78 @@ export default async function loansRoutes(fastify) {
         });
       }
 
-      // 3. Applica transizione + side effect su book.available in transazione
-      // salva rejectReason quando action='reject' e reason fornita.
-      const updateData = {
-        status: transition.to,
-        [transition.timestampField]: new Date(),
-      };
-      if (action === 'reject' && typeof reason === 'string' && reason.trim().length > 0) {
-        updateData.rejectReason = reason.trim();
+      const updated = await applyTransition(fastify, request, {
+        loan,
+        action,
+        actorRole: role,
+        actorId: userId,
+        reason,
+      });
+      const unread = await unreadCounts(fastify.prisma, userId, [updated.id]);
+      return loanDto(updated, userId, unread.get(updated.id) ?? 0);
+    }
+  );
+
+  // ===========================================================================
+  // POST /api/loans/:id/debug-advance — Debug: passo successivo del prestito
+  // ===========================================================================
+  // Solo in questa fase di prova (LOAN_DEBUG diverso da 'false'). Uno dei due
+  // partecipanti fa avanzare il prestito di un passo, anche quando toccherebbe
+  // all'altro: accettazione, consegna, avvio della restituzione, conferma.
+  // Stessa logica delle azioni normali; la notifica arriva all'altra persona
+  // come se il passo l'avesse fatto chi doveva.
+  fastify.post(
+    '/api/loans/:id/debug-advance',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          properties: { id: { type: 'integer', minimum: 1 } },
+          required: ['id'],
+        },
+      },
+    },
+    async (request, reply) => {
+      const userId = await requireUserId(request);
+      if (!loanDebugEnabled()) {
+        return reply.status(403).send({
+          error: {
+            code: 'LOAN_DEBUG_DISABLED',
+            message: 'Il pulsante di debug dei prestiti è disattivato',
+          },
+        });
       }
-      // quando il libro passa a 'borrowed', calcola la deadline
-      // (borrowedAt + daysRequested giorni) per abilitare il job overdue-loans.
-      // Se daysRequested non e' valorizzato (prestiti creati prima della durata), usa 14 giorni default.
-      if (action === 'mark_borrowed') {
-        const days = loan.daysRequested || 14;
-        const deadline = new Date();
-        deadline.setDate(deadline.getDate() + days);
-        updateData.deadline = deadline;
-        // reset reminderSentAt in caso il libro riparta dopo essere stato returned
-        updateData.reminderSentAt = null;
+      const { id } = request.params;
+      const loan = await fastify.prisma.loanRequest.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          status: true,
+          requesterId: true,
+          lenderId: true,
+          bookId: true,
+          daysRequested: true,
+        },
+      });
+      if (!loan) {
+        return reply.status(404).send({
+          error: { code: 'NOT_FOUND', message: `Prestito con id ${id} non trovato` },
+        });
       }
-
-      const ops = [
-        fastify.prisma.loanRequest.update({
-          where: { id },
-          data: updateData,
-          include: LOAN_INCLUDE,
-        }),
-      ];
-      if (typeof transition.bookAvailable === 'boolean') {
-        ops.push(
-          fastify.prisma.book.update({
-            where: { id: loan.bookId },
-            data: { available: transition.bookAvailable },
-          })
-        );
+      requireParticipant(loan, userId);
+      const action = DEBUG_NEXT[loan.status];
+      if (!action) {
+        return reply.status(400).send({
+          error: {
+            code: 'LOAN_FINISHED',
+            message: 'Il prestito è concluso: non ci sono passi successivi',
+          },
+        });
       }
-
-      const [updated] = await fastify.prisma.$transaction(ops);
-
-      // metrics — transizione di stato
-      loansTransitions.labels(action).inc();
-
-      // Notifica all'altro partecipante (non-blocking)
-      const recipientId = role === 'requester' ? loan.lenderId : loan.requesterId;
-      await notifyLoanStatusChange(
-        { prisma: fastify.prisma, log: request.log },
-        {
-          action,
-          actorId: userId,
-          recipientId,
-          bookId: loan.bookId,
-          loanId: updated.id,
-          bookTitle: updated.book.title,
-          actorDisplayName:
-            role === 'requester' ? updated.requester.displayName : updated.lender.displayName,
-        }
-      );
-
-      // Volume di nuovo disponibile: avviso a chi gli ha messo "mi piace"
-      if (action === 'mark_returned') {
-        await notifyBookAvailable(
-          { prisma: fastify.prisma, log: request.log },
-          { bookId: loan.bookId, excludeUserIds: [loan.requesterId] }
-        );
-      }
-
+      const actorRole = TRANSITIONS[action].by;
+      const actorId = actorRole === 'lender' ? loan.lenderId : loan.requesterId;
+      request.log.warn({ loanId: id, userId, action }, '[debug] prestito avanzato di un passo');
+      const updated = await applyTransition(fastify, request, { loan, action, actorRole, actorId });
       const unread = await unreadCounts(fastify.prisma, userId, [updated.id]);
       return loanDto(updated, userId, unread.get(updated.id) ?? 0);
     }

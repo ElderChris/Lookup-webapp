@@ -374,6 +374,18 @@
         return '';
       }
 
+      // Debug: chi farebbe il passo successivo e cosa succede
+      function debugNextLabel(loan) {
+        const lender = esc(loan.lender?.displayName || 'il prestatore');
+        const requester = esc(loan.requester?.displayName || 'chi ha chiesto il prestito');
+        return {
+          requested: `${lender} accetta la richiesta`,
+          confirmed: `${lender} consegna il volume`,
+          borrowed: `${requester} avvia la restituzione`,
+          returning: `${lender} conferma la restituzione`,
+        }[loan.status] || '';
+      }
+
       function renderLoanDetail(loan) {
         const book = loan.book || {};
         const other = otherOf(loan);
@@ -438,6 +450,21 @@
               </div>` : ''}
             ${loan.status === 'closed' ? '<div class="loan-card__cancelled">Prestito chiuso senza restituzione: l\'account dell\'altra persona era stato bloccato.</div>' : ''}
             ${!['rejected', 'cancelled', 'closed'].includes(loan.status) ? timeline : ''}
+
+            ${loan.debugAdvance ? `
+              <div class="loan-sim" role="group" aria-labelledby="loan-sim-tag-${loan.id}">
+                <span class="loan-sim__tag" id="loan-sim-tag-${loan.id}">Debug · fase di prova</span>
+                <button type="button" class="btn btn--ghost btn--small loan-sim__btn"
+                        data-loan-action="debug-advance" data-loan-id="${loan.id}">
+                  <span aria-hidden="true">⏭</span> Avanza al passo successivo
+                </button>
+                <span class="loan-sim__hint">
+                  Prossimo passo: <strong>${debugNextLabel(loan)}</strong>. Il pulsante lo esegue
+                  subito, anche se tocca all'altra persona, con la logica vera: stato, notifiche,
+                  scadenza e disponibilità del volume. Serve solo per le prove e verrà tolto
+                  prima della messa in produzione.
+                </span>
+              </div>` : ''}
 
             <div class="loan-chat-mount" data-loan-id="${loan.id}"></div>
           </article>`;
@@ -529,6 +556,20 @@
         const action = btn.dataset.loanAction;
 
         if (action === 'start-return') { openReturnWizard(loanId); return; }
+        if (action === 'debug-advance') {
+          btn.disabled = true;
+          btn.closest('.loan-card')?.classList.add('is-simulating');
+          try {
+            const res = await window.LB_API.loans.debugAdvance(loanId);
+            window.LB_API.cache.invalidate('loans:');
+            UI.toast(`Debug: prestito passato a «${STATUS_LABELS[res.status] || res.status}».`, 'info');
+            await load();
+          } catch (err) {
+            UI.toast(err.message || 'Operazione non riuscita.', 'error');
+            btn.disabled = false;
+          }
+          return;
+        }
         if (action === 'close-returned' || action === 'close-unreturned') {
           const returned = action === 'close-returned';
           const lender = view.loans.find((l) => l.id === loanId)?.role === 'lender';

@@ -274,6 +274,12 @@ una in `apps/api/.env.example` (per esempio `RATE_LIMIT_MAX`, le richieste al
 minuto accettate da uno stesso indirizzo: 300 di base, `verify.ps1` lo porta
 a 3000 per i test nel browser).
 
+**Prima della messa in produzione** impostare `LOAN_DEBUG=false` (nel file
+`.env` principale per Docker, in `apps/api/.env` per l'API avviata a mano):
+spegne il pulsante di debug che, nella pagina dei prestiti, fa avanzare un
+prestito di un passo anche al posto dell'altra persona. Serve solo per le
+prove.
+
 ---
 
 ## Problemi comuni
