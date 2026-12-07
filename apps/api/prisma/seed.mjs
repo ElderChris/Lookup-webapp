@@ -552,6 +552,90 @@ const BOOKS = [
 // EXECUTION
 // =============================================================================
 
+// Post di prova: annunci di librerie e persone, cosi' seguendo qualcuno il
+// feed mostra subito qualcosa. Datati a ritroso rispetto al seed (giorni
+// fa), parlano dei volumi del seed.
+const POSTS = [
+  [
+    'p_seed_01',
+    'usr_biblio_sanita',
+    2,
+    "Da questa settimana la biblioteca è aperta anche il sabato mattina, dalle 10 alle 13. Nello scaffale all'ingresso trovate «Noi del rione Sanità» di Antonio Loffredo: chi vuole conoscere il quartiere comincia da lì.",
+  ],
+  [
+    'p_seed_02',
+    'usr_biblio_sanita',
+    12,
+    'Grazie a chi ci ha lasciato in dono una ventina di libri per ragazzi: li stiamo catalogando e a breve saranno disponibili al prestito.',
+  ],
+  [
+    'p_seed_03',
+    'usr_libreria_spacca',
+    1,
+    'In libreria trovate «Le città invisibili» di Calvino, edizione Mondadori: è disponibile al prestito, basta chiederlo dalla scheda del volume.',
+  ],
+  [
+    'p_seed_04',
+    'usr_libreria_spacca',
+    9,
+    "Giovedì sera lettura ad alta voce da «Gomorra», a vent'anni dall'uscita: posti limitati, prenotate in libreria.",
+  ],
+  [
+    'p_seed_05',
+    'usr_lettori_erranti',
+    3,
+    "Il gruppo di lettura di dicembre legge «Le otto montagne» di Paolo Cognetti. Ci vediamo l'ultimo mercoledì del mese: la copia dell'associazione è disponibile al prestito.",
+  ],
+  [
+    'p_seed_06',
+    'usr_centro_mezzo',
+    6,
+    "Il fondo sul Mezzogiorno si allarga: «I Viceré» di De Roberto è a disposizione di chi studia la Sicilia dell'Ottocento. Consultazione su appuntamento.",
+  ],
+  [
+    'p_seed_07',
+    'usr_chiara',
+    4,
+    "Riletto «La cognizione del dolore» dopo vent'anni: Gadda pretende pazienza e la ripaga tutta. Se qualcuno vuole provarci, la mia copia è libera.",
+  ],
+  [
+    'p_seed_08',
+    'usr_chiara',
+    15,
+    'Ho aggiunto alla libreria «Conversazione in Sicilia»: il mio Vittorini preferito.',
+  ],
+  [
+    'p_seed_09',
+    'usr_marco',
+    5,
+    "Maratona Montalbano: «La forma dell'acqua» e «Il cane di terracotta» sono di nuovo sullo scaffale, pronti per chi vuole cominciare dall'inizio.",
+  ],
+  [
+    'p_seed_10',
+    'usr_luca',
+    8,
+    'Per chi ama Napoli: «Il ventre di Napoli» della Serao è ancora attualissimo. Lo presto volentieri a chi abita in centro storico.',
+  ],
+  [
+    'p_seed_11',
+    'usr_giulia',
+    7,
+    "Le «Elegie duinesi» di Rilke, edizione Il Melangolo: una lettura da fare piano, un'elegia a sera.",
+  ],
+  [
+    'p_seed_12',
+    'usr_roberto',
+    10,
+    'Chi ha letto «1984» dovrebbe leggere anche le «Cronache della galassia» di Asimov: due futuri opposti, entrambi nella mia libreria a Pozzuoli.',
+  ],
+  [
+    'p_seed_13',
+    'usr_anna',
+    11,
+    'Nella mia libreria ci sono «I promessi sposi» nella versione definitiva del 1840: chi vuole rileggerli me lo chieda.',
+  ],
+];
+
 async function main() {
   console.log('🌱 Seed Lookup');
   console.log('═══════════════════════════════════════════════');
@@ -651,6 +735,13 @@ async function main() {
     });
   }
 
+  // 7b. Post (i follow li crea chi prova l'applicazione)
+  console.log(`📝 Inserimento ${POSTS.length} post...`);
+  for (const [id, authorId, daysAgo, content] of POSTS) {
+    const createdAt = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
+    await prisma.post.create({ data: { id, authorId, content, createdAt } });
+  }
+
   // 8. CRITICO: avanza le sequences Postgres a max(id)
   // -----------------------------------------------------------------------
   // Gli INSERT sopra usano ID hardcoded (books/categories 1, 2, ...).
@@ -694,6 +785,7 @@ async function main() {
   console.log('    SELECT COUNT(*) FROM users;       → 11');
   console.log('    SELECT COUNT(*) FROM books;       → 20');
   console.log('    SELECT COUNT(*) FROM categories;  → 81');
+  console.log('    SELECT COUNT(*) FROM posts;       → 13');
   console.log('');
 }
 
