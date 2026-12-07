@@ -4356,6 +4356,9 @@ a:hover { color: var(--color-burgundy-dk); }
   align-items: center;
   gap: 4px;
   margin: 0 0 var(--sp-4);
+  /* Sul telefono l'etichetta del voto va a capo invece di uscire */
+  flex-wrap: wrap;
+  row-gap: var(--sp-2);
 }
 .review-form__star {
   width: 32px; height: 32px;
