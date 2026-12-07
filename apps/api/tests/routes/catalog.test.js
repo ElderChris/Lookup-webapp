@@ -135,6 +135,28 @@ describe('GET /api/libraries', () => {
     expect(act).toEqual([...act].sort((a, b) => b - a));
   });
 
+  it('follower con account attivo (scheda sulla mappa di Esplora)', async () => {
+    const app = await buildTestApp();
+    const count = async () =>
+      (await app.inject({ method: 'GET', url: '/api/libraries' }))
+        .json()
+        .data.find((l) => l.id === SEED.USER_BIBLIOTECA_SANITA).followersCount;
+    const before = await count();
+    await prisma.follow.create({
+      data: { followerId: SEED.USER_MARCO, followedId: SEED.USER_BIBLIOTECA_SANITA },
+    });
+    try {
+      expect(await count()).toBe(before + 1);
+      await prisma.user.update({ where: { id: SEED.USER_MARCO }, data: { status: 'suspended' } });
+      expect(await count()).toBe(before);
+    } finally {
+      await prisma.user.update({ where: { id: SEED.USER_MARCO }, data: { status: 'active' } });
+      await prisma.follow.deleteMany({
+        where: { followerId: SEED.USER_MARCO, followedId: SEED.USER_BIBLIOTECA_SANITA },
+      });
+    }
+  });
+
   it("nascosta: nessuna citta' e nessuna distanza", async () => {
     const app = await buildTestApp();
     await prisma.user.update({ where: { id: SEED.USER_CHIARA }, data: { locationPrecision: 0 } });

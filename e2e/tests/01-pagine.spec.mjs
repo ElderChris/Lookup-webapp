@@ -223,12 +223,19 @@ test.describe('pagine da ospite', () => {
     await expect(areaBtn).toBeHidden();
     await page.click('.leaflet-control-zoom-in');
     await expect(areaBtn).toBeVisible();
-    // Da tastiera: il pulsante usato sparisce, il focus non torna all'inizio
+    // Da tastiera: il pulsante usato sparisce; la pagina scende ai
+    // risultati e il focus va sulla riga che li descrive
     await areaBtn.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#search-area-note')).toBeVisible();
     await expect(areaBtn).toBeHidden();
-    await expect(page.locator('#map')).toBeFocused();
+    await expect(page.locator('#results-context-text')).toBeFocused();
+    await expect(page.locator('#results-context-text')).toContainText("Nell'area della mappa");
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.getElementById('results-section').getBoundingClientRect().top)
+      )
+      .toBeLessThan(200);
     const inArea = await page.locator('.result-card').count();
     await page.locator('#area-off').focus();
     await page.keyboard.press('Enter');
@@ -238,6 +245,70 @@ test.describe('pagine da ospite', () => {
     await page.check('#search-available');
     await expect(page.locator('.result-card__loan')).toHaveCount(0);
     await expectNoMissingFields(page, 'explore.html (area)');
+  });
+
+  test('esplora: scheda della libreria sulla mappa e i suoi volumi fra i risultati', async ({
+    page,
+  }) => {
+    await page.goto('/explore.html');
+    await page.waitForLoadState('networkidle');
+    const areaBtn = page.locator('#search-area');
+    // Mappa spostata: compare «Cerca in quest'area»
+    await page.click('.leaflet-control-zoom-out');
+    await expect(areaBtn).toBeVisible();
+    // Scheda di una libreria: il pulsante si nasconde e non copre il nome
+    await page.locator('.leaflet-marker-icon:not(.map-cluster)').first().click();
+    const card = page.locator('.library-popup');
+    await expect(card).toBeVisible();
+    await expect(areaBtn).toBeHidden();
+    // Scheda intera sotto l'intestazione fissa (la pagina risale se serve)
+    await expect(card.locator('.library-popup__name')).toHaveText(/\S/);
+    await expect
+      .poll(async () => {
+        const header = await page.locator('.site-header').boundingBox();
+        const box = await card.boundingBox();
+        return box.y >= header.y + header.height;
+      })
+      .toBe(true);
+    const name = (await card.locator('.library-popup__name').textContent()).trim();
+    await expect(card.locator('.library-popup__kind')).not.toHaveText('');
+    await expect(card.locator('.library-popup__stats')).toContainText('volum');
+    await expect(card.locator('.library-popup__stats')).toContainText('follower');
+    await expect(card.locator('a[href^="library.html?id="]')).toHaveText(/Apri la libreria/);
+    // Chiusa la scheda il pulsante torna
+    await page.click('.library-popup .leaflet-popup-close-button');
+    await expect(areaBtn).toBeVisible();
+
+    // «Mostra i volumi»: filtro della libreria, solo i suoi volumi, pagina sui risultati
+    await page.locator('.leaflet-marker-icon:not(.map-cluster)').first().click();
+    await page.locator('.library-popup [data-show-owner]').click();
+    await expect(page.locator('.library-popup')).toHaveCount(0);
+    await expect(page).toHaveURL(/[?&]libreria=/);
+    await expect(page.locator('#active-filters')).toContainText(`Libreria: ${name}`);
+    await expect(page.locator('#results-context-text')).toContainText(`Volumi di ${name}`);
+    await expect(page.locator('#results-context-text')).toBeFocused();
+    await expect(page.locator('.result-card').first()).toBeVisible();
+    const owners = await page.locator('.result-card__owner').allTextContents();
+    expect(owners.length).toBeGreaterThan(0);
+    for (const o of owners) expect(o.trim()).toContain(name);
+    const url = page.url();
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.getElementById('results-section').getBoundingClientRect().top)
+      )
+      .toBeLessThan(200);
+
+    // La × toglie il filtro: si torna allo stato iniziale
+    await page.locator('#active-filters [data-remove="owner"]').click();
+    await expect(page).not.toHaveURL(/libreria=/);
+    await expect(page.locator('#results-section')).toBeHidden();
+
+    // Il link con ?libreria= riapre gli stessi volumi, con il nome nel filtro
+    await page.goto(url);
+    await expect(page.locator('#results-title')).toContainText(`Volumi di ${name}`);
+    await expect(page.locator('#active-filters')).toContainText(`Libreria: ${name}`);
+    await expect(page.locator('.result-card__owner')).toHaveCount(owners.length);
+    await expectNoMissingFields(page, 'explore.html (scheda libreria)');
   });
 
   test('libreria: catalogo in CSV e versione da stampare', async ({ page }) => {
