@@ -123,6 +123,20 @@ test.describe('accessibilità degli stati aperti', () => {
     await expectAccessible(page, 'pannello delle notifiche', '.notif');
   });
 
+  test('menu «Generi» della barra di ricerca', async ({ page }) => {
+    await open(page, 'index.html');
+    await page.click('.site-search__genres-btn');
+    await expect(page.locator('.site-search__menu a').first()).toBeVisible();
+    await expectAccessible(page, 'menu dei generi', '.site-search');
+  });
+
+  test('esplora: risultati con filtri attivi e «Come cercare» aperto', async ({ page }) => {
+    await open(page, 'explore.html?q=Napoli&cat=narrativa');
+    await expect(page.locator('.result-card').first()).toBeVisible();
+    await page.click('.explore-how summary');
+    await expectAccessible(page, 'explore.html con i risultati');
+  });
+
   test('statistiche: tabelle dei grafici aperte', async ({ page }) => {
     await open(page, 'stats.html');
     for (const summary of await page.locator('.chart-data summary').all()) await summary.click();

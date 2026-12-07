@@ -944,27 +944,7 @@ a:hover { color: var(--color-burgundy-dk); }
 .badge--removed { color: var(--color-burgundy); border-color: var(--color-burgundy); }
 
 /* ---- 16. Filtri ricerca -------------------------------- */
-.search-bar {
-  display: grid;
-  grid-template-columns: minmax(10rem, 15rem) 2fr 1fr auto;
-  align-items: start;
-  gap: var(--sp-3);
-  padding: var(--sp-4);
-  border: 1px solid var(--color-line);
-  background: rgba(255,255,255,0.4);
-  margin-bottom: var(--sp-6);
-}
-.search-bar .form__input,
-.search-bar .form__select { margin: 0; }
-/* "Usa la mia posizione" sotto la casella di ricerca (Esplora) */
-.search-bar__position {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2) var(--sp-3);
-  margin-top: var(--sp-2);
-}
-.search-bar__avail { margin-top: var(--sp-2); }
+/* Stato di «Usa la mia posizione» (Esplora) */
 .search-bar__position-status {
   font-size: var(--fs-xs);
   color: var(--color-ink-soft);
@@ -1106,7 +1086,6 @@ a:hover { color: var(--color-burgundy-dk); }
   .site-nav.open { display: flex; }
   .site-nav a { padding: var(--sp-3) 0; border-bottom: 1px solid var(--color-line); }
 
-  .search-bar { grid-template-columns: 1fr; }
   .form__row { grid-template-columns: 1fr; }
   .site-footer .container { grid-template-columns: 1fr; }
   .profile-header { grid-template-columns: 1fr; text-align: center; }
@@ -2897,198 +2876,144 @@ a:hover { color: var(--color-burgundy-dk); }
 [hidden] { display: none !important; }
 
 /* =====================================================================
-   27. risultati di ricerca a elenco (explore.html)
+   27. Esplora: intestazione, filtri a lato e griglia dei risultati
+   (impaginazione R2 scelta da Chris, dic 2026)
    ===================================================================== */
+.explore-head { padding-top: var(--sp-10); padding-bottom: var(--sp-4); }
+.explore-head__title { font-size: var(--fs-2xl); line-height: 1.1; margin-bottom: var(--sp-2); }
+.explore-head__title em { color: var(--color-burgundy); }
+.explore-head__title:focus { outline: none; }
+.explore-head__title:focus-visible { outline: 2px solid var(--color-burgundy); outline-offset: 4px; }
+.explore-head__lede { max-width: 62ch; color: var(--color-ink-soft); margin-bottom: var(--sp-3); }
+.explore-head__count {
+  font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--color-ink-soft); margin: 0;
+}
+.explore-tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2);
+  margin: var(--sp-3) 0;
+}
+.explore-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.explore-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border: 1px solid var(--color-line); border-radius: 999px;
+  background: var(--color-paper); color: var(--color-ink);
+  font-family: var(--font-body); font-size: 0.82rem; cursor: pointer; white-space: nowrap;
+}
+.explore-chip:hover { border-color: var(--color-burgundy); color: var(--color-burgundy); }
+.explore-chip:focus-visible { outline: 2px solid var(--color-burgundy); outline-offset: 2px; }
+.explore-chip--on {
+  border-color: var(--color-burgundy); color: var(--color-burgundy); background: rgba(122, 30, 43, 0.06);
+}
+.explore-chip--on > span[aria-hidden] { font-size: 1rem; line-height: 1; }
+.explore-chip--tool { display: none; }
+.explore-chip--tool[aria-expanded="true"],
+.explore-chip--tool[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+.explore-sort {
+  margin-left: auto; display: inline-flex; align-items: center; gap: var(--sp-2);
+  font-size: 0.82rem; color: var(--color-ink-soft);
+}
+.explore-sort select {
+  border: 1px solid var(--color-line); background: var(--color-paper); color: var(--color-ink);
+  padding: 4px 8px; font-family: var(--font-body); font-size: 0.82rem; border-radius: var(--radius);
+}
+.explore-head .search-place { margin: var(--sp-2) 0 var(--sp-3); }
+.explore-how { font-size: var(--fs-sm); color: var(--color-ink-soft); }
+.explore-how summary { cursor: pointer; color: var(--color-burgundy); width: fit-content; }
+.explore-how .search-hint { margin-top: var(--sp-2); }
 
-/* Contenitore: gli item entrano con animazione a cascata quando viene
-   aggiunta la classe .results-in (riattivata a ogni ricerca). */
-#books-results.results-in .result-item {
+.explore-body {
+  display: grid; grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--sp-8); align-items: start;
+  padding-bottom: var(--sp-16);
+}
+.explore-filters form { display: grid; gap: var(--sp-5); }
+.explore-filter { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: var(--sp-2); }
+.explore-filter legend {
+  width: 100%; padding: 0 0 4px; margin-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--color-line);
+  font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--color-ink-soft);
+}
+.explore-filter .btn { justify-self: start; }
+.explore-filter .range-control { margin: 0; }
+.explore-filter--map .link-button { justify-self: start; font-size: var(--fs-sm); }
+.explore-filters .tag-input { min-width: 0; }
+
+/* Mappa: grande sopra i risultati, piccola fra i filtri */
+#map-slot-large .map-wrapper { height: 480px; margin-bottom: var(--sp-6); }
+.map-wrapper.map-wrapper--small { height: 220px; margin-bottom: 0; }
+
+/* Griglia dei risultati */
+.results-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--sp-6) var(--sp-5);
+}
+.results-grid__empty { grid-column: 1 / -1; }
+.result-card {
+  position: relative; display: grid; gap: 4px; align-content: start;
+  color: inherit; text-decoration: none;
+}
+.result-card__cover {
+  position: relative; overflow: hidden; aspect-ratio: 2 / 3;
+  display: grid; place-items: center; padding: var(--sp-3); text-align: center;
+  border-radius: 1px 3px 3px 1px; margin-bottom: var(--sp-2);
+  box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.16), 0 6px 14px -8px rgba(26, 21, 18, 0.55);
+  transition: transform 0.25s cubic-bezier(.2, .7, .2, 1), box-shadow 0.25s ease;
+}
+.result-card__cover span {
+  font-family: var(--font-display); font-style: italic; font-size: 0.95rem; line-height: 1.15;
+  color: rgba(244, 239, 230, 0.95); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.result-card__cover .book-card__cover-img.is-loaded ~ span { opacity: 0; }
+.result-card__loan {
+  position: absolute; top: var(--sp-2); left: var(--sp-2);
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--color-paper); color: var(--color-gold-text);
+  font-size: 0.7rem; font-weight: 500; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+.result-card__title { font-family: var(--font-display); font-weight: 500; font-size: 1.15rem; line-height: 1.15; margin: 0; }
+.result-card__author, .result-card__owner, .result-card__row { margin: 0; font-size: 0.8rem; color: var(--color-ink-soft); }
+.result-card__owner { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result-card__row { display: flex; justify-content: space-between; gap: var(--sp-2); align-items: baseline; }
+.result-card__place { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result-card__distance { font-family: var(--font-mono); font-size: 0.72rem; color: var(--color-burgundy); white-space: nowrap; }
+.result-card:focus-visible { outline: 2px solid var(--color-burgundy); outline-offset: 4px; }
+.result-card:focus-visible .result-card__title,
+.result-card:hover .result-card__title { color: var(--color-burgundy); }
+@media (hover: hover) {
+  .result-card:hover .result-card__cover {
+    transform: translateY(-4px) rotate(-1.5deg);
+    box-shadow: inset 4px 0 0 rgba(0, 0, 0, 0.16), 0 14px 24px -12px rgba(26, 21, 18, 0.6);
+  }
+}
+.results-more { display: block; margin: var(--sp-8) auto 0; }
+
+/* Entrata a cascata a ogni ricerca (classe .results-in) */
+#books-results.results-in .result-card {
   animation: result-in 0.45s cubic-bezier(.2,.7,.3,1) backwards;
-  animation-delay: calc(var(--i, 0) * 60ms);
+  animation-delay: calc(min(var(--i, 0), 12) * 40ms);
 }
 @keyframes result-in {
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #books-results.results-in .result-item { animation: none; }
+  #books-results.results-in .result-card { animation: none; }
+  .result-card__cover { transition: none; }
 }
 
-/* Riga-risultato: layout a tre zone (copertina | dati | stato). */
-.result-item {
-  display: grid;
-  grid-template-columns: 84px 1fr auto;
-  gap: var(--sp-4);
-  align-items: center;
-  padding: var(--sp-4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
-  background: var(--color-paper);
-  text-decoration: none;
-  color: inherit;
-  margin-bottom: var(--sp-3);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-.result-item:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-burgundy);
-  box-shadow: 0 10px 26px var(--color-shadow);
-}
-
-.result-item__cover {
-  width: 84px; height: 110px;
-  border-radius: 2px;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  padding: 6px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08), 0 4px 12px var(--color-shadow);
-}
-.result-item__cover span {
-  font-family: var(--font-display);
-  font-size: 0.78rem;
-  line-height: 1.15;
-  color: rgba(244,239,230,0.95);
-  text-shadow: 0 1px 4px rgba(0,0,0,0.35);
-}
-
-.result-item__main { min-width: 0; }
-.result-item__category {
-  display: inline-block;
-  font-size: 0.6rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-ink-soft);
-  margin-bottom: 4px;
-}
-.result-item__title {
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  line-height: 1.15;
-  margin: 0 0 2px;
-  color: var(--color-ink);
-}
-.result-item__author {
-  font-size: var(--fs-sm);
-  color: var(--color-ink-soft);
-  margin: 0 0 var(--sp-2);
-}
-
-/* Posizione: messa in risalto — è l'informazione chiave per chi
-   cerca un prestito vicino. Pin colorato + città in grassetto. */
-.result-item__place {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  color: var(--color-burgundy);
-}
-.result-item__pin { flex-shrink: 0; margin-top: 2px; }
-.result-item__place-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.3;
-}
-.result-item__place-text strong {
-  font-size: var(--fs-sm);
-  color: var(--color-ink);
-}
-.result-item__owner {
-  font-size: 0.72rem;
-  color: var(--color-ink-soft);
-}
-.result-item__distance {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--color-burgundy);
-}
-
-.result-item__aside {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--sp-2);
-  text-align: right;
-}
-.result-item__cta {
-  font-size: 0.72rem;
-  color: var(--color-burgundy);
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  white-space: nowrap;
-}
-.result-item:hover .result-item__cta { opacity: 1; }
-
-/* ---- Badge di disponibilità animato --------------------------------
-   "Disponibile" usa il verde salvia della palette (colore d'accento
-   positivo) con un puntino pulsante che attira l'occhio senza
-   risultare invadente. "In prestito" resta neutro. */
-.result-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-.result-badge--available {
-  color: #3f5233;
-  background: rgba(110, 122, 90, 0.16);
-  position: relative;
-}
-.result-badge--available .result-badge__dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  background: var(--color-sage);
-  box-shadow: 0 0 0 0 rgba(110, 122, 90, 0.6);
-  animation: badge-pulse 1.8s ease-out infinite;
-}
-@keyframes badge-pulse {
-  0%   { box-shadow: 0 0 0 0 rgba(110, 122, 90, 0.55); }
-  70%  { box-shadow: 0 0 0 8px rgba(110, 122, 90, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(110, 122, 90, 0); }
-}
-/* Variante che cattura ancora di più l'attenzione: leggera oscillazione
-   del colore del testo del badge disponibile, sul ciclo del puntino. */
-.result-badge--available {
-  animation: badge-glow 2.6s ease-in-out infinite;
-}
-@keyframes badge-glow {
-  0%, 100% { background: rgba(110, 122, 90, 0.16); }
-  50%      { background: rgba(110, 122, 90, 0.28); }
-}
-.result-badge--loaned {
-  color: var(--color-ink-soft);
-  background: var(--color-paper-dark);
-}
-@media (prefers-reduced-motion: reduce) {
-  .result-badge--available,
-  .result-badge--available .result-badge__dot { animation: none; }
-}
-
-/* Responsive: su mobile la riga diventa più compatta, lo stato va sotto */
-@media (max-width: 620px) {
-  .result-item {
-    grid-template-columns: 64px 1fr;
-    grid-template-areas: "cover main" "aside aside";
-    gap: var(--sp-3);
-  }
-  .result-item__cover { grid-area: cover; width: 64px; height: 86px; }
-  .result-item__main  { grid-area: main; }
-  .result-item__aside {
-    grid-area: aside;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    text-align: left;
-    padding-top: var(--sp-2);
-    border-top: 1px solid var(--color-line);
-  }
-  .result-item__cta { opacity: 1; }
+/* Telefono: filtri in un pannello che si apre, mappa grande o nascosta,
+   due copertine per riga */
+@media (max-width: 768px) {
+  .explore-head { padding-top: var(--sp-6); }
+  .explore-chip--tool { display: inline-flex; }
+  .explore-sort { margin-left: 0; }
+  .explore-body { grid-template-columns: 1fr; gap: var(--sp-4); }
+  .explore-filters { display: none; border: 1px solid var(--color-line); padding: var(--sp-4); background: var(--color-paper); }
+  .explore-filters.is-open { display: block; }
+  #map-slot-large .map-wrapper { height: 360px; }
+  .results-grid { grid-template-columns: 1fr 1fr; gap: var(--sp-5) var(--sp-3); }
 }
 
 /* =====================================================================
@@ -3871,7 +3796,6 @@ a:hover { color: var(--color-burgundy-dk); }
 /* Miniature negli elenchi (risultati di Esplora, libreria a elenco,
    prestiti): stessa immagine, il titolo di riserva sparisce quando arriva */
 .books-list__cover { position: relative; overflow: hidden; }
-.result-item__cover .book-card__cover-img.is-loaded ~ span,
 .books-list__cover .book-card__cover-img.is-loaded ~ span,
 .loan-card__cover .book-card__cover-img.is-loaded ~ span { opacity: 0; }
 

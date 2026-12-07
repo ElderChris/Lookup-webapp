@@ -1693,60 +1693,52 @@ export const UI = {
   },
 
   /**
-   * Risultati della ricerca. options.distanceFrom (es. "dal centro di Napoli")
-   * aggiunge la distanza della libreria quando il server la fornisce.
+   * Risultati di Esplora a griglia di copertine (impaginazione R2, dic
+   * 2026): titolo, autore, libreria con il quartiere e, se c'e', la
+   * distanza. `append` aggiunge in fondo («Mostra altri»).
+   *
+   * @param {HTMLElement} container
+   * @param {object[]} books
+   * @param {{ distanceFrom?: string|null, placeName?: string|null, append?: boolean }} options
    */
   renderSearchResults(container, books, options = {}) {
-    if (!books.length) {
-      container.innerHTML = `<p class="alert alert--info">Nessun libro trovato con i filtri correnti. Prova ad allargare il raggio o a cambiare categoria.</p>`;
+    if (!books.length && !options.append) {
+      container.innerHTML = `<p class="alert alert--info results-grid__empty">Nessun libro trovato con i filtri correnti. Prova ad allargare il raggio o a togliere un filtro.</p>`;
       return;
     }
-    container.innerHTML = books
+    const esc = (v) => this._escapeHtml(v);
+    // «Napoli, Chiaia» cercando Napoli: basta il quartiere
+    const shortCity = (city) => {
+      const prefix = options.placeName ? `${options.placeName}, ` : null;
+      return prefix && city && city.startsWith(prefix) ? city.slice(prefix.length) : city;
+    };
+    const html = books
       .map((b, i) => {
-        const esc = (v) => this._escapeHtml(v);
         const isOrg = b.owner?.accountType === 'organization';
-        const ownerLabel = esc(b.owner?.displayName || 'Utente');
-        const place = esc(b.owner?.city || '—');
-        const availBadge = b.available
-          ? `<span class="result-badge result-badge--available">
-             <span class="result-badge__dot" aria-hidden="true"></span>Disponibile
-           </span>`
-          : `<span class="result-badge result-badge--loaned">In prestito</span>`;
-
+        const owner = b.owner?.displayName || 'Utente';
+        const city = shortCity(b.owner?.city || '');
+        const distance =
+          options.distanceFrom && b.distanceMeters != null
+            ? `<span class="result-card__distance">${this.formatDistance(b.distanceMeters)}<span class="sr-only"> ${esc(options.distanceFrom)}</span></span>`
+            : '';
         return `
-        <a href="book-detail.html?id=${b.id}" class="result-item" style="--i: ${i};">
-          <div class="result-item__cover" style="background: ${window.LB_UI.bookCoverGradient(b)};" aria-hidden="true">
+        <a href="book-detail.html?id=${b.id}" class="result-card" style="--i: ${i};">
+          <div class="result-card__cover" style="background: ${window.LB_UI.bookCoverGradient(b)};" aria-hidden="true">
             ${this.bookCoverImg(b)}
-            <span>${esc(b.title.split(' ').slice(0, 3).join(' '))}</span>
+            <span>${esc(b.title)}</span>
           </div>
-          <div class="result-item__main">
-            <span class="result-item__category">${esc(window.LB_UI.bookCategory(b)?.name || '')}</span>
-            <h3 class="result-item__title">${esc(b.title)}</h3>
-            <p class="result-item__author">${esc(b.author)}${b.year ? ` · ${b.year}` : ''}</p>
-            <div class="result-item__place">
-              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" class="result-item__pin">
-                <path d="M12 2 C 8 2, 5 5, 5 9 c 0 5, 7 13, 7 13 s 7 -8, 7 -13 c 0 -4, -3 -7, -7 -7 z"
-                      fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                <circle cx="12" cy="9" r="2.5" fill="currentColor"/>
-              </svg>
-              <span class="result-item__place-text">
-                <strong>${place}</strong>
-                <span class="result-item__owner">${isOrg ? '🏛 ' : ''}libreria di ${ownerLabel}</span>
-                ${
-                  options.distanceFrom && b.distanceMeters != null
-                    ? `<span class="result-item__distance">a ${this.formatDistance(b.distanceMeters)} ${esc(options.distanceFrom)}</span>`
-                    : ''
-                }
-              </span>
-            </div>
-          </div>
-          <div class="result-item__aside">
-            ${availBadge}
-            <span class="result-item__cta" aria-hidden="true">vedi dettagli →</span>
-          </div>
+          ${b.available ? '' : '<span class="result-card__loan">In prestito</span>'}
+          <h3 class="result-card__title">${esc(b.title)}</h3>
+          <p class="result-card__author">${esc(b.author)}${b.year ? ` · ${b.year}` : ''}</p>
+          <p class="result-card__owner">${isOrg ? '<span aria-hidden="true">🏛 </span>' : ''}${esc(owner)}</p>
+          <p class="result-card__row">
+            <span class="result-card__place">${esc(city)}</span>${distance}
+          </p>
         </a>`;
       })
       .join('');
+    if (options.append) container.insertAdjacentHTML('beforeend', html);
+    else container.innerHTML = html;
   },
 
   /**
