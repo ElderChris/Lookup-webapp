@@ -353,6 +353,23 @@ test.describe('pagine da ospite', () => {
     expect(w).toBeLessThanOrEqual(375);
   });
 
+  test('cuore da ospite: iscrizione normale con ritorno al volume fra i salvati', async ({
+    page,
+  }) => {
+    await page.goto('/book-detail.html?id=1');
+    await page.click('#like-btn');
+    await expect(page).toHaveURL(/\/register\.html\?intent=like&book=1$/);
+    // Non e' l'iscrizione rapida del prestito: tipo di account e tre passi
+    await expect(page.locator('#like-banner')).toBeVisible();
+    await expect(page.locator('#intent-banner')).toBeHidden();
+    await expect(page.locator('.account-type-grid')).toBeVisible();
+    await expect(page.locator('.wizard-step.is-skipped')).toHaveCount(0);
+    await expect(page.locator('#login-link')).toHaveAttribute(
+      'href',
+      `login.html?next=${encodeURIComponent('/book-detail.html?id=1&like=1')}`
+    );
+  });
+
   test('esplora: un link con ?q= mostra subito i risultati', async ({ page }) => {
     await page.goto('/explore.html?q=Gattopardo');
     await expect(page.locator('#site-search-q')).toHaveValue('Gattopardo');
@@ -500,6 +517,17 @@ test.describe('pagine da amministratore', () => {
     await explore.hover();
     await expect.poll(async () => (await label()).opacity).toBe('1');
     expect((await label()).text).toBe('"Esplora la mappa"');
+  });
+
+  test('ritorno con ?like=1: il volume finisce fra i salvati e il parametro sparisce', async ({
+    page,
+  }) => {
+    await page.goto('/book-detail.html?id=2&like=1');
+    await expect(page.locator('#like-btn')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(/\/book-detail\.html\?id=2$/);
+    // Ripristino
+    await page.click('#like-btn');
+    await expect(page.locator('#like-btn')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('volume salvato col cuore: segnalibro sulla scheda, tolto se si toglie il cuore', async ({
