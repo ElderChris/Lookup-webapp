@@ -441,3 +441,90 @@ describe('Messaggi non letti (unreadCount + POST /api/loans/:id/read)', () => {
     expect(res.statusCode).toBe(403);
   });
 });
+
+describe('POST /api/loans/:id/debug-advance (pulsante di debug)', () => {
+  let loanId;
+  beforeEach(async () => {
+    delete process.env.LOAN_DEBUG;
+    await prisma.notification.deleteMany({ where: { loanId: { not: null } } });
+    const app = await buildTestApp();
+    const r = await app.inject({
+      method: 'POST',
+      url: `/api/books/${SEED.BOOK_GATTOPARDO}/loan-requests`,
+      headers: await authHeaders(SEED.USER_MARCO),
+      payload: { daysRequested: 21 },
+    });
+    loanId = r.json().id;
+  });
+
+  async function advance(userId = SEED.USER_MARCO) {
+    const app = await buildTestApp();
+    return app.inject({
+      method: 'POST',
+      url: `/api/loans/${loanId}/debug-advance`,
+      headers: await authHeaders(userId),
+    });
+  }
+
+  it('chi ha chiesto il prestito lo porta fino alla fine, con la logica vera', async () => {
+    const steps = [];
+    for (let i = 0; i < 4; i++) {
+      const res = await advance();
+      expect(res.statusCode).toBe(200);
+      steps.push(res.json().status);
+      if (res.json().status === 'borrowed') {
+        // Consegna: volume non disponibile, scadenza a 21 giorni
+        const book = await prisma.book.findUnique({ where: { id: SEED.BOOK_GATTOPARDO } });
+        expect(book.available).toBe(false);
+        expect(new Date(res.json().deadline).getTime()).toBeGreaterThan(
+          Date.now() + 20 * 86_400_000
+        );
+      }
+    }
+    expect(steps).toEqual(['confirmed', 'borrowed', 'returning', 'returned']);
+    const book = await prisma.book.findUnique({ where: { id: SEED.BOOK_GATTOPARDO } });
+    expect(book.available).toBe(true);
+    // Notifiche all'altra persona, come se il passo l'avesse fatto chi doveva
+    const toMarco = await prisma.notification.count({
+      where: { loanId, userId: SEED.USER_MARCO, actorId: SEED.USER_CHIARA },
+    });
+    const toChiara = await prisma.notification.count({
+      where: { loanId, userId: SEED.USER_CHIARA, actorId: SEED.USER_MARCO },
+    });
+    expect(toMarco).toBe(3); // accettato, consegnato, restituzione confermata
+    expect(toChiara).toBe(2); // richiesta, restituzione avviata
+    // Concluso: niente passi successivi, niente pulsante
+    const end = await advance();
+    expect(end.statusCode).toBe(400);
+    expect(end.json().error.code).toBe('LOAN_FINISHED');
+  });
+
+  it('il pulsante compare nei prestiti in corso; LOAN_DEBUG=false lo spegne', async () => {
+    const app = await buildTestApp();
+    const get = async () =>
+      (
+        await app.inject({
+          method: 'GET',
+          url: `/api/loans/${loanId}`,
+          headers: await authHeaders(SEED.USER_MARCO),
+        })
+      ).json();
+    expect((await get()).debugAdvance).toBe(true);
+    process.env.LOAN_DEBUG = 'false';
+    try {
+      expect((await get()).debugAdvance).toBe(false);
+      const res = await advance();
+      expect(res.statusCode).toBe(403);
+      expect(res.json().error.code).toBe('LOAN_DEBUG_DISABLED');
+    } finally {
+      delete process.env.LOAN_DEBUG;
+    }
+  });
+
+  it('solo chi partecipa al prestito', async () => {
+    const res = await advance(SEED.USER_ANNA);
+    expect([403, 404]).toContain(res.statusCode);
+    const loan = await prisma.loanRequest.findUnique({ where: { id: loanId } });
+    expect(loan.status).toBe('requested');
+  });
+});

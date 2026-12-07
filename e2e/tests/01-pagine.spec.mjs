@@ -519,6 +519,27 @@ test.describe('pagine da amministratore', () => {
     expect((await label()).text).toBe('"Esplora la mappa"');
   });
 
+  test('prestiti: il pulsante di debug porta il prestito fino alla restituzione', async ({
+    page,
+  }) => {
+    const res = await page.request.post('/api/books/3/loan-requests', {
+      data: { daysRequested: 14 },
+    });
+    expect(res.ok()).toBe(true);
+    const loanId = (await res.json()).id;
+    await page.goto(`/loans.html#loan-${loanId}`);
+    const card = page.locator(`#loan-${loanId}`);
+    await expect(card.locator('.loan-sim__tag')).toHaveText(/Debug/);
+    for (const status of ['confirmed', 'borrowed', 'returning', 'returned']) {
+      await card.locator('[data-loan-action="debug-advance"]').click();
+      await expect(page.locator(`#loan-${loanId}`)).toHaveAttribute('data-status', status);
+    }
+    // Concluso: niente pulsante, volume di nuovo disponibile
+    await expect(page.locator(`#loan-${loanId} .loan-sim`)).toHaveCount(0);
+    const book = await (await page.request.get('/api/books/3')).json();
+    expect(book.available).toBe(true);
+  });
+
   test('ritorno con ?like=1: il volume finisce fra i salvati e il parametro sparisce', async ({
     page,
   }) => {

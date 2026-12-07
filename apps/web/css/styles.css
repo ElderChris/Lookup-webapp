@@ -4356,6 +4356,9 @@ a:hover { color: var(--color-burgundy-dk); }
   align-items: center;
   gap: 4px;
   margin: 0 0 var(--sp-4);
+  /* Sul telefono l'etichetta del voto va a capo invece di uscire */
+  flex-wrap: wrap;
+  row-gap: var(--sp-2);
 }
 .review-form__star {
   width: 32px; height: 32px;
@@ -5509,14 +5512,16 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 
 /* =====================================================================
-   44. Simulatore stato + wizard inline apertura libreria
+   44. Debug dei prestiti + wizard inline apertura libreria
    ===================================================================== */
 
-/* ---- Simulatore demo sotto a ogni card di prestito attivo ---------- */
+/* ---- Debug dei prestiti (fase di prova, LOAN_DEBUG): riquadro a
+   bande diagonali per distinguerlo dalle azioni vere ------------------ */
 .loan-sim {
-  margin-top: var(--sp-3);
-  padding-top: var(--sp-3);
-  border-top: 1px dashed var(--color-line);
+  margin-top: var(--sp-4);
+  padding: var(--sp-3);
+  border: 1px dashed var(--color-gold);
+  background: repeating-linear-gradient(135deg, rgba(176, 136, 64, 0.06) 0 10px, transparent 10px 20px);
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -5536,6 +5541,14 @@ a:hover { color: var(--color-burgundy-dk); }
   border-color: var(--color-gold);
 }
 .loan-sim__btn:disabled { opacity: 0.5; cursor: wait; }
+.loan-sim__tag {
+  flex-basis: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-gold-text);
+}
 .loan-sim__hint {
   font-size: 0.78rem;
   color: var(--color-ink-soft);

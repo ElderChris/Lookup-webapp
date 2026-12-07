@@ -128,6 +128,12 @@ export const loans = {
     return loans._transition(loanId, 'mark_returned');
   },
 
+  /** Debug (fase di prova): il passo successivo del prestito, anche al
+      posto dell'altra persona (POST /api/loans/:id/debug-advance) */
+  debugAdvance(loanId) {
+    return apiClient.post(`/api/loans/${encodeURIComponent(loanId)}/debug-advance`, { body: {} });
+  },
+
   /** Chiusura di un prestito in corso quando l'altra persona e' stata
       bloccata: returned = il volume e' tornato al proprietario */
   closeBlocked(loanId, returned) {
