@@ -25,7 +25,7 @@
 // Da cambiare a ogni rilascio del sito: il service worker nuovo cancella le
 // cache precedenti e le pagine ricaricano CSS e JS aggiornati
 // (cancella anche le cache dell'API delle versioni che le salvavano)
-const CACHE_VERSION = 'lookup-v49';
+const CACHE_VERSION = 'lookup-v50';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
@@ -47,6 +47,7 @@ const PRECACHE_ASSETS = [
   '/js/api-bootstrap.js',
   '/js/eventStream.js',
   '/js/coverDesigns.js',
+  '/js/profileIcons.js',
   '/js/loanStatus.js',
   '/vendor/fonts/fonts.css',
   '/manifest.json',

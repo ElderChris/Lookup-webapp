@@ -86,6 +86,8 @@ model User {
   emailVerified  Boolean   @default(false) @map("email_verified")
   // Accettazione di termini e privacy al momento dell'iscrizione
   termsAcceptedAt DateTime? @map("terms_accepted_at") @db.Timestamptz
+  // Icona del profilo (src/lib/profileIcons.js); null = iniziale del nome
+  avatarIcon     String?   @map("avatar_icon") @db.VarChar(30)
   // Quando l'account Persona e' diventato Ente (POST /api/me/organization);
   // null per chi si e' iscritto come ente o e' ancora persona
   organizationSince DateTime? @map("organization_since") @db.Timestamptz

@@ -8164,3 +8164,53 @@ body.is-offline .offline-badge {
 @media (prefers-reduced-motion: reduce) {
   .site-search:has(input.input-error) { animation: none; }
 }
+
+/* ---- Icone del profilo (Personalizza, stile «Tratto», dic 2026) ----
+   Al posto dell'iniziale in tutti i cerchi-avatar, sulla copertina della
+   libreria e nei segnaposti; prendono il colore del testo del contenitore */
+.profile-icon { display: block; width: 64%; height: 64%; flex-shrink: 0; }
+.library-hero__glyph .library-cover__icon {
+  width: 9rem; height: 9rem; stroke-width: 1.5;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.25));
+}
+.map-marker {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--color-burgundy); color: var(--color-paper);
+  border: 2px solid var(--color-paper); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.map-marker .profile-icon { width: 76%; height: 76%; stroke-width: 2.2; }
+.lib-map-pin .profile-icon { width: 22px; height: 22px; color: var(--color-burgundy); stroke-width: 2.2; }
+.nav-avatar .profile-icon { width: 72%; height: 72%; stroke-width: 2.2; }
+.chat-msg__avatar .profile-icon,
+.loan-card__lender-avatar .profile-icon,
+.review-card__avatar .profile-icon { width: 72%; height: 72%; stroke-width: 2.2; }
+
+/* Scelta dell'icona in Personalizza */
+.icon-picker {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: var(--sp-2); border: 0; padding: 0; margin: 0;
+}
+.icon-picker__opt { position: relative; }
+.icon-picker__opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.icon-picker__opt label {
+  display: grid; justify-items: center; gap: 4px; padding: var(--sp-2) 4px;
+  border: 1px solid var(--color-line); border-radius: var(--radius-md);
+  font-size: 0.72rem; color: var(--color-ink-soft); text-align: center; line-height: 1.2;
+  cursor: pointer; background: var(--color-paper);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.icon-picker__swatch {
+  width: 48px; height: 48px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--color-paper);
+  font-family: var(--font-display); font-size: 1.4rem;
+}
+.icon-picker__swatch .profile-icon { width: 70%; height: 70%; }
+.profile-preview__avatar { overflow: hidden; }
+.profile-preview__img { width: 100%; height: 100%; object-fit: cover; }
+.icon-picker__opt label:hover { border-color: var(--color-burgundy); }
+.icon-picker__opt input:checked + label {
+  border-color: var(--color-burgundy); background: rgba(122, 30, 43, 0.06); color: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-burgundy);
+}
+.icon-picker__opt input:focus-visible + label { outline: 2px solid var(--color-burgundy); outline-offset: 2px; }

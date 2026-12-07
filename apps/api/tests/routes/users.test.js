@@ -122,6 +122,51 @@ describe('PATCH /api/users/me', () => {
   });
 });
 
+describe('Icona del profilo (avatarIcon)', () => {
+  afterAll(async () => {
+    await prisma.user.updateMany({
+      where: { id: { in: [SEED.USER_CHIARA, SEED.USER_BIBLIOTECA_SANITA] } },
+      data: { avatarIcon: null },
+    });
+  });
+
+  async function setIcon(userId, avatarIcon) {
+    const app = await buildTestApp();
+    return app.inject({
+      method: 'PATCH',
+      url: '/api/users/me',
+      headers: await authHeaders(userId),
+      payload: { avatarIcon },
+    });
+  }
+
+  it('una persona sceglie dal set delle persone, un ente da quello degli enti', async () => {
+    expect((await setIcon(SEED.USER_CHIARA, 'gatto')).json().avatarIcon).toBe('gatto');
+    expect((await setIcon(SEED.USER_BIBLIOTECA_SANITA, 'colonnato')).json().avatarIcon).toBe(
+      'colonnato'
+    );
+    // Visibile agli altri: profilo pubblico e volumi (segnaposti della mappa)
+    const app = await buildTestApp();
+    const pub = (await app.inject({ method: 'GET', url: `/api/users/${SEED.USER_CHIARA}` })).json();
+    expect(pub.avatarIcon).toBe('gatto');
+    const books = (
+      await app.inject({ method: 'GET', url: `/api/books?ownerId=${SEED.USER_CHIARA}` })
+    ).json();
+    expect(books.data[0].owner.avatarIcon).toBe('gatto');
+  });
+
+  it("icona dell'altro set o inesistente: 400; null torna all'iniziale", async () => {
+    const wrong = await setIcon(SEED.USER_CHIARA, 'colonnato');
+    expect(wrong.statusCode).toBe(400);
+    expect(wrong.json().error.code).toBe('INVALID_ICON');
+    expect((await setIcon(SEED.USER_BIBLIOTECA_SANITA, 'gatto')).statusCode).toBe(400);
+    expect((await setIcon(SEED.USER_CHIARA, 'drago')).statusCode).toBe(400);
+    const reset = await setIcon(SEED.USER_CHIARA, null);
+    expect(reset.statusCode).toBe(200);
+    expect(reset.json().avatarIcon).toBeNull();
+  });
+});
+
 describe('Recensioni: /api/users/:id/reviews', () => {
   const TEXT = 'Libreria curata, prestito puntuale e cortese.';
   let loanId;

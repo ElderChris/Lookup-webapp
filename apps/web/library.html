@@ -186,7 +186,7 @@
         document.getElementById('crumb-name').textContent = user.displayName;
         document.title = `${user.displayName} — Lookup`;
 
-        const { themeClass, glyph } = window.LB_UI.libraryCoverData(user, prefs);
+        const { themeClass, glyph, icon } = window.LB_UI.libraryCoverData(user, prefs);
 
         /* Etichetta tipo libreria: per i lettori senza volumi mostriamo
            "Lettore" invece di "Libreria personale". */
@@ -258,7 +258,7 @@
 
           <div class="library-hero">
             <div class="library-hero__cover ${themeClass}">
-              <span class="library-hero__glyph" aria-hidden="true">${esc(glyph)}</span>
+              <span class="library-hero__glyph" aria-hidden="true">${icon || esc(glyph)}</span>
             </div>
             <div class="library-hero__info">
               <span class="library-hero__type ${typeClass}">${esc(typeLabel)}</span>
@@ -518,7 +518,8 @@
           const isOrg = window.LB_UI.isOrganization(user);
           const pin = L.divIcon({
             className: 'lib-map-pin ' + (isOrg ? 'lib-map-pin--org' : 'lib-map-pin--person'),
-            html: `<span>${isOrg ? '🏛' : '📖'}</span>`,
+            // L'icona del profilo, se scelta; altrimenti il simbolo del tipo
+            html: window.LB_UI.profileIconSvg(user.avatarIcon, user.accountType) || `<span>${isOrg ? '🏛' : '📖'}</span>`,
             iconSize: [34, 34], iconAnchor: [17, 17]
           });
           // Solo indicativo: non e' un comando (niente nome da pulsante)

@@ -79,6 +79,7 @@ export default async function adminRoutes(fastify) {
             city: true,
             bio: true,
             avatarUrl: true,
+            avatarIcon: true,
             accountType: true,
             libraryRole: true,
             role: true,

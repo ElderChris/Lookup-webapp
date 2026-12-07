@@ -201,7 +201,6 @@
         return t.closed || t.returned || t.returning || t.borrowed || t.confirmed
           || t.rejected || t.cancelled || t.requested;
       };
-      const initial = (name) => esc((name || '?').trim().charAt(0).toUpperCase());
 
       function passesFilter(loan, filter) {
         if (filter === 'active') return ['requested', 'confirmed', 'borrowed', 'returning'].includes(loan.status);
@@ -420,7 +419,7 @@
                   <p class="loan-card__lender">
                     ${loan.role === 'requester' ? 'Prestato da' : 'Richiesto da'}
                     <a href="library.html?id=${encodeURIComponent(other.id || '')}" class="loan-card__lender-link">
-                      <span class="loan-card__lender-avatar cover--classic" aria-hidden="true">${initial(other.displayName)}</span>
+                      <span class="loan-card__lender-avatar cover--classic" aria-hidden="true">${window.LB_UI.avatarInner(other)}</span>
                       <strong>${esc(other.displayName || '')}</strong>
                     </a>
                   </p>

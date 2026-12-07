@@ -372,13 +372,15 @@
       // Render header profilo
       const initials = esc(user.displayName.split(' ').map(w => w[0]).join('').slice(0, 2));
       // Avatar cliccabile con menu per cambiare/rimuovere la foto
+      // Foto, icona del profilo o iniziali
+      const icon = window.LB_UI.profileIconSvg(user.avatarIcon, user.accountType);
       const avatarInner = user.avatarUrl
         ? `<img class="profile-avatar__img" src="${esc(user.avatarUrl)}" alt="">`
-        : `<span class="profile-avatar__initials">${initials}</span>`;
+        : icon || `<span class="profile-avatar__initials">${initials}</span>`;
       document.getElementById('profile-header').innerHTML = `
         <div class="profile-avatar profile-avatar--editable" id="profile-avatar"
              role="button" tabindex="0" aria-haspopup="menu"
-             aria-label="${user.avatarUrl ? '' : `${initials}, `}modifica foto profilo">
+             aria-label="${user.avatarUrl || icon ? '' : `${initials}, `}modifica foto profilo">
           ${avatarInner}
           <span class="profile-avatar__edit-overlay" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"

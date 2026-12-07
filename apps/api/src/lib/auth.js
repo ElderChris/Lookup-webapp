@@ -222,6 +222,12 @@ export const auth = betterAuth({
         defaultValue: 'curator',
         input: false,
       },
+      // Icona del profilo (PATCH /api/users/me): nella sessione per la barra
+      avatarIcon: {
+        type: 'string',
+        required: false,
+        input: false,
+      },
       welcomeIndex: {
         type: 'number',
         required: false,

@@ -27,6 +27,7 @@ import {
   notifyNewReview,
 } from '../services/notifications.js';
 import { sendOrganizationConvertedEmail } from '../lib/accountEmails.js';
+import { isProfileIconFor } from '../lib/profileIcons.js';
 
 // -----------------------------------------------------------------------------
 // Helper: DTO
@@ -45,6 +46,7 @@ function userSummaryDto(u) {
     city: u.publicCity ?? null,
     accountType: u.accountType,
     avatarUrl: u.avatarUrl,
+    avatarIcon: u.avatarIcon ?? null,
   };
 }
 
@@ -64,6 +66,7 @@ function userPublicDto(u, counts = {}) {
     lng: u.publicLng ?? null,
     accountType: u.accountType,
     avatarUrl: u.avatarUrl,
+    avatarIcon: u.avatarIcon ?? null,
     libraryRole: u.libraryRole,
     publicProfile: u.publicProfile,
     createdAt: u.createdAt,
@@ -158,6 +161,7 @@ const REVIEW_USER_SELECT = {
   publicCity: true,
   accountType: true,
   avatarUrl: true,
+  avatarIcon: true,
 };
 
 // -----------------------------------------------------------------------------
@@ -297,6 +301,9 @@ export default async function usersRoutes(fastify) {
               maxLength: 1_000_000,
               pattern: AVATAR_DATA_URL.source,
             },
+            // Icona del profilo (persone ed enti hanno set diversi); null
+            // torna all'iniziale del nome
+            avatarIcon: { type: ['string', 'null'], maxLength: 30 },
             // Lettore (borrower) o curatore della propria libreria. Si torna
             // lettore solo da persona senza volumi (vedi sotto)
             libraryRole: { type: 'string', enum: ['borrower', 'curator'] },
@@ -393,6 +400,15 @@ export default async function usersRoutes(fastify) {
             },
           });
         }
+      }
+
+      if (userPatch.avatarIcon && !isProfileIconFor(userPatch.avatarIcon, current.accountType)) {
+        return reply.status(400).send({
+          error: {
+            code: 'INVALID_ICON',
+            message: 'Icona non disponibile per questo tipo di account',
+          },
+        });
       }
 
       if (organization && current.accountType !== 'organization') {
@@ -562,6 +578,8 @@ export default async function usersRoutes(fastify) {
             // Un ente cura sempre la propria libreria (vedi libraryRoleFor)
             libraryRole: 'curator',
             organizationSince: now,
+            // Le icone delle persone non valgono per gli enti: torna l'iniziale
+            avatarIcon: null,
             ...(clean(b.displayName) && { displayName: clean(b.displayName) }),
             ...('bio' in b && { bio: clean(b.bio) }),
             ...('city' in b && { city: clean(b.city) }),
@@ -1010,6 +1028,7 @@ export default async function usersRoutes(fastify) {
                 publicCity: true,
                 accountType: true,
                 avatarUrl: true,
+                avatarIcon: true,
               },
             },
           },
@@ -1065,6 +1084,7 @@ export default async function usersRoutes(fastify) {
                 publicCity: true,
                 accountType: true,
                 avatarUrl: true,
+                avatarIcon: true,
               },
             },
           },

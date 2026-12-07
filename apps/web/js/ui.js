@@ -120,9 +120,7 @@ export const UI = {
   _reviewCard(r, person, { lead = '', href = '', footer = '', extraClass = '' } = {}) {
     const esc = (v) => this._escapeHtml(v);
     const name = person?.displayName || person?.username || 'Utente';
-    const avatar = person?.avatarUrl
-      ? `<img src="${esc(person.avatarUrl)}" alt="">`
-      : esc(name.trim()[0].toUpperCase());
+    const avatar = window.LB_UI.avatarInner({ ...person, displayName: name });
     const dateLabel = new Date(r.createdAt).toLocaleDateString('it-IT', {
       day: '2-digit',
       month: 'short',
@@ -644,7 +642,6 @@ export const UI = {
       return { refresh: () => {} };
     }
     const other = me.id === loan.requester.id ? loan.lender : loan.requester;
-    const initial = (name) => (name || '?').trim().charAt(0).toUpperCase();
     const startOpen = opts.startOpen !== false;
     const CLOSED_LABEL = { rejected: 'Prestito rifiutato', cancelled: 'Prestito annullato' };
     const closedLabel = CLOSED_LABEL[loan.status];
@@ -686,7 +683,7 @@ export const UI = {
       const isMine = m.sender?.id === me.id;
       return `
         <div class="chat-msg chat-msg--user ${isMine ? 'chat-msg--mine' : ''}">
-          <span class="chat-msg__avatar cover--classic" aria-hidden="true">${this._escapeHtml(initial(m.sender?.displayName))}</span>
+          <span class="chat-msg__avatar cover--classic" aria-hidden="true">${window.LB_UI.avatarInner(m.sender)}</span>
           <div class="chat-msg__bubble">
             <div class="chat-msg__text">${this._escapeHtml(m.body)}</div>
             <div class="chat-msg__time">${UI.timeAgo(m.createdAt)}</div>
@@ -1291,11 +1288,7 @@ export const UI = {
     container.innerHTML = `
       <form class="post-composer" id="post-composer-form">
         <div class="post-composer__avatar" aria-hidden="true">
-          ${
-            me.avatarUrl
-              ? `<img class="post-composer__avatar-img" src="${this._escapeHtml(me.avatarUrl)}" alt="">`
-              : this._escapeHtml(UI._initials(me.displayName || me.username))
-          }
+          ${window.LB_UI.avatarInner(me, { letters: 2, imgClass: 'post-composer__avatar-img' })}
         </div>
         <div class="post-composer__body">
           <textarea name="content" class="post-composer__textarea" rows="3"
@@ -1367,9 +1360,10 @@ export const UI = {
     const isMine = !!me && author.id === me.id;
     const myReaction = (post.myReactions || [])[0] || null;
     const showAuthor = options.showAuthor !== false;
-    const authorAvatarInner = author.avatarUrl
-      ? `<img class="post-card__avatar-img" src="${esc(author.avatarUrl)}" alt="">`
-      : esc(UI._initials(author.displayName || author.username));
+    const authorAvatarInner = window.LB_UI.avatarInner(author, {
+      letters: 2,
+      imgClass: 'post-card__avatar-img',
+    });
 
     const reactionsHtml = UI.REACTION_EMOJI.map((em) => {
       const count = (post.reactionsByEmoji || {})[em] || 0;
@@ -2316,14 +2310,9 @@ export const UI = {
       const me = window.LB_UI.currentUser();
       if (!me) return;
       const themeClass = `cover--${prefs.theme || 'classic'}`;
-      // Foto profilo se presente, altrimenti l'iniziale
-      if (me.avatarUrl) {
-        button.className = `nav-avatar nav-avatar--photo ${themeClass}`;
-        glyph.innerHTML = `<img class="nav-avatar__img" src="${UI._escapeHtml(me.avatarUrl)}" alt="">`;
-      } else {
-        button.className = `nav-avatar ${themeClass}`;
-        glyph.textContent = (me.displayName || me.username || '?').trim()[0].toUpperCase();
-      }
+      // Foto profilo se presente, altrimenti l'icona scelta o l'iniziale
+      button.className = `nav-avatar ${me.avatarUrl ? 'nav-avatar--photo ' : ''}${themeClass}`;
+      glyph.innerHTML = window.LB_UI.avatarInner(me, { imgClass: 'nav-avatar__img' });
       button.title = me.displayName || me.username || '';
       nameEl.textContent = me.displayName || '';
       userEl.textContent = '@' + (me.username || '');
