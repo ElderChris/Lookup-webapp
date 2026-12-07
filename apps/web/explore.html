@@ -57,102 +57,139 @@
     </div>
   </header>
 
-  <main id="main">
+  <main id="main" class="explore-page">
 
-    <!-- ============ INTESTAZIONE ============ -->
-    <section class="section container" style="padding-bottom: 1.5rem;">
+    <!-- ============ INTESTAZIONE ============
+         Prima della ricerca: titolo della pagina e invito; dopo: cosa si e'
+         cercato, quanti volumi e librerie, filtri attivi e ordinamento
+         (impaginazione R2 scelta da Chris, dic 2026) -->
+    <section class="container explore-head">
       <span class="eyebrow">Ricerca</span>
-      <h1 style="font-size: 2.75rem; margin-bottom: 1rem;">Esplora il <em style="color: var(--color-burgundy);">patrimonio diffuso</em></h1>
-      <p style="max-width: 60ch; color: var(--color-ink-soft);">
-        Scrivi nel campo di ricerca in alto un titolo, un autore, un ISBN o un <strong>luogo</strong>: il nome di un comune mostra le librerie in ordine di distanza dal suo centro. Qui sotto restringi per genere, distanza e disponibilità, o usa la mappa per scoprire i volumi vicini.
+      <h1 class="explore-head__title" id="results-title" tabindex="-1">Esplora il <em>patrimonio diffuso</em></h1>
+      <p class="explore-head__lede" id="explore-lede">
+        Scrivi nel campo di ricerca in alto un titolo, un autore, un ISBN o un <strong>luogo</strong>:
+        il nome di un comune mostra le librerie in ordine di distanza dal suo centro. Con i filtri
+        restringi per genere, distanza e disponibilità; sulla mappa trovi le librerie vicine.
       </p>
-    </section>
+      <p class="explore-head__count" id="results-count" hidden></p>
 
-    <section class="container">
+      <div class="explore-tools">
+        <div class="explore-chips" id="active-filters" role="group" aria-label="Filtri attivi" hidden></div>
+        <button type="button" class="explore-chip explore-chip--tool" id="toggle-filters"
+                aria-expanded="false" aria-controls="explore-filters">Filtri</button>
+        <button type="button" class="explore-chip explore-chip--tool" id="toggle-map-mobile"
+                aria-pressed="true">Mappa</button>
+        <label class="explore-sort" id="sort-wrap" hidden>
+          <span>Ordina</span>
+          <select id="results-sort">
+            <option value="default" id="sort-default">Più pertinenti</option>
+            <option value="title">Titolo (A–Z)</option>
+            <option value="author">Autore (A–Z)</option>
+            <option value="year">Anno, dal più recente</option>
+            <option value="recent">Aggiunti di recente</option>
+          </select>
+        </label>
+      </div>
 
-      <!-- ============ FILTRI (il testo si scrive nella barra in alto) ============ -->
-      <form class="search-bar" aria-label="Filtri della ricerca" id="search-form">
-        <div>
-          <div class="search-bar__position">
-            <button type="button" class="btn btn--ghost btn--small" id="use-position">
-              <span aria-hidden="true">📍</span> Usa la mia posizione
-            </button>
-            <small id="position-status" class="search-bar__position-status" aria-live="polite"></small>
-          </div>
-        </div>
-        <div class="tag-input-wrap">
-          <label class="sr-only" for="search-tags">Generi</label>
-          <div id="search-tags"></div>
-          <label class="library-filter__avail search-bar__avail">
-            <input type="checkbox" id="search-available" />
-            <span>Solo disponibili</span>
-          </label>
-        </div>
-        <div>
-          <label class="sr-only" for="search-radius">Raggio in km</label>
-          <div class="range-control">
-            <div class="range-control__head">
-              <span>Raggio</span>
-              <strong id="radius-label">Qualsiasi distanza</strong>
-            </div>
-            <input type="range" id="search-radius" name="r" min="0" max="100" step="1" value="0"
-                   aria-describedby="radius-label radius-ref" />
-            <small id="radius-ref" class="range-control__ref"></small>
-          </div>
-        </div>
-        <button type="submit" class="btn btn--primary">Cerca</button>
-      </form>
-      <p class="search-hint" id="search-hint">
-        Nel campo in alto puoi cercare per <strong>titolo</strong>, <strong>autore</strong> o <strong>ISBN</strong>,
+      <!-- Luogo riconosciuto nella ricerca (comune) -->
+      <div class="search-place" id="search-place" hidden></div>
+      <!-- Ricerca limitata all'area visibile della mappa -->
+      <div class="search-place" id="search-area-note" hidden>
+        <p>Volumi delle librerie nell'area visibile della mappa, in ordine di distanza dal suo centro.
+          <button type="button" class="link-button" id="area-off">Cerca ovunque</button></p>
+      </div>
+
+      <details class="explore-how">
+        <summary>Come cercare</summary>
+        <p class="search-hint" id="search-hint">
+        Nel campo di ricerca in alto puoi cercare per <strong>titolo</strong>, <strong>autore</strong> o <strong>ISBN</strong>,
         anche con piccoli errori di battitura e senza accenti. Il nome di un <strong>comune</strong>
         (es. «Napoli» o «Pozzuoli (NA)») mostra le librerie in ordine di distanza dal suo centro,
         e il raggio si misura da lì; puoi anche unire le due cose: «Camilleri a Napoli».
         Quartiere, via e CAP trovano le librerie che li mostrano nel profilo. Per
-        <strong>genere</strong> aggiungi uno o più generi dalla casella accanto;
+        <strong>genere</strong> aggiungi uno o più generi nei filtri;
         «Solo disponibili» toglie i volumi in prestito. Spostando o ingrandendo la
         mappa compare <strong>«Cerca in quest'area»</strong>, per limitare la ricerca
         alle librerie visibili. I risultati si aggiornano in tempo reale.
       </p>
+      </details>
+    </section>
 
-      <!-- ============ MAPPA ============ -->
-      <div class="map-wrapper" role="region" aria-label="Mappa interattiva dei lettori">
-        <div id="map"></div>
-        <!-- Compare quando si sposta o si ingrandisce la mappa: cerca solo
-             fra le librerie dell'area visibile -->
-        <button type="button" class="btn btn--primary btn--small map-area-btn" id="search-area" hidden>
-          Cerca in quest'area
-        </button>
-      </div>
+    <section class="container explore-body">
 
-      <!-- Stato iniziale: invito a cercare. Visibile finché non si avvia
-           la prima ricerca; poi viene sostituito dai risultati. -->
-      <div class="search-empty" id="search-empty">
-        <div class="search-empty__icon" aria-hidden="true">🔍</div>
-        <h2>Cerca un volume da scoprire</h2>
-        <p>Scrivi un titolo, un autore o un luogo nel campo di ricerca in alto e
-        premi Invio, oppure scegli un genere qui sopra e premi «Cerca». I risultati appariranno qui, con l'indicazione di dove trovare
-        ciascun libro.</p>
-      </div>
+      <!-- ============ FILTRI (il testo si scrive nella barra in alto) ============ -->
+      <aside class="explore-filters" id="explore-filters" aria-label="Filtri della ricerca">
+        <form id="search-form" novalidate>
+          <fieldset class="explore-filter">
+            <legend>Posizione</legend>
+            <button type="button" class="btn btn--ghost btn--small" id="use-position">
+              <span aria-hidden="true">📍</span> Usa la mia posizione
+            </button>
+            <small id="position-status" class="search-bar__position-status" aria-live="polite"></small>
+          </fieldset>
+          <fieldset class="explore-filter">
+            <legend>Disponibilità</legend>
+            <label class="library-filter__avail">
+              <input type="checkbox" id="search-available" />
+              <span>Solo disponibili</span>
+            </label>
+          </fieldset>
+          <fieldset class="explore-filter">
+            <legend>Generi</legend>
+            <label class="sr-only" for="search-tags">Generi</label>
+            <div id="search-tags"></div>
+          </fieldset>
+          <fieldset class="explore-filter">
+            <legend>Distanza</legend>
+            <label class="sr-only" for="search-radius">Raggio in km</label>
+            <div class="range-control">
+              <div class="range-control__head">
+                <span>Raggio</span>
+                <strong id="radius-label">Qualsiasi distanza</strong>
+              </div>
+              <input type="range" id="search-radius" name="r" min="0" max="100" step="1" value="0"
+                     aria-describedby="radius-label radius-ref" />
+              <small id="radius-ref" class="range-control__ref"></small>
+            </div>
+          </fieldset>
+          <fieldset class="explore-filter explore-filter--map">
+            <legend>Mappa</legend>
+            <div id="map-slot-small"></div>
+            <button type="button" class="link-button" id="toggle-map" aria-pressed="true">Riduci la mappa</button>
+          </fieldset>
+        </form>
+      </aside>
 
-      <!-- ============ RISULTATI (nascosti finché non si cerca) ============ -->
-      <div id="results-section" hidden>
-        <div class="section-header" style="margin-top: 3rem;">
-          <h2 id="results-title" tabindex="-1">Risultati</h2>
-          <span class="section-meta" id="results-count">— volumi</span>
+      <div class="explore-main">
+        <!-- Mappa grande: prima della ricerca e quando la si ingrandisce;
+             altrimenti sta in piccolo fra i filtri -->
+        <div id="map-slot-large">
+          <div class="map-wrapper" role="region" aria-label="Mappa interattiva delle librerie">
+            <div id="map"></div>
+            <!-- Compare quando si sposta o si ingrandisce la mappa: cerca solo
+                 fra le librerie dell'area visibile -->
+            <button type="button" class="btn btn--primary btn--small map-area-btn" id="search-area" hidden>
+              Cerca in quest'area
+            </button>
+          </div>
         </div>
 
-        <!-- Luogo riconosciuto nella ricerca (comune) -->
-        <div class="search-place" id="search-place" hidden></div>
-        <!-- Ricerca limitata all'area visibile della mappa -->
-        <div class="search-place" id="search-area-note" hidden>
-          <p>Volumi delle librerie nell'area visibile della mappa, in ordine di distanza dal suo centro.
-            <button type="button" class="link-button" id="area-off">Cerca ovunque</button></p>
+        <!-- Stato iniziale: invito a cercare, finché non parte la prima ricerca -->
+        <div class="search-empty" id="search-empty">
+          <div class="search-empty__icon" aria-hidden="true">🔍</div>
+          <h2>Cerca un volume da scoprire</h2>
+          <p>Scrivi un titolo, un autore o un luogo nel campo di ricerca in alto e
+          premi Invio, oppure scegli un genere fra i filtri. I risultati appariranno
+          qui, con l'indicazione di dove trovare ciascun libro.</p>
         </div>
 
-        <!-- Messaggio live region per annunci a screen reader -->
-        <div class="sr-only" aria-live="polite" id="search-status"></div>
-
-        <div class="search-results-list" id="books-results"></div>
+        <!-- ============ RISULTATI (nascosti finché non si cerca) ============ -->
+        <div id="results-section" hidden>
+          <!-- Messaggio live region per annunci a screen reader -->
+          <div class="sr-only" aria-live="polite" id="search-status"></div>
+          <div class="results-grid" id="books-results"></div>
+          <button type="button" class="btn btn--ghost results-more" id="results-more" hidden>Mostra altri</button>
+        </div>
       </div>
     </section>
 
@@ -213,6 +250,16 @@
     const esc = (v) => UI._escapeHtml(v);
     // Recensioni per libreria (popup della mappa), da /api/libraries
     let libraryInfo = new Map();
+    // Griglia dei risultati: «Mostra altri» ogni 24 volumi
+    const PAGE_SIZE = 24;
+    let shownCount = 0;
+    let lastDistanceFrom = null;
+    // Mappa grande (prima della ricerca o se l'utente la ingrandisce) o
+    // piccola fra i filtri; sul telefono, se non e' grande, nascosta
+    let mapLarge = true;
+    let userChoseMap = false;
+    let allBooks = [];            // tutti i volumi con posizione (mappa senza ricerca)
+    const phone = window.matchMedia('(max-width: 768px)');
 
     document.addEventListener('DOMContentLoaded', async () => {
       await window.LB_UI.whenAuthReady();
@@ -304,6 +351,8 @@
       areaBtn.addEventListener('click', () => {
         if (!map) return;
         areaBox = map.getBounds();
+        // Cercando dalla mappa grande la mappa resta grande
+        userChoseMap = true;
         // Il pulsante sparisce: il focus passa alla mappa, che e' accanto,
         // invece di tornare all'inizio della pagina (WCAG 2.4.3)
         map.getContainer().focus({ preventScroll: true });
@@ -329,14 +378,16 @@
       function scheduleSearch() {
         clearTimeout(searchDebounce);
         searchDebounce = setTimeout(() => {
-          // Aggiornamenti automatici solo se una ricerca e' gia' stata avviata
-          if (!document.getElementById('results-section').hidden) runSearch();
+          // Filtri in tempo reale: con almeno un criterio si cerca; senza,
+          // si torna allo stato iniziale
+          if (hasCriteria()) runSearch();
+          else if (searchStarted) resetSearch();
         }, 240);
       }
 
       // Parametri URL (es. ?cat=<slug del genere>, ?q=...)
       const params = new URLSearchParams(location.search);
-      if (params.get('cat')) tagsBox.setTags([params.get('cat')]);
+      if (params.get('cat')) tagsBox.setTags(params.get('cat').split(',').filter(Boolean));
       if (params.get('q')) document.getElementById('site-search-q').value = params.get('q');
 
       // Ricerca: collegata subito, prima di caricare la mappa (altrimenti un
@@ -355,9 +406,7 @@
         e.preventDefault();
         // Serve almeno un criterio: testo, un genere, un raggio, l'area
         // della mappa o «solo disponibili»
-        const hasTags = tagsBox.getTags && tagsBox.getTags().length > 0;
-        const onlyAvailable = document.getElementById('search-available').checked;
-        if (!queryInput.value.trim() && !hasTags && +radiusEl.value === 0 && !areaBox && !onlyAvailable) {
+        if (!hasCriteria()) {
           queryInput.classList.remove('input-error');
           void queryInput.offsetWidth;          // reflow → riavvia l'animazione
           queryInput.classList.add('input-error');
@@ -395,6 +444,56 @@
         runSearch();
       });
 
+      /* Filtri attivi come pastiglie: la × toglie quel filtro e la
+         ricerca si aggiorna (il focus torna sul titolo dei risultati) */
+      document.getElementById('active-filters').addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-remove]');
+        if (!chip) return;
+        const [kind, value] = chip.dataset.remove.split(':');
+        if (kind === 'q') {
+          queryInput.value = '';
+          placeOff = false;
+          currentPlace = null;
+        } else if (kind === 'place') {
+          placeOff = true;
+          currentPlace = null;
+        } else if (kind === 'tag') {
+          tagsBox.setTags(tagsBox.getTags().filter((t) => t !== value));
+        } else if (kind === 'radius') {
+          radiusEl.value = 0;
+        } else if (kind === 'avail') {
+          document.getElementById('search-available').checked = false;
+        } else if (kind === 'area') {
+          clearArea();
+        }
+        paintRadius();
+        document.getElementById('results-title').focus({ preventScroll: true });
+        if (kind !== 'tag') scheduleSearch();
+      });
+
+      document.getElementById('results-sort').addEventListener('change', () => renderResults());
+      document.getElementById('results-more').addEventListener('click', () => renderResults(true));
+
+      // Mappa grande o piccola (fra i filtri); sul telefono «Mappa» la mostra
+      // o la nasconde
+      const toggleMap = () => {
+        userChoseMap = true;
+        mapLarge = !mapLarge;
+        placeMap();
+      };
+      document.getElementById('toggle-map').addEventListener('click', toggleMap);
+      document.getElementById('toggle-map-mobile').addEventListener('click', toggleMap);
+      phone.addEventListener('change', placeMap);
+      placeMap();
+
+      // Sul telefono i filtri stanno in un pannello che si apre
+      const filtersBtn = document.getElementById('toggle-filters');
+      filtersBtn.addEventListener('click', () => {
+        const open = filtersBtn.getAttribute('aria-expanded') !== 'true';
+        filtersBtn.setAttribute('aria-expanded', String(open));
+        document.getElementById('explore-filters').classList.toggle('is-open', open);
+      });
+
       // Con ?q= o ?cat= la ricerca parte subito (i generi servono caricati)
       if (params.get('q') || params.get('cat')) {
         scrollOnSearch = true;
@@ -417,8 +516,9 @@
           window.LB_API.library.nearby({ limit: 50 }).catch(() => ({ data: [] })),
         ]);
         libraryInfo = new Map(libsRes.data.map((l) => [l.id, l]));
+        allBooks = booksRes.data;
         // Se nel frattempo e' partita una ricerca, la mappa mostra i suoi risultati
-        updateMapMarkers(searchStarted ? lastResults : booksRes.data);
+        updateMapMarkers(searchStarted ? lastResults : allBooks);
       } catch (err) {
         console.warn('Mappa non disponibile:', err);
         const mw = document.querySelector('.map-wrapper');
@@ -427,6 +527,130 @@
       }
 
     });
+
+    /** Almeno un criterio di ricerca: testo, genere, raggio, area della
+        mappa o «solo disponibili» */
+    function hasCriteria() {
+      const tags = document.getElementById('search-tags');
+      return Boolean(
+        document.getElementById('site-search-q').value.trim() ||
+          (tags.getTags && tags.getTags().length) ||
+          +document.getElementById('search-radius').value > 0 ||
+          areaBox ||
+          document.getElementById('search-available').checked
+      );
+    }
+
+    /** Indirizzo della pagina allineato alla ricerca (testo e generi):
+        ricaricando o tornando indietro riparte uguale */
+    function syncUrl(query) {
+      const url = new URL(location.href);
+      const tags = document.getElementById('search-tags');
+      const cats = tags.getTags ? tags.getTags() : [];
+      if (query) url.searchParams.set('q', query);
+      else url.searchParams.delete('q');
+      if (cats.length) url.searchParams.set('cat', cats.join(','));
+      else url.searchParams.delete('cat');
+      history.replaceState(null, '', url);
+    }
+
+    /** Torna allo stato iniziale: invito a cercare e mappa di tutte le librerie */
+    function resetSearch() {
+      searchStarted = false;
+      lastResults = [];
+      currentPlace = null;
+      syncUrl('');
+      document.getElementById('results-section').hidden = true;
+      document.getElementById('search-empty').hidden = false;
+      document.getElementById('results-title').innerHTML = 'Esplora il <em>patrimonio diffuso</em>';
+      document.getElementById('explore-lede').hidden = false;
+      document.getElementById('results-count').hidden = true;
+      document.getElementById('active-filters').hidden = true;
+      document.getElementById('sort-wrap').hidden = true;
+      document.getElementById('search-place').hidden = true;
+      if (!userChoseMap) mapLarge = true;
+      placeMap();
+      updateMapMarkers(allBooks);
+    }
+
+    /** Mappa nel posto giusto: grande sopra i risultati o piccola fra i
+        filtri (sul telefono: grande o nascosta) */
+    function placeMap() {
+      const wrapper = document.querySelector('.map-wrapper');
+      const large = document.getElementById('map-slot-large');
+      const small = document.getElementById('map-slot-small');
+      if (!wrapper) return;
+      const target = mapLarge ? large : small;
+      if (wrapper.parentElement !== target) target.appendChild(wrapper);
+      wrapper.classList.toggle('map-wrapper--small', !mapLarge);
+      large.hidden = !mapLarge;
+      small.closest('.explore-filter').hidden = phone.matches;
+      document.getElementById('toggle-map').textContent = mapLarge ? 'Riduci la mappa' : 'Ingrandisci la mappa';
+      document.getElementById('toggle-map-mobile').setAttribute('aria-pressed', String(mapLarge));
+      // La mappa piccola non offre «Cerca in quest'area» (resta su quella grande)
+      if (!mapLarge) document.getElementById('search-area').hidden = true;
+      if (map) setTimeout(() => map.invalidateSize(), 0);
+    }
+
+    /** Pastiglie dei filtri attivi, ognuna con la × per toglierla */
+    async function renderChips(query, place) {
+      const box = document.getElementById('active-filters');
+      const tags = document.getElementById('search-tags');
+      let names = new Map();
+      try {
+        names = new Map((await window.LB_API.categories.all()).map((c) => [c.slug, c.name]));
+      } catch (_) { /* restano gli slug */ }
+      const km = +document.getElementById('search-radius').value;
+      const items = [];
+      if (query) items.push(['q', `«${query}»`]);
+      if (place) items.push(['place', `${place.name} (${place.provinceCode})`]);
+      (tags.getTags ? tags.getTags() : []).forEach((t) => items.push([`tag:${t}`, names.get(t) || t]));
+      if (km > 0) items.push(['radius', `entro ${km} km`]);
+      if (document.getElementById('search-available').checked) items.push(['avail', 'Solo disponibili']);
+      if (areaBox) items.push(['area', 'Area della mappa']);
+      box.innerHTML = items
+        .map(([key, label]) => `<button type="button" class="explore-chip explore-chip--on" data-remove="${esc(key)}">
+            ${esc(label)}<span aria-hidden="true">×</span><span class="sr-only">: togli il filtro</span></button>`)
+        .join('');
+      box.hidden = items.length === 0;
+    }
+
+    /** Risultati nell'ordine scelto (quello del server: pertinenza o distanza) */
+    function sortedResults() {
+      const by = document.getElementById('results-sort').value;
+      const list = [...lastResults];
+      const cmp = (a, b) => String(a || '').localeCompare(String(b || ''), 'it', { sensitivity: 'base' });
+      if (by === 'title') list.sort((a, b) => cmp(a.title, b.title));
+      else if (by === 'author') list.sort((a, b) => cmp(a.author, b.author) || cmp(a.title, b.title));
+      else if (by === 'year') list.sort((a, b) => (b.year || 0) - (a.year || 0) || cmp(a.title, b.title));
+      else if (by === 'recent') list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      return list;
+    }
+
+    /** Griglia: i primi 24 volumi, poi altri 24 a ogni «Mostra altri» (il
+        focus va sul primo dei nuovi, per chi usa la tastiera) */
+    function renderResults(more = false) {
+      const box = document.getElementById('books-results');
+      const btn = document.getElementById('results-more');
+      const list = sortedResults();
+      const from = more ? shownCount : 0;
+      shownCount = Math.min(list.length, from + PAGE_SIZE);
+      UI.renderSearchResults(box, list.slice(from, shownCount), {
+        distanceFrom: lastDistanceFrom,
+        placeName: currentPlace ? currentPlace.name : null,
+        append: more,
+      });
+      const left = list.length - shownCount;
+      btn.hidden = left <= 0;
+      btn.textContent = `Mostra altri (${left})`;
+      if (more) box.querySelectorAll('.result-card')[from]?.focus();
+      if (!more) {
+        // Riavvio dell'animazione di entrata a cascata (reflow trick)
+        box.classList.remove('results-in');
+        void box.offsetWidth;
+        box.classList.add('results-in');
+      }
+    }
 
     /** Toglie il limite all'area della mappa */
     function clearArea() {
@@ -530,12 +754,7 @@
     async function runSearch() {
       searchStarted = true;
       const query = document.getElementById('site-search-q').value.trim();
-      // L'indirizzo segue il testo cercato: ricaricando o tornando indietro
-      // la ricerca riparte uguale
-      const url = new URL(location.href);
-      if (query) url.searchParams.set('q', query);
-      else url.searchParams.delete('q');
-      history.replaceState(null, '', url);
+      syncUrl(query);
       const tagsBox = document.getElementById('search-tags');
       const ids = tagsBox.getIds ? tagsBox.getIds() : [];
       const radiusKm = +document.getElementById('search-radius').value;
@@ -550,9 +769,14 @@
       const areaCenter = areaBox ? areaBox.getCenter() : null;
 
       const resultsBox = document.getElementById('books-results');
-      const emptyState = document.getElementById('search-empty');
-      if (emptyState) emptyState.hidden = true;
+      document.getElementById('search-empty').hidden = true;
       document.getElementById('results-section').hidden = false;
+      document.getElementById('explore-lede').hidden = true;
+      // Dopo la prima ricerca la mappa passa in piccolo fra i filtri
+      if (!userChoseMap && mapLarge) {
+        mapLarge = false;
+        placeMap();
+      }
 
       let results;
       let place = null;
@@ -573,7 +797,8 @@
         place = res.place || null;
       } catch (err) {
         resultsBox.innerHTML = `<p class="alert alert--error">Server non raggiungibile: ricerca non disponibile. Riprova tra poco.</p>`;
-        document.getElementById('results-count').textContent = '';
+        document.getElementById('results-count').hidden = true;
+        document.getElementById('results-more').hidden = true;
         document.getElementById('search-status').textContent = 'Ricerca non riuscita.';
         return;
       }
@@ -588,33 +813,40 @@
       }
       renderPlaceBanner(place, query);
       document.getElementById('search-area-note').hidden = !areaBox;
-      UI.renderSearchResults(resultsBox, results, {
-        distanceFrom: place
-          ? `dal centro di ${place.name}`
-          : areaBox
-            ? 'dal centro della mappa'
-            : (radiusKm > 0 && ref ? 'da te' : null),
-      });
-      document.getElementById('results-count').textContent =
-        `${results.length} volum${results.length === 1 ? 'e' : 'i'}`;
-      document.getElementById('search-status').textContent =
-        `Trovati ${results.length} risultati.`;
+      lastDistanceFrom = place
+        ? `dal centro di ${place.name}`
+        : areaBox
+          ? 'dal centro della mappa'
+          : (radiusKm > 0 && ref ? 'da te' : null);
+
+      // Intestazione: cosa si e' cercato, quanti volumi e librerie, filtri
+      const title = document.getElementById('results-title');
+      title.innerHTML = query ? `Risultati per <em>«${esc(query)}»</em>` : 'Risultati';
+      const libraries = new Set(results.map((b) => b.owner && b.owner.id)).size;
+      const countText = `${results.length} ${results.length === 1 ? 'volume' : 'volumi'} · ${libraries} ${libraries === 1 ? 'libreria' : 'librerie'}`;
+      const count = document.getElementById('results-count');
+      count.textContent = countText;
+      count.hidden = false;
+      document.getElementById('sort-wrap').hidden = results.length < 2;
+      document.getElementById('sort-default').textContent = lastDistanceFrom ? 'Più vicini' : 'Più pertinenti';
+      renderChips(query, place);
+      renderResults();
+      document.getElementById('search-status').textContent = results.length
+        ? `Trovati ${countText.replace(' · ', ' in ')}.`
+        : 'Nessun volume trovato.';
 
       updateMapMarkers(results);
       if (placeChanged && place && map && +radiusEl.value === 0 && !areaBox) {
         map.setView([place.lat, place.lng], 13);
       }
 
-      // Riavvio dell'animazione di entrata a cascata (reflow trick)
-      resultsBox.classList.remove('results-in');
-      void resultsBox.offsetWidth;
-      resultsBox.classList.add('results-in');
-
-      // Scroll ai risultati solo dopo una ricerca esplicita
+      // Dopo una ricerca esplicita il titolo dei risultati torna in vista
       if (scrollOnSearch) {
-        const header = document.getElementById('results-title').closest('.section-header');
-        const y = header.getBoundingClientRect().top + window.scrollY - 80;
-        window.scrollTo({ top: y, behavior: window.LB_UI.scrollBehavior() });
+        scrollOnSearch = false;
+        const top = title.getBoundingClientRect().top;
+        if (top < 70 || top > window.innerHeight * 0.6) {
+          window.scrollTo({ top: top + window.scrollY - 110, behavior: window.LB_UI.scrollBehavior() });
+        }
       }
     }
 

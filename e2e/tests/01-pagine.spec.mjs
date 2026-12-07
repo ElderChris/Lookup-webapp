@@ -229,14 +229,14 @@ test.describe('pagine da ospite', () => {
     await expect(page.locator('#search-area-note')).toBeVisible();
     await expect(areaBtn).toBeHidden();
     await expect(page.locator('#map')).toBeFocused();
-    const inArea = await page.locator('.result-item').count();
+    const inArea = await page.locator('.result-card').count();
     await page.locator('#area-off').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#search-area-note')).toBeHidden();
     await expect(page.locator('#results-title')).toBeFocused();
-    await expect.poll(() => page.locator('.result-item').count()).toBeGreaterThanOrEqual(inArea);
+    await expect.poll(() => page.locator('.result-card').count()).toBeGreaterThanOrEqual(inArea);
     await page.check('#search-available');
-    await expect(page.locator('.result-badge--loaned')).toHaveCount(0);
+    await expect(page.locator('.result-card__loan')).toHaveCount(0);
     await expectNoMissingFields(page, 'explore.html (area)');
   });
 
@@ -263,7 +263,7 @@ test.describe('pagine da ospite', () => {
     await page.goto('/explore.html', { waitUntil: 'domcontentloaded' });
     await page.fill('#site-search-q', 'Calvno');
     await page.keyboard.press('Enter');
-    await expect(page.locator('.result-item__title')).toContainText(['Le città invisibili']);
+    await expect(page.locator('.result-card__title')).toContainText(['Le città invisibili']);
   });
 
   test('barra in alto: la ricerca porta a Esplora con i risultati', async ({ page }) => {
@@ -272,7 +272,7 @@ test.describe('pagine da ospite', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/explore\.html\?q=Camilleri$/);
     await expect(page.locator('#site-search-q')).toHaveValue('Camilleri');
-    await expect(page.locator('.result-item__author')).toHaveText([
+    await expect(page.locator('.result-card__author')).toHaveText([
       /Andrea Camilleri/,
       /Andrea Camilleri/,
     ]);
@@ -280,7 +280,7 @@ test.describe('pagine da ospite', () => {
     await page.evaluate(() => (globalThis.__stessaPagina = true));
     await page.fill('#site-search-q', 'Gattopardo');
     await page.keyboard.press('Enter');
-    await expect(page.locator('.result-item__title')).toHaveText(['Il Gattopardo']);
+    await expect(page.locator('.result-card__title')).toHaveText(['Il Gattopardo']);
     await expect(page).toHaveURL(/\?q=Gattopardo$/);
     expect(await page.evaluate(() => globalThis.__stessaPagina)).toBe(true);
   });
@@ -303,13 +303,60 @@ test.describe('pagine da ospite', () => {
     await narrativa.click();
     await expect(page).toHaveURL(/\/explore\.html\?cat=narrativa$/);
     await expect(page.locator('#search-tags .tag-chip')).toHaveCount(1);
-    await expect.poll(() => page.locator('.result-item').count()).toBeGreaterThan(0);
+    await expect.poll(() => page.locator('.result-card').count()).toBeGreaterThan(0);
+  });
+
+  test('esplora: griglia con filtri attivi, ordinamento e mappa piccola', async ({ page }) => {
+    await page.goto('/explore.html?q=Camilleri&cat=narrativa');
+    await expect(page.locator('#results-title')).toHaveText('Risultati per «Camilleri»');
+    await expect(page.locator('#results-count')).toContainText(/\d+ volumi? · \d+ librer/);
+    const chips = page.locator('#active-filters .explore-chip');
+    await expect(chips).toHaveText([/«Camilleri»/, /Narrativa/]);
+    // Dopo la ricerca la mappa sta in piccolo fra i filtri; si ingrandisce a richiesta
+    await expect(page.locator('#map-slot-small .map-wrapper')).toHaveCount(1);
+    await page.click('#toggle-map');
+    await expect(page.locator('#map-slot-large .map-wrapper')).toHaveCount(1);
+    await expect(page.locator('#toggle-map')).toHaveText('Riduci la mappa');
+    // La × toglie il genere: indirizzo e risultati si aggiornano
+    await chips.filter({ hasText: 'Narrativa' }).click();
+    await expect(chips).toHaveText([/«Camilleri»/]);
+    await expect(page).toHaveURL(/\/explore\.html\?q=Camilleri$/);
+    await expect(page.locator('#results-title')).toBeFocused();
+    // Ordinamento per titolo
+    await page.fill('#site-search-q', 'Napoli');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#sort-default')).toHaveText('Più vicini');
+    await page.selectOption('#results-sort', 'title');
+    const titles = await page.locator('.result-card__title').allTextContents();
+    expect(titles).toEqual(
+      [...titles].sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }))
+    );
+    // Togliendo tutti i filtri si torna all'invito a cercare
+    await page.locator('#active-filters .explore-chip').first().click();
+    await page.locator('#active-filters .explore-chip').first().click();
+    await expect(page.locator('#search-empty')).toBeVisible();
+    await expect(page.locator('#results-title')).toHaveText('Esplora il patrimonio diffuso');
+  });
+
+  test('esplora sul telefono: filtri in un pannello, mappa da mostrare', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/explore.html?q=Napoli');
+    await expect(page.locator('.result-card').first()).toBeVisible();
+    await expect(page.locator('#explore-filters')).toBeHidden();
+    await page.click('#toggle-filters');
+    await expect(page.locator('#explore-filters')).toBeVisible();
+    await expect(page.locator('#toggle-filters')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#map')).toBeHidden();
+    await page.click('#toggle-map-mobile');
+    await expect(page.locator('#map')).toBeVisible();
+    const w = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(w).toBeLessThanOrEqual(375);
   });
 
   test('esplora: un link con ?q= mostra subito i risultati', async ({ page }) => {
     await page.goto('/explore.html?q=Gattopardo');
     await expect(page.locator('#site-search-q')).toHaveValue('Gattopardo');
-    await expect(page.locator('.result-item__title')).toContainText(['Il Gattopardo']);
+    await expect(page.locator('.result-card__title')).toContainText(['Il Gattopardo']);
   });
 
   test('esplora: il nome di un comune mostra le librerie per distanza dal suo centro', async ({
@@ -320,31 +367,31 @@ test.describe('pagine da ospite', () => {
     await expect(banner).toBeVisible();
     await expect(banner).toContainText('Pozzuoli (NA, Campania)');
     // Le librerie di Pozzuoli per prime, con la distanza dal centro del comune
-    await expect(page.locator('.result-item__place-text strong').first()).toHaveText('Pozzuoli');
-    await expect(page.locator('.result-item__distance').first()).toContainText(
+    await expect(page.locator('.result-card__place').first()).toHaveText('Pozzuoli');
+    await expect(page.locator('.result-card__distance').first()).toContainText(
       'dal centro di Pozzuoli'
     );
-    expect(await page.locator('.result-item').count()).toBeGreaterThan(2);
+    expect(await page.locator('.result-card').count()).toBeGreaterThan(2);
     // Il raggio si misura dal comune anche senza la posizione dell'utente
     await expect(page.locator('#search-radius')).toBeEnabled();
     await expect(page.locator('#radius-ref')).toContainText('centro di Pozzuoli');
     // "Solo come testo": torna la ricerca testuale
     await page.click('#place-off');
     await expect(banner).toBeHidden();
-    await expect(page.locator('.result-item__distance')).toHaveCount(0);
+    await expect(page.locator('.result-card__distance')).toHaveCount(0);
   });
 
   test('esplora: ISBN con i trattini e testo insieme a un comune', async ({ page }) => {
     await page.goto(`/explore.html?q=${encodeURIComponent('978-88-07-88382-8')}`);
-    await expect(page.locator('.result-item__title')).toHaveText(['Il Gattopardo']);
+    await expect(page.locator('.result-card__title')).toHaveText(['Il Gattopardo']);
     await page.fill('#site-search-q', 'Camilleri a Napoli');
     await page.keyboard.press('Enter');
     await expect(page.locator('#search-place')).toContainText('Volumi per «Camilleri» vicino a');
-    await expect(page.locator('.result-item__author')).toHaveText([
+    await expect(page.locator('.result-card__author')).toHaveText([
       /Andrea Camilleri/,
       /Andrea Camilleri/,
     ]);
-    await expect(page.locator('.result-item__distance').first()).toContainText(
+    await expect(page.locator('.result-card__distance').first()).toContainText(
       'dal centro di Napoli'
     );
   });
@@ -383,10 +430,10 @@ test.describe('pagine da ospite', () => {
       await expect(page.locator('path.search-radius-circle')).toHaveCount(1);
       await page.fill('#site-search-q', 'Napoli');
       await page.keyboard.press('Enter');
-      const within = await page.locator('.result-item').count();
+      const within = await page.locator('.result-card').count();
       await page.locator('#search-radius').fill('0');
       await expect(page.locator('path.search-radius-circle')).toHaveCount(0);
-      await expect.poll(() => page.locator('.result-item').count()).toBeGreaterThan(within);
+      await expect.poll(() => page.locator('.result-card').count()).toBeGreaterThan(within);
     });
 
     test('senza permesso: messaggio chiaro e raggio disattivato', async ({ page }) => {
