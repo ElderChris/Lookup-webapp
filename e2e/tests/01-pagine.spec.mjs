@@ -540,6 +540,30 @@ test.describe('pagine da amministratore', () => {
     expect(book.available).toBe(true);
   });
 
+  test('icona del profilo: scelta in Personalizza, compare nella barra e sulla copertina', async ({
+    page,
+  }) => {
+    await page.goto('/profile-setup.html');
+    const options = page.locator('#icon-picker input[name="avatar_icon"]');
+    await expect(options).toHaveCount(11); // iniziale + dieci icone delle persone
+    await page.check('#icon-luna');
+    await expect(page.locator('#preview-avatar svg.profile-icon')).toHaveCount(1);
+    await page.click('#save-btn');
+    await expect(page.locator('.toast')).toContainText('Profilo salvato');
+    await page.goto('/profile.html');
+    await expect(page.locator('.nav-avatar svg.profile-icon')).toHaveCount(1);
+    await expect(page.locator('#profile-avatar svg.profile-icon')).toHaveCount(1);
+    const me = await (await page.request.get('/api/users/me')).json();
+    await page.goto(`/library.html?id=${me.id}`);
+    await expect(page.locator('.library-hero__glyph svg.profile-icon')).toHaveCount(1);
+    // Ripristino: torna l'iniziale
+    await page.goto('/profile-setup.html');
+    await page.check('#icon-iniziale');
+    await page.click('#save-btn');
+    await expect(page.locator('.toast')).toContainText('Profilo salvato');
+    expect((await (await page.request.get('/api/users/me')).json()).avatarIcon).toBeNull();
+  });
+
   test('ritorno con ?like=1: il volume finisce fra i salvati e il parametro sparisce', async ({
     page,
   }) => {

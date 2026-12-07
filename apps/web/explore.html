@@ -893,17 +893,10 @@
         byOwner.get(owner.id).push(b);
       });
 
-      const customIcon = L.divIcon({
+      // Segnaposto: cerchio bordeaux, con l'icona del profilo se scelta
+      const markerIcon = (owner) => L.divIcon({
         className: 'custom-marker',
-        html: `<div style="
-          width: 28px; height: 28px;
-          background: #7a1e2b;
-          border: 2px solid #f4efe6;
-          border-radius: 50%;
-          box-shadow: 0 2px 8px rgba(0,0,0,.3);
-          display: flex; align-items: center; justify-content: center;
-          color: white; font-family: Georgia; font-weight: bold; font-size: 12px;
-        "></div>`,
+        html: `<div class="map-marker">${window.LB_UI.profileIconSvg(owner.avatarIcon, owner.accountType)}</div>`,
         iconSize: [28, 28], iconAnchor: [14, 14]
       });
 
@@ -913,7 +906,7 @@
         // pulsante raggiungibile da tastiera che apre il riquadro)
         const ownerName = owner.displayName || 'Libreria';
         const m = L.marker([owner.lat, owner.lng], {
-          icon: customIcon,
+          icon: markerIcon(owner),
           title: `${ownerName}: ${ownerBooks.length} ${ownerBooks.length === 1 ? 'volume' : 'volumi'}`,
           alt: ownerName,
         });

@@ -77,6 +77,7 @@ function toDto(book) {
       city: book.owner.publicCity ?? null,
       accountType: book.owner.accountType,
       avatarUrl: book.owner.avatarUrl,
+      avatarIcon: book.owner.avatarIcon ?? null,
     };
     if (book.owner.bio !== undefined) dto.owner.bio = book.owner.bio;
     // Prestiti in pausa (impostazioni del proprietario): nel dettaglio
@@ -254,6 +255,7 @@ export default async function booksRoutes(fastify) {
           u.public_city AS "ownerCity",
           u.account_type AS "ownerAccountType",
           u.avatar_url AS "ownerAvatarUrl",
+          u.avatar_icon AS "ownerAvatarIcon",
           ROUND(ST_Distance(
             u.public_location,
             ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography
@@ -319,6 +321,7 @@ export default async function booksRoutes(fastify) {
           city: r.ownerCity,
           accountType: r.ownerAccountType,
           avatarUrl: r.ownerAvatarUrl,
+          avatarIcon: r.ownerAvatarIcon ?? null,
         },
       }));
 
@@ -481,6 +484,7 @@ export default async function booksRoutes(fastify) {
             publicLng: true,
             accountType: true,
             avatarUrl: true,
+            avatarIcon: true,
           },
         },
         categories: {
@@ -574,6 +578,7 @@ export default async function booksRoutes(fastify) {
               publicCity: true,
               accountType: true,
               avatarUrl: true,
+              avatarIcon: true,
               bio: true,
               acceptsLoans: true,
             },
@@ -698,6 +703,7 @@ export default async function booksRoutes(fastify) {
               publicCity: true,
               accountType: true,
               avatarUrl: true,
+              avatarIcon: true,
             },
           },
           categories: { include: { category: { select: { id: true, name: true, slug: true } } } },
@@ -796,6 +802,7 @@ export default async function booksRoutes(fastify) {
                 publicCity: true,
                 accountType: true,
                 avatarUrl: true,
+                avatarIcon: true,
               },
             },
             categories: { include: { category: { select: { id: true, name: true, slug: true } } } },

@@ -21,6 +21,7 @@ const FIELDS = {
   lng: true,
   locationPrecision: true,
   organizationSince: true,
+  avatarIcon: true,
 };
 let before;
 
@@ -64,7 +65,10 @@ describe('POST /api/me/organization', () => {
   it('trasforma la persona in ente: dati, ruolo e volumi', async () => {
     const app = await buildTestApp();
     const books = await prisma.book.count({ where: { ownerId: ID } });
-    await prisma.user.update({ where: { id: ID }, data: { libraryRole: 'borrower' } });
+    await prisma.user.update({
+      where: { id: ID },
+      data: { libraryRole: 'borrower', avatarIcon: 'gatto' },
+    });
 
     const res = await convert(app);
     expect(res.statusCode).toBe(200);
@@ -79,6 +83,8 @@ describe('POST /api/me/organization', () => {
       select: { libraryRole: true, organizationSince: true, organizationProfile: true },
     });
     expect(row.libraryRole).toBe('curator');
+    // L'icona da persona non vale per un ente: torna l'iniziale
+    expect((await prisma.user.findUnique({ where: { id: ID } })).avatarIcon).toBeNull();
     expect(row.organizationSince).toBeInstanceOf(Date);
     expect(row.organizationProfile.representationDeclaredAt).toBeInstanceOf(Date);
     expect(await prisma.book.count({ where: { ownerId: ID } })).toBe(books);

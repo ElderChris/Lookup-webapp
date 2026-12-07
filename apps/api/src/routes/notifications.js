@@ -26,6 +26,7 @@ function userSummaryDto(u) {
     username: u.username,
     displayName: u.displayName,
     avatarUrl: u.avatarUrl,
+    avatarIcon: u.avatarIcon ?? null,
     accountType: u.accountType,
   };
 }
@@ -46,7 +47,14 @@ function notificationDto(n) {
 
 const NOTIFICATION_INCLUDE = {
   actor: {
-    select: { id: true, username: true, displayName: true, avatarUrl: true, accountType: true },
+    select: {
+      id: true,
+      username: true,
+      displayName: true,
+      avatarUrl: true,
+      avatarIcon: true,
+      accountType: true,
+    },
   },
   book: { select: { id: true, title: true, coverKey: true } },
 };

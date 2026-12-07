@@ -30,6 +30,7 @@ function userSummaryDto(u) {
     city: u.publicCity ?? null,
     accountType: u.accountType,
     avatarUrl: u.avatarUrl,
+    avatarIcon: u.avatarIcon ?? null,
   };
 }
 
@@ -101,6 +102,7 @@ export default async function statsRoutes(fastify) {
               publicCity: true,
               accountType: true,
               avatarUrl: true,
+              avatarIcon: true,
             },
           },
           categories: {
@@ -260,7 +262,8 @@ export default async function statsRoutes(fastify) {
           u.display_name AS "displayName",
           u.username,
           u.account_type AS "accountType",
-          u.avatar_url AS "avatarUrl"
+          u.avatar_url AS "avatarUrl",
+          u.avatar_icon AS "avatarIcon"
         FROM weekly w
         JOIN top_users tu ON tu.user_id = w.user_id
         JOIN users u ON u.id = w.user_id
@@ -281,6 +284,7 @@ export default async function statsRoutes(fastify) {
             displayName: r.displayName,
             accountType: r.accountType,
             avatarUrl: r.avatarUrl,
+            avatarIcon: r.avatarIcon ?? null,
             total: Number(r.userTotal),
             weeksMap: new Map(),
           });
@@ -304,6 +308,7 @@ export default async function statsRoutes(fastify) {
           displayName: u.displayName,
           accountType: u.accountType,
           avatarUrl: u.avatarUrl,
+          avatarIcon: u.avatarIcon ?? null,
           total: u.total,
           weeks: weekLabels.map((label) => ({ week: label, count: u.weeksMap.get(label) || 0 })),
         }));
@@ -352,6 +357,7 @@ export default async function statsRoutes(fastify) {
             u.public_city AS city,
             u.account_type,
             u.avatar_url,
+            u.avatar_icon,
             (
               SELECT COUNT(*) FROM loan_requests lr
               WHERE lr.requester_id = u.id OR lr.lender_id = u.id
@@ -388,6 +394,7 @@ export default async function statsRoutes(fastify) {
           city: r.city,
           accountType: r.account_type,
           avatarUrl: r.avatar_url,
+          avatarIcon: r.avatar_icon ?? null,
           metrics: {
             loanCount: r.loan_count,
             reviewCount: r.review_count,

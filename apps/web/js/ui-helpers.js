@@ -14,6 +14,9 @@
 
 // Disegni delle copertine delle librerie, uno per tipo di libreria
 import { LIBRARY_COVER_DESIGN_MAP } from './coverDesigns.js';
+import { profileIconSvg, profileIconsFor } from './profileIcons.js';
+
+export { profileIconSvg, profileIconsFor };
 
 // -----------------------------------------------------------------------------
 // Welcome message rotation
@@ -83,7 +86,41 @@ export function libraryCoverData(user, prefs, opts = {}) {
   const letter = (user.displayName || user.username || '?').trim()[0].toUpperCase();
   const designKey = libraryCoverType(user, opts.orgCategory);
   const design = LIBRARY_COVER_DESIGN_MAP[designKey];
-  return { themeClass, glyph: letter, design, designKey, letter };
+  // Icona del profilo scelta in Personalizza, se c'e' (al posto dell'iniziale)
+  const icon = profileIconSvg(
+    user.avatarIcon,
+    user.accountType,
+    'profile-icon library-cover__icon'
+  );
+  return { themeClass, glyph: letter, design, designKey, letter, icon };
+}
+
+/**
+ * Contenuto di un cerchio-avatar: la foto, se caricata; altrimenti l'icona
+ * del profilo; altrimenti le iniziali (una o due lettere). HTML gia' sicuro.
+ * @param {object|null} person - { displayName, username, avatarUrl, avatarIcon, accountType }
+ * @param {{ letters?: number, imgClass?: string }} [opts]
+ */
+export function avatarInner(person, { letters = 1, imgClass = '' } = {}) {
+  const esc = (v) =>
+    String(v ?? '').replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+    );
+  if (person?.avatarUrl)
+    return `<img class="${esc(imgClass)}" src="${esc(person.avatarUrl)}" alt="">`;
+  const icon = profileIconSvg(person?.avatarIcon, person?.accountType);
+  if (icon) return icon;
+  const name = (person?.displayName || person?.username || '?').trim();
+  const text =
+    letters > 1
+      ? name
+          .split(/\s+/)
+          .map((w) => w[0])
+          .join('')
+          .slice(0, letters)
+      : name[0];
+  return esc((text || '?').toUpperCase());
 }
 
 // -----------------------------------------------------------------------------
@@ -176,6 +213,7 @@ function fromSession(sessionUser) {
     lat: sessionUser.lat ?? null,
     lng: sessionUser.lng ?? null,
     avatarUrl: sessionUser.image || null,
+    avatarIcon: sessionUser.avatarIcon || null,
     accountType: sessionUser.accountType || 'person',
     libraryRole: sessionUser.libraryRole || null,
     role: sessionUser.role || 'user',

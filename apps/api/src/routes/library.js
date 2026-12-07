@@ -52,6 +52,7 @@ export default async function libraryRoutes(fastify) {
             bio: true,
             city: true,
             avatarUrl: true,
+            avatarIcon: true,
             libraryRole: true,
             acceptsLoans: true,
             lat: true,
@@ -124,6 +125,7 @@ export default async function libraryRoutes(fastify) {
         bio: user.bio,
         city: isOwner ? user.city : user.publicCity,
         avatarUrl: user.avatarUrl,
+        avatarIcon: user.avatarIcon ?? null,
         libraryRole: user.libraryRole,
         // Prestiti in pausa (impostazioni del profilo): visibile a tutti,
         // spiega perche' i volumi non si possono chiedere
