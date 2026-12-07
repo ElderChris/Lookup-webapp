@@ -52,8 +52,9 @@ function runInits() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Il logo non dipende dalla sessione
+  // Logo e ricerca nella barra non dipendono dalla sessione
   UI.initLogoAnimation();
+  UI.initSiteSearch();
   // Aspetta il session lookup di api-bootstrap prima di init UI (window.LB_AUTH_USER
   // popolato). Se gia' pronto, procedi subito; altrimenti attendi l'evento.
   if (window.LB_AUTH_READY) {

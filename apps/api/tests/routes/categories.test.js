@@ -66,4 +66,23 @@ describe('GET /api/categories: tassonomia', () => {
     // Nel seed i libri di letteratura italiana sono piu' di uno
     expect(bySlug['letteratura-italiana'].booksCount).toBeGreaterThan(1);
   });
+
+  it('totalBooksCount: volumi della macro-area con i sottogeneri, contati una volta', async () => {
+    const app = await buildTestApp();
+    const res = await app.inject({ method: 'GET', url: '/api/categories' });
+    const all = res.json().data;
+    const narrativa = all.find((c) => c.slug === 'narrativa');
+    const children = all.filter((c) => c.parentId === narrativa.id);
+    const sum = children.reduce((n, c) => n + c.booksCount, 0) + narrativa.booksCount;
+    expect(narrativa.totalBooksCount).toBeGreaterThan(0);
+    expect(narrativa.totalBooksCount).toBeLessThanOrEqual(sum);
+    // Sottogenere: uguale ai suoi volumi
+    for (const c of children) expect(c.totalBooksCount).toBe(c.booksCount);
+    // Volumi distinti della macro-area, letti dalla ricerca per genere
+    const books = await app.inject({
+      method: 'GET',
+      url: `/api/books?categories=${narrativa.id}&limit=100`,
+    });
+    expect(books.json().data.length).toBe(narrativa.totalBooksCount);
+  });
 });
