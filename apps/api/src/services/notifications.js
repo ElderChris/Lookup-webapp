@@ -29,6 +29,9 @@
 //   - jury_case (estratto come giurato per un caso)
 //   - jury_status (candidatura accettata o rifiutata, ruolo revocato)
 //   - account_organization (l'account e' diventato l'account di un ente)
+//   - content_removed (un proprio volume, foto o post tolto
+//     dall'amministrazione, con la motivazione)
+//   - report_outcome (esito della propria segnalazione di un post)
 //
 // Convenzione: la notifica appartiene al destinatario (userId = chi la riceve).
 // Il campo `actorId` è chi ha generato l'evento.
@@ -395,5 +398,26 @@ export async function notifyAccountOrganization(ctx, { userId, legalName }) {
     userId,
     type: 'account_organization',
     message: `Il tuo profilo ora è l'ente «${legalName}»: volumi, prestiti e follower sono rimasti`,
+  });
+}
+
+/**
+ * Contenuto tolto dall'amministrazione (volume nascosto o eliminato, foto
+ * della copertina, post), con la motivazione. Senza attore: decide
+ * l'amministrazione, non una persona che il destinatario vede.
+ * @param {{ userId: string, bookId?: number, message: string }} info
+ */
+export async function notifyContentRemoved(ctx, { userId, bookId = null, message }) {
+  return emit(ctx, { userId, type: 'content_removed', bookId, message });
+}
+
+/** Esito della segnalazione di un post, a chi l'ha fatta */
+export async function notifyReportOutcome(ctx, { userId, removed }) {
+  return emit(ctx, {
+    userId,
+    type: 'report_outcome',
+    message: removed
+      ? "Il post che hai segnalato è stato rimosso dall'amministrazione"
+      : "Il post che hai segnalato è stato controllato dall'amministrazione e resta online: non viola i termini",
   });
 }

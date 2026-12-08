@@ -362,6 +362,7 @@ describe('DELETE /api/books/:id', () => {
       method: 'DELETE',
       url: `/api/admin/books/${bookId}`,
       headers: await authHeaders(SEED.USER_ADMIN),
+      payload: { rule: 'volumi', reason: 'Prova con un prestito in corso.' },
     });
     expect(res.statusCode).toBe(409);
     expect(res.json().error.code).toBe('BOOK_ON_LOAN');

@@ -16,9 +16,12 @@ export function updateUser(userId, patch) {
   return apiClient.patch(`/api/admin/users/${encodeURIComponent(userId)}`, { body: patch });
 }
 
-/** Elimina definitivamente un utente e i suoi dati (admin only). */
-export function deleteUser(userId) {
-  return apiClient.delete(`/api/admin/users/${encodeURIComponent(userId)}`);
+/**
+ * Elimina definitivamente un utente e i suoi dati (admin only).
+ * @param {{ rule: string, reason: string }} why regola violata e fatti
+ */
+export function deleteUser(userId, why) {
+  return apiClient.delete(`/api/admin/users/${encodeURIComponent(userId)}`, { body: why });
 }
 
 /** Lista posts con report attivi (moderation queue). */
@@ -31,9 +34,9 @@ export function clearPostReports(postId) {
   return apiClient.post(`/api/admin/posts/${encodeURIComponent(postId)}/clear-reports`);
 }
 
-/** Elimina post override author (admin only). */
-export function deletePost(postId) {
-  return apiClient.delete(`/api/admin/posts/${encodeURIComponent(postId)}`);
+/** Elimina post override author (admin only), con regola e fatti. */
+export function deletePost(postId, why) {
+  return apiClient.delete(`/api/admin/posts/${encodeURIComponent(postId)}`, { body: why });
 }
 
 /** Tutti i volumi, qualunque stato (admin only). */
@@ -46,14 +49,14 @@ export function updateBookAs(bookId, patch) {
   return apiClient.patch(`/api/admin/books/${bookId}`, { body: patch });
 }
 
-/** Elimina un libro come admin (owner override). */
-export function deleteBookAs(bookId) {
-  return apiClient.delete(`/api/admin/books/${bookId}`);
+/** Elimina un libro come admin (owner override), con regola e fatti. */
+export function deleteBookAs(bookId, why) {
+  return apiClient.delete(`/api/admin/books/${bookId}`, { body: why });
 }
 
-/** Toglie la copertina caricata di un volume (non adatta) */
-export function removeBookCover(bookId) {
-  return apiClient.delete(`/api/admin/books/${bookId}/cover`);
+/** Toglie la copertina caricata di un volume (non adatta), con regola e fatti */
+export function removeBookCover(bookId, why) {
+  return apiClient.delete(`/api/admin/books/${bookId}/cover`, { body: why });
 }
 
 /**

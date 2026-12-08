@@ -201,6 +201,7 @@ describe('DELETE della copertina e del volume', () => {
       method: 'DELETE',
       url: `/api/admin/books/${id}/cover`,
       headers: await authHeaders(SEED.USER_ADMIN),
+      payload: { rule: 'volumi', reason: 'La foto inquadra una persona, non la copertina.' },
     });
     expect(res.statusCode).toBe(204);
     expect((await app.inject({ method: 'GET', url: coverUrl })).statusCode).toBe(404);
@@ -208,6 +209,11 @@ describe('DELETE della copertina e del volume', () => {
       where: { action: 'book.cover_remove', targetId: String(id) },
     });
     expect(log).not.toBeNull();
+    // Il proprietario riceve la motivazione nell'app
+    const notif = await prisma.notification.findFirst({
+      where: { bookId: id, type: 'content_removed' },
+    });
+    expect(notif.message).toContain('La foto inquadra una persona');
   });
 });
 
