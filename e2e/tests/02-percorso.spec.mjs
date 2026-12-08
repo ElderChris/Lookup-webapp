@@ -62,12 +62,13 @@ test("un lettore si iscrive con un volume, non entra finché non conferma l'emai
   await page.check('#consent_age');
   await page.click('#wizard-next');
 
+  await page.click('#add-book-btn');
   await page.fill('#bk_title', book.title);
   await page.fill('#bk_author', book.author);
   await page.selectOption('#bk_category', { index: 1 });
-  await page.click('#add-book-btn');
+  await page.click('#book-confirm');
   await expect(page.locator('#book-count')).toHaveText('1');
-  await page.click('#wizard-finish');
+  await page.click('#first-books-finish');
 
   await expect(page.locator('#check-email')).toBeVisible();
   await expect(page.locator('#check-email-address')).toHaveText(lender.email);

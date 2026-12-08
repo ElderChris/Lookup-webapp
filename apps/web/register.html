@@ -102,7 +102,7 @@
         <li class="wizard-step" data-step="3">
           <div class="wizard-step__bar"></div>
           <div class="wizard-step__label">
-            <span class="wizard-step__num"><span>3</span></span> Primi volumi
+            <span class="wizard-step__num"><span>3</span></span> Primi libri
           </div>
         </li>
       </ol>
@@ -353,47 +353,60 @@
               </svg>
             </div>
             <div class="wizard-panel-header__text">
-              <h2>I tuoi primi volumi <span class="register-optional">(facoltativo)</span></h2>
-              <p>
-                Se vuoi puoi aggiungere subito fino a 10 libri, oppure completare l'iscrizione
-                senza: la libreria è aperta comunque e i volumi si aggiungono più tardi.
-                I volumi aggiunti qui diventano visibili quando confermi l'email.
-              </p>
+              <h2>I tuoi primi libri</h2>
+              <p>Aggiungi i libri che vuoi prestare. Saranno visibili dopo la conferma dell'email.</p>
             </div>
           </div>
 
-          <div class="form">
-            <div class="form__row">
-              <div class="form__group">
-                <label class="form__label" for="bk_title">Titolo</label>
-                <input type="text" id="bk_title" class="form__input" maxlength="500" autocomplete="off" />
-              </div>
-              <div class="form__group">
-                <label class="form__label" for="bk_author">Autore</label>
-                <input type="text" id="bk_author" class="form__input" maxlength="300" autocomplete="off" />
-              </div>
-            </div>
-            <div class="form__row">
-              <div class="form__group">
-                <label class="form__label" for="bk_year">Anno (facoltativo)</label>
-                <input type="number" id="bk_year" class="form__input" min="1400" max="2100" />
-              </div>
-              <div class="form__group">
-                <label class="form__label" for="bk_category">Genere</label>
-                <select id="bk_category" class="form__select">
-                  <option value="">Seleziona…</option>
-                </select>
-              </div>
-            </div>
-            <button type="button" class="btn btn--ghost btn--small" id="add-book-btn">
-              + Aggiungi alla libreria
-            </button>
-          </div>
+          <div class="first-books">
+            <p class="first-books__count" id="book-count-line" hidden>
+              <span id="book-count">0</span> <span id="book-count-word">libri aggiunti</span>
+            </p>
+            <ul class="first-books__list" id="onboarding-books" aria-label="Libri aggiunti"></ul>
+            <p class="sr-only" id="books-status" aria-live="polite"></p>
 
-          <h3 class="register-subtitle">Volumi aggiunti (<span id="book-count">0</span>)</h3>
-          <div class="onboarding-books" id="onboarding-books">
-            <div class="onboarding-empty" id="onboarding-empty">
-              Nessun volume aggiunto: puoi farlo anche dopo l'iscrizione.
+            <!-- Campi del libro: compaiono con «Aggiungi libro» -->
+            <div class="first-books__editor" id="book-editor" role="group" aria-labelledby="book-editor-title" hidden>
+              <h3 id="book-editor-title">Nuovo libro</h3>
+              <div class="form">
+                <div class="form__group">
+                  <label class="form__label" for="bk_title">Titolo *</label>
+                  <input type="text" id="bk_title" name="bk_title" class="form__input" maxlength="500"
+                         autocomplete="off" required data-msg-missing="Scrivi il titolo." />
+                </div>
+                <div class="form__group">
+                  <label class="form__label" for="bk_author">Autore *</label>
+                  <input type="text" id="bk_author" name="bk_author" class="form__input" maxlength="300"
+                         autocomplete="off" required data-msg-missing="Scrivi l'autore." />
+                </div>
+                <div class="form__row">
+                  <div class="form__group">
+                    <label class="form__label" for="bk_year">Anno (facoltativo)</label>
+                    <input type="number" id="bk_year" name="bk_year" class="form__input" min="1400" max="2100"
+                           inputmode="numeric" />
+                  </div>
+                  <div class="form__group">
+                    <label class="form__label" for="bk_category">Genere *</label>
+                    <select id="bk_category" name="bk_category" class="form__select" required
+                            data-msg-missing="Scegli il genere.">
+                      <option value="">Seleziona…</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="first-books__editor-actions">
+                <button type="button" class="btn btn--ghost" id="book-cancel">Annulla</button>
+                <button type="button" class="btn btn--primary" id="book-confirm">Conferma libro</button>
+              </div>
+            </div>
+
+            <div class="first-books__actions" id="first-books-actions">
+              <button type="button" class="btn btn--primary btn--lg first-books__add" id="add-book-btn">
+                <span aria-hidden="true">+</span> <span id="add-book-label">Aggiungi libro</span>
+              </button>
+              <p class="first-books__max" id="books-max" hidden>Hai aggiunto 10 libri, il massimo qui: gli altri li aggiungi dal profilo.</p>
+              <button type="submit" class="btn btn--primary btn--lg" id="first-books-finish" hidden>Completa l'iscrizione</button>
+              <button type="submit" class="link-button first-books__later" id="first-books-later">Aggiungo più tardi</button>
             </div>
           </div>
         </div>
@@ -544,7 +557,7 @@
         return isBorrowIntent ? 1 : 3;
       }
       function finishLabel() {
-        return isBorrowIntent || addedBooks.length === 0 ? "Completa l'iscrizione" : 'Crea la libreria';
+        return "Completa l'iscrizione";
       }
 
       function syncAccountType() {
@@ -634,9 +647,11 @@
           s.classList.toggle('is-done', sn < n);
         });
         const last = lastStep();
-        backBtn.hidden = n === 1 || n === last;
+        // Al passo dei libri i pulsanti per finire sono nel passo stesso
+        const booksStep = n === 3;
+        backBtn.hidden = n === 1 || (n === last && !booksStep);
         nextBtn.hidden = n >= last;
-        finishBtn.hidden = n !== last;
+        finishBtn.hidden = n !== last || booksStep;
         finishBtn.textContent = finishLabel();
         errorBox.hidden = true;
       }
@@ -692,62 +707,134 @@
       });
       backBtn.addEventListener('click', () => showStep(currentStep - 1));
 
-      /* ----- Passo 3: primi volumi ----- */
+      /* ----- Passo 3: primi libri -----
+         «Aggiungi libro» apre i campi; «Conferma libro» li controlla (gli
+         errori compaiono nel campo da correggere) e aggiunge il libro
+         all'elenco. Senza libri «Aggiungo più tardi» completa l'iscrizione;
+         dal primo libro in poi lo fa «Completa l'iscrizione». */
       const booksList = document.getElementById('onboarding-books');
-      const emptyMsg = document.getElementById('onboarding-empty');
       const bookCount = document.getElementById('book-count');
+      const bookCountLine = document.getElementById('book-count-line');
+      const booksStatus = document.getElementById('books-status');
+      const editor = document.getElementById('book-editor');
+      const actions = document.getElementById('first-books-actions');
       const addBookBtn = document.getElementById('add-book-btn');
+      const laterBtn = document.getElementById('first-books-later');
+      const stepFinish = document.getElementById('first-books-finish');
+      const BOOK_FIELDS = ['bk_title', 'bk_author', 'bk_year', 'bk_category'].map((id) =>
+        document.getElementById(id)
+      );
+      const bkYear = document.getElementById('bk_year');
+      bkYear.max = new Date().getFullYear();
+      bkYear.dataset.msgRange = `Un anno fra 1400 e ${bkYear.max}.`;
 
       function renderBooks() {
-        bookCount.textContent = addedBooks.length;
-        emptyMsg.style.display = addedBooks.length ? 'none' : 'block';
-        addBookBtn.disabled = addedBooks.length >= MAX_BOOKS;
-        finishBtn.textContent = finishLabel();
-        booksList.querySelectorAll('.onboarding-book').forEach((el) => el.remove());
-        addedBooks.forEach((b, i) => {
-          const row = document.createElement('div');
-          row.className = 'onboarding-book';
-          row.innerHTML = `
-            <span><strong>${esc(b.title)}</strong> — ${esc(b.author)}${b.year ? `, ${b.year}` : ''}
-              <em style="color:var(--color-ink-soft)">(${esc(b.categoryName)})</em></span>
-            <button type="button" class="onboarding-book__remove" aria-label="Rimuovi ${esc(b.title)}">✕</button>`;
-          row.querySelector('button').addEventListener('click', () => {
-            addedBooks.splice(i, 1);
-            renderBooks();
-          });
-          booksList.appendChild(row);
-        });
+        const n = addedBooks.length;
+        bookCount.textContent = n;
+        document.getElementById('book-count-word').textContent = n === 1 ? 'libro aggiunto' : 'libri aggiunti';
+        bookCountLine.hidden = n === 0;
+        booksList.innerHTML = addedBooks
+          .map(
+            (b, i) => `<li class="onboarding-book">
+              <span><strong>${esc(b.title)}</strong> · <em>${esc(b.author)}</em>${b.year ? `, ${b.year}` : ''}
+                <span class="onboarding-book__genre">${esc(b.categoryName)}</span></span>
+              <button type="button" class="onboarding-book__remove" data-remove-book="${i}"
+                      aria-label="Togli ${esc(b.title)}">✕</button>
+            </li>`
+          )
+          .join('');
+        // Pulsanti: «Aggiungi libro» e «Aggiungo più tardi» finché non ce
+        // n'è uno; poi «Aggiungi un altro libro» e «Completa l'iscrizione»
+        const full = n >= MAX_BOOKS;
+        addBookBtn.hidden = full;
+        addBookBtn.classList.toggle('btn--primary', n === 0);
+        addBookBtn.classList.toggle('btn--ghost', n > 0);
+        document.getElementById('add-book-label').textContent =
+          n === 0 ? 'Aggiungi libro' : 'Aggiungi un altro libro';
+        document.getElementById('books-max').hidden = !full;
+        laterBtn.hidden = n > 0;
+        stepFinish.hidden = n === 0;
       }
 
-      addBookBtn.addEventListener('click', () => {
-        const title = document.getElementById('bk_title').value.trim();
-        const author = document.getElementById('bk_author').value.trim();
-        const yearRaw = document.getElementById('bk_year').value.trim();
-        const year = yearRaw ? parseInt(yearRaw, 10) : null;
-        const categoryId = parseInt(bkCategory.value, 10);
+      booksList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-book]');
+        if (!btn) return;
+        const [removed] = addedBooks.splice(Number(btn.dataset.removeBook), 1);
+        renderBooks();
+        booksStatus.textContent = `«${removed.title}» tolto.`;
+        (booksList.querySelector('.onboarding-book__remove') || addBookBtn).focus();
+      });
 
-        if (!title || !author || !categoryId) {
-          showErrors(['Compila titolo, autore e genere del volume da aggiungere.'], 'Volume incompleto:');
-          return;
-        }
-        if (year !== null && (!(year >= 1400) || year > 2100)) {
-          showErrors(["L'anno deve essere compreso fra 1400 e 2100."], 'Volume incompleto:');
+      /** Campi del libro allo stato iniziale (vuoti, senza errori) */
+      function resetEditor() {
+        BOOK_FIELDS.forEach((f) => {
+          f.value = '';
+          f.classList.remove('touched');
+          const group = f.closest('.form__group');
+          group.classList.remove('is-valid', 'is-invalid');
+          const fb = group.querySelector('.form__feedback');
+          if (fb) {
+            fb.textContent = '';
+            fb.className = 'form__feedback';
+          }
+        });
+      }
+      function openEditor() {
+        resetEditor();
+        editor.hidden = false;
+        actions.hidden = true;
+        document.getElementById('bk_title').focus();
+      }
+      function closeEditor() {
+        editor.hidden = true;
+        actions.hidden = false;
+        resetEditor();
+      }
+
+      addBookBtn.addEventListener('click', openEditor);
+      document.getElementById('book-cancel').addEventListener('click', () => {
+        closeEditor();
+        addBookBtn.focus();
+      });
+
+      function confirmBook() {
+        // Ogni campo mostra il suo errore; il focus va al primo da correggere
+        BOOK_FIELDS.forEach((f) => {
+          f.classList.add('touched');
+          f.dispatchEvent(new Event('blur'));
+        });
+        const wrong = BOOK_FIELDS.find((f) => f.closest('.form__group').classList.contains('is-invalid'));
+        if (wrong) {
+          wrong.focus();
           return;
         }
         if (addedBooks.length >= MAX_BOOKS) return;
-        errorBox.hidden = true;
-        addedBooks.push({
-          title,
-          author,
-          year,
-          categoryId,
+        const book = {
+          title: document.getElementById('bk_title').value.trim(),
+          author: document.getElementById('bk_author').value.trim(),
+          year: bkYear.value ? parseInt(bkYear.value, 10) : null,
+          categoryId: parseInt(bkCategory.value, 10),
           categoryName: bkCategory.selectedOptions[0]?.textContent || '',
-        });
+        };
+        addedBooks.push(book);
+        closeEditor();
         renderBooks();
-        ['bk_title', 'bk_author', 'bk_year'].forEach((id) => (document.getElementById(id).value = ''));
-        bkCategory.value = '';
-        document.getElementById('bk_title').focus();
+        booksStatus.textContent = `«${book.title}» aggiunto.`;
+        (addBookBtn.hidden ? stepFinish : addBookBtn).focus();
+      }
+      document.getElementById('book-confirm').addEventListener('click', confirmBook);
+      // Invio dentro i campi del libro conferma il libro, non l'iscrizione
+      editor.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+          e.preventDefault();
+          confirmBook();
+        }
+        if (e.key === 'Escape') {
+          closeEditor();
+          addBookBtn.focus();
+        }
       });
+      renderBooks();
 
       /* ----- Invio ----- */
       function payload() {
@@ -836,9 +923,12 @@
           }
         }
 
-        finishBtn.disabled = true;
-        const label = finishBtn.textContent;
-        finishBtn.textContent = 'Invio in corso…';
+        // Il pulsante premuto: «Completa l'iscrizione», «Aggiungo più tardi»
+        // o quello in fondo (iscrizione da una richiesta di prestito)
+        const sender = e.submitter && e.submitter.type === 'submit' ? e.submitter : finishBtn;
+        sender.disabled = true;
+        const label = sender.textContent;
+        sender.textContent = 'Invio in corso…';
         try {
           const body = payload();
           await auth.register(body);
@@ -861,8 +951,8 @@
           showErrors([text], 'Iscrizione non completata:');
           if (focus) setTimeout(() => document.getElementById(focus)?.focus(), 300);
         } finally {
-          finishBtn.disabled = false;
-          finishBtn.textContent = label;
+          sender.disabled = false;
+          sender.textContent = label;
         }
       });
 
