@@ -1,7 +1,7 @@
 // =============================================================================
 // src/routes/prefs.js — User preferences
 // =============================================================================
-// Endpoint per gestire il record UserPreference (tema, motto, modalita' di
+// Endpoint per gestire il record UserPreference (tema, modalita' di
 // visualizzazione e ordinamento predefinito della libreria). Il disegno della
 // copertina non e' una preferenza: dipende dal tipo di libreria.
 //
@@ -9,18 +9,17 @@
 //   GET  /api/me/prefs           → ritorna le proprie preferenze
 //   PATCH /api/me/prefs          → aggiorna una o piu' preferenze
 //   GET  /api/users/:id/prefs    → preferenze pubbliche di un altro utente
-//                                  (subset: theme, motto)
+//                                  (subset: theme)
 // =============================================================================
 
 import { requireUserId } from '../lib/authHelpers.js';
 
-const PUBLIC_PREF_FIELDS = ['theme', 'motto'];
+const PUBLIC_PREF_FIELDS = ['theme'];
 
 /** Default record se l'utente non ha ancora una riga UserPreference */
 const DEFAULT_PREFS = {
   viewMode: 'grid',
   theme: 'classic',
-  motto: null,
   sortBy: 'recent',
 };
 
@@ -29,7 +28,6 @@ function toDto(row, userId) {
     userId,
     viewMode: row?.viewMode ?? DEFAULT_PREFS.viewMode,
     theme: row?.theme ?? DEFAULT_PREFS.theme,
-    motto: row?.motto ?? null,
     sortBy: row?.sortBy ?? DEFAULT_PREFS.sortBy,
     updatedAt: (row?.updatedAt ?? new Date()).toISOString(),
   };
@@ -65,7 +63,6 @@ export default async function prefsRoutes(fastify) {
             viewMode: { type: 'string', enum: ['grid', 'list', 'shelf', 'timeline'] },
             // Stessi valori dell'interfaccia (classi CSS cover--<tema>)
             theme: { type: 'string', enum: ['classic', 'bordeaux', 'sage', 'midnight'] },
-            motto: { type: ['string', 'null'], maxLength: 120 },
             sortBy: { type: 'string', enum: ['recent', 'title', 'author', 'year'] },
           },
         },
@@ -88,7 +85,7 @@ export default async function prefsRoutes(fastify) {
   // ===========================================================================
   // GET /api/users/:id/prefs — Preferenze pubbliche di un altro utente
   // ===========================================================================
-  // Ritorna solo il subset "visibile" (theme, motto).
+  // Ritorna solo il subset "visibile" (theme).
   // Il resto (viewMode, sortBy) resta privato.
   fastify.get(
     '/api/users/:id/prefs',

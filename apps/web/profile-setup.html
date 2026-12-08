@@ -74,7 +74,6 @@
           <div class="profile-preview__label">Anteprima del profilo</div>
           <div class="profile-preview__avatar" id="preview-avatar">L</div>
           <h2 class="profile-preview__name" id="preview-name">Lettore Anonimo</h2>
-          <p class="profile-preview__motto" id="preview-motto">«il tuo motto apparirà qui»</p>
 
           <div class="profile-preview__stat">
             <span>Tipo di account</span>
@@ -125,19 +124,11 @@
               </div>
 
               <div class="form__group">
-                <label class="form__label" for="motto">Motto / Citazione (facoltativo)</label>
-                <input type="text" id="motto" name="motto"
-                       class="form__input" maxlength="120"
-                       placeholder='es. "Un libro è un sogno che tieni in mano"' />
-                <span class="form__help">Apparirà sotto il tuo nome nel profilo pubblico.</span>
-              </div>
-
-              <div class="form__group">
                 <label class="form__label" for="bio">Biografia *</label>
                 <textarea id="bio" name="bio" class="form__textarea"
-                          required minlength="20" maxlength="500"
+                          required minlength="5" maxlength="500"
                           placeholder="I tuoi interessi di lettura, gli autori preferiti, i generi che ami collezionare…"></textarea>
-                <span class="form__help">Tra 20 e 500 caratteri.</span>
+                <span class="form__help">Tra 5 e 500 caratteri.</span>
               </div>
 
               <div class="form__group">
@@ -636,7 +627,6 @@
 
       /* ----- Pre-popolamento dei campi con i valori esistenti ----- */
       document.getElementById('display-name').value = currentUser.displayName || '';
-      document.getElementById('motto').value         = prefs.motto || '';
       document.getElementById('bio').value           = currentUser.bio || '';
       document.getElementById('city').value          = currentUser.city || '';
 
@@ -719,7 +709,7 @@
       UI.attachLiveValidation(document.getElementById('identity-form'), {
         bio: (v) => {
           const len = v.trim().length;
-          if (len < 20) return `Ancora ${20 - len} caratteri al minimo richiesto.`;
+          if (len < 5) return `Ancora ${5 - len} caratteri al minimo richiesto.`;
           if (len > 500) return 'Massimo 500 caratteri.';
           return true;
         }
@@ -747,7 +737,6 @@
          e l'anteprima della libreria in tempo reale. */
       function updatePreview() {
         const name  = document.getElementById('display-name').value || 'Lettore Anonimo';
-        const motto = document.getElementById('motto').value;
         const theme = document.querySelector('input[name="theme"]:checked').value;
         const viewMode = document.querySelector('input[name="view_mode"]:checked').value;
 
@@ -768,8 +757,6 @@
 
         // Testo
         document.getElementById('preview-name').textContent = name;
-        document.getElementById('preview-motto').textContent =
-          motto ? `«${motto}»` : '«il tuo motto apparirà qui»';
         document.getElementById('preview-theme').textContent = themeLabels[theme];
         document.getElementById('preview-view').textContent  = viewLabels[viewMode];
 
@@ -897,7 +884,6 @@
         const newPrefs = {
           viewMode: document.querySelector('input[name="view_mode"]:checked').value,
           theme: document.querySelector('input[name="theme"]:checked').value,
-          motto: document.getElementById('motto').value.trim() || null,
           sortBy: document.getElementById('sort-by').value,
         };
 

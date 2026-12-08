@@ -159,7 +159,6 @@ export default async function libraryRoutes(fastify) {
             userId: prefs.userId,
             viewMode: prefs.viewMode,
             theme: prefs.theme,
-            motto: prefs.motto,
             sortBy: prefs.sortBy,
             updatedAt: prefs.updatedAt.toISOString(),
           }
@@ -228,7 +227,7 @@ export default async function libraryRoutes(fastify) {
           u.account_type AS "accountType", u.public_city AS "city",
           u.bio, u.created_at AS "createdAt",
           op.org_category AS "orgCategory",
-          p.theme, p.motto,
+          p.theme,
           COUNT(b.id)::int AS "booksCount",
           (COUNT(b.id) FILTER (WHERE b.available))::int AS "availableCount",
           COALESCE(SUM(b.view_count), 0)::int AS "totalViews",
@@ -252,7 +251,7 @@ export default async function libraryRoutes(fastify) {
         WHERE u.status = 'active'
           AND u.role <> 'admin'
           AND u.id <> ${currentUserId ?? ''}
-        GROUP BY u.id, op.org_category, p.theme, p.motto`;
+        GROUP BY u.id, op.org_category, p.theme`;
 
       const now = Date.now();
       const libraries = rows.map((r) => {

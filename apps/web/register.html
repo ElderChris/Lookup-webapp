@@ -279,24 +279,16 @@
                 <span data-label-org hidden>Descrizione dell'ente *</span>
               </label>
               <textarea id="bio" name="bio" class="form__textarea" required
-                        minlength="20" maxlength="500"
+                        minlength="5" maxlength="500"
                         placeholder="I tuoi interessi di lettura, il tipo di volumi che raccogli, la missione del tuo ente…"></textarea>
-              <span class="form__help" id="bio-help">Tra 20 e 500 caratteri.</span>
+              <span class="form__help" id="bio-help">Tra 5 e 500 caratteri.</span>
             </div>
 
-            <div class="form__row">
-              <div class="form__group">
-                <label class="form__label" for="city">Città o quartiere *</label>
-                <input type="text" id="city" name="city" class="form__input"
-                       required minlength="2" maxlength="150"
-                       placeholder="Napoli, Vomero" autocomplete="off" />
-              </div>
-              <div class="form__group">
-                <label class="form__label" for="motto">Motto (facoltativo)</label>
-                <input type="text" id="motto" name="motto" class="form__input"
-                       maxlength="120" placeholder='"Un libro è un sogno che tieni in mano"'
-                       autocomplete="off" />
-              </div>
+            <div class="form__group">
+              <label class="form__label" for="city">Città o quartiere *</label>
+              <input type="text" id="city" name="city" class="form__input"
+                     required minlength="2" maxlength="150"
+                     placeholder="Napoli, Vomero" autocomplete="off" />
             </div>
 
             <div class="form__group">
@@ -585,10 +577,10 @@
         // persone (la chiede il profilo quando aprono la libreria)
         const bioField = form.elements.bio;
         bioField.required = isOrg;
-        bioField.minLength = isOrg ? 20 : 0;
+        bioField.minLength = isOrg ? 5 : 0;
         document.getElementById('bio-help').textContent = isOrg
-          ? 'Tra 20 e 500 caratteri.'
-          : 'Facoltativa: due righe su di te e su cosa leggi (almeno 20 caratteri, se la scrivi).';
+          ? 'Tra 5 e 500 caratteri.'
+          : 'Facoltativa: due righe su di te e su cosa leggi (almeno 5 caratteri, se la scrivi).';
         if (currentStep) showStep(Math.min(currentStep, lastStep()));
       }
       form.querySelectorAll('input[name="account_type"]').forEach((r) => r.addEventListener('change', syncAccountType));
@@ -612,7 +604,7 @@
         bio: (v) => {
           const len = v.trim().length;
           if (!isOrganization() && len === 0) return true;
-          if (len < 20) return `Ancora ${20 - len} caratteri al minimo.`;
+          if (len < 5) return `Ancora ${5 - len} caratteri al minimo.`;
           if (len > 500) return 'Massimo 500 caratteri.';
           return true;
         },
@@ -790,7 +782,6 @@
           Object.assign(body, {
             bio: text('bio'),
             city: text('city'),
-            motto: text('motto'),
             theme: form.theme.value,
           });
         }

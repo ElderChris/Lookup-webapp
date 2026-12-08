@@ -150,7 +150,6 @@ model UserPreference {
 
   viewMode      String   @default("grid") @map("view_mode") @db.VarChar(20)
   theme         String   @default("classic") @db.VarChar(20)
-  motto         String?  @db.VarChar(120)
   sortBy        String   @default("recent") @map("sort_by") @db.VarChar(20)
 
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz

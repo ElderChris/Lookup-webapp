@@ -1971,15 +1971,12 @@ export const UI = {
           ? `a ${Math.round(dist * 1000)} m da te`
           : `a ${dist.toFixed(1).replace('.', ',')} km da te`;
 
-    /* Descrizione breve: il motto se presente, altrimenti la biografia,
-       altrimenti un testo neutro. */
-    const shortDesc = lib.motto
-      ? `«${esc(lib.motto)}»`
-      : lib.bio
-        ? esc(lib.bio)
-        : isOrg
-          ? 'Libreria di comunità aperta al prestito.'
-          : 'Collezione privata condivisa con la comunità.';
+    /* Descrizione breve: la biografia, altrimenti un testo neutro. */
+    const shortDesc = lib.bio
+      ? esc(lib.bio)
+      : isOrg
+        ? 'Libreria di comunità aperta al prestito.'
+        : 'Collezione privata condivisa con la comunità.';
 
     const typeLabel = isOrg
       ? esc(window.LB_UI.orgCategoryLabel(lib.orgCategory))

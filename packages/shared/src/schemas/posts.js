@@ -6,8 +6,14 @@
 
 import { z } from 'zod';
 import {
-  PostId, IntId, UserId, IsoDateTime, PaginationQuery, PaginatedResponse,
-  PostStatus, UserSummaryDto,
+  PostId,
+  IntId,
+  UserId,
+  IsoDateTime,
+  PaginationQuery,
+  PaginatedResponse,
+  PostStatus,
+  UserSummaryDto,
 } from './common.js';
 
 // -----------------------------------------------------------------------------
@@ -38,7 +44,7 @@ export const PostDto = z.object({
   author: UserSummaryDto,
   reactionsCount: z.number().int().min(0),
   reactionsByEmoji: z.record(z.string(), z.number().int().min(0)), // { '👍': 3, 'heart': 1 }
-  myReactions: z.array(ReactionEmoji).optional(),                   // presente se auth
+  myReactions: z.array(ReactionEmoji).optional(), // presente se auth
 });
 
 export const CreatePostBody = z.object({

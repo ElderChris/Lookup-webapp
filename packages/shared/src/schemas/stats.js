@@ -6,7 +6,13 @@
 
 import { z } from 'zod';
 import {
-  IntId, UserId, NullableUrl, AccountType, UserSummaryDto, CategorySummaryDto, IsoDateTime,
+  IntId,
+  UserId,
+  NullableUrl,
+  AccountType,
+  UserSummaryDto,
+  CategorySummaryDto,
+  IsoDateTime,
 } from './common.js';
 
 // -----------------------------------------------------------------------------
@@ -44,7 +50,7 @@ export const FeaturedResponse = z.object({
 // -----------------------------------------------------------------------------
 
 export const RidgelineWeekPoint = z.object({
-  week: z.string().regex(/^\d{4}-W\d{2}$/, "ISO week format YYYY-Www"),
+  week: z.string().regex(/^\d{4}-W\d{2}$/, 'ISO week format YYYY-Www'),
   count: z.number().int().min(0),
 });
 
@@ -153,14 +159,16 @@ export const ActivityTimelineDto = z.object({
   days: z.number().int().min(1).max(90),
   from: IsoDateTime,
   to: IsoDateTime,
-  series: z.array(z.object({
-    date: z.string(),          // 'YYYY-MM-DD'
-    signups: z.number().int().nonnegative(),
-    books: z.number().int().nonnegative(),
-    loans: z.number().int().nonnegative(),
-    posts: z.number().int().nonnegative(),
-    reviews: z.number().int().nonnegative(),
-  })),
+  series: z.array(
+    z.object({
+      date: z.string(), // 'YYYY-MM-DD'
+      signups: z.number().int().nonnegative(),
+      books: z.number().int().nonnegative(),
+      loans: z.number().int().nonnegative(),
+      posts: z.number().int().nonnegative(),
+      reviews: z.number().int().nonnegative(),
+    })
+  ),
 });
 
 export const ActivityTimelineQuery = z.object({
@@ -174,16 +182,17 @@ export const ActivityTimelineQuery = z.object({
 export const BookTimelineDto = z.object({
   bookId: IntId,
   windowDays: z.number().int(),
-  series: z.array(z.object({
-    date: z.string(),
-    views: z.number().int().nonnegative(),
-    likes: z.number().int().nonnegative(),
-    loanRequests: z.number().int().nonnegative(),
-  })),
+  series: z.array(
+    z.object({
+      date: z.string(),
+      views: z.number().int().nonnegative(),
+      likes: z.number().int().nonnegative(),
+      loanRequests: z.number().int().nonnegative(),
+    })
+  ),
   totals: z.object({
     views: z.number().int().nonnegative(),
     likes: z.number().int().nonnegative(),
     loanRequests: z.number().int().nonnegative(),
   }),
 });
-

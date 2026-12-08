@@ -455,7 +455,7 @@
             <strong>La tua libreria non è ancora visibile agli altri.</strong>
             Sei iscritto come <em>lettore</em>: per apparire negli elenchi della
             comunità e ricevere richieste di prestito, apri ufficialmente la tua
-            libreria (bio, città, motto, tema) e pubblica almeno un volume.
+            libreria (bio, città, tema) e pubblica almeno un volume.
           </div>`;
         headerActions.hidden = true;
       } else if (books.length === 0) {
@@ -530,7 +530,7 @@
               <button type="button" class="btn btn--primary btn--lg btn--pulse" id="open-library-btn">
                 <span class="btn__icon" aria-hidden="true">📚</span> Apri ufficialmente la tua libreria
               </button>
-              <p class="empty-state__hint">Bastano due minuti: ti chiediamo bio, città, motto e tema cromatico.</p>
+              <p class="empty-state__hint">Bastano due minuti: ti chiediamo bio, città e tema cromatico.</p>
             </div>`;
           // Wiring del wizard inline (definito più sotto)
           document.getElementById('open-library-btn').addEventListener('click', () => {
@@ -587,20 +587,13 @@
                     <label class="form__label" for="lw-bio">Biografia *</label>
                     <textarea id="lw-bio" name="bio" rows="3" class="form__input"
                               placeholder="I tuoi interessi di lettura, i generi che ami…"
-                              minlength="20" maxlength="500" required></textarea>
-                    <small class="form__help">Tra 20 e 500 caratteri.</small>
+                              minlength="5" maxlength="500" required></textarea>
+                    <small class="form__help">Tra 5 e 500 caratteri.</small>
                   </div>
-                  <div class="form__row">
-                    <div class="form__group">
-                      <label class="form__label" for="lw-city">Città o quartiere *</label>
-                      <input id="lw-city" name="city" type="text" class="form__input"
-                             placeholder="Napoli, Vomero" required value="${esc(user.city || '')}" />
-                    </div>
-                    <div class="form__group">
-                      <label class="form__label" for="lw-motto">Motto (facoltativo)</label>
-                      <input id="lw-motto" name="motto" type="text" class="form__input"
-                             placeholder="Un libro è un sogno che tieni in mano" maxlength="120" />
-                    </div>
+                  <div class="form__group">
+                    <label class="form__label" for="lw-city">Città o quartiere *</label>
+                    <input id="lw-city" name="city" type="text" class="form__input"
+                           placeholder="Napoli, Vomero" required value="${esc(user.city || '')}" />
                   </div>
                 </div>
 
@@ -684,13 +677,11 @@
           if (n === 3) {
             const bio = form.bio.value.trim();
             const city = form.city.value.trim();
-            const motto = form.motto.value.trim();
             const theme = form.theme.value;
             document.getElementById('lw-summary').innerHTML = `
               <dl class="library-wizard__summary-list">
                 <dt>Biografia</dt><dd>${bio}</dd>
                 <dt>Città</dt><dd>${city}</dd>
-                <dt>Motto</dt><dd>${motto || '—'}</dd>
                 <dt>Tema</dt><dd style="text-transform: capitalize;">${theme}</dd>
               </dl>`;
           }
@@ -700,7 +691,7 @@
           if (n === 1) {
             const bio = form.bio.value.trim();
             const city = form.city.value.trim();
-            if (bio.length < 20) { UI.toast('La biografia deve essere lunga almeno 20 caratteri.', 'error'); return false; }
+            if (bio.length < 5) { UI.toast('La biografia deve essere lunga almeno 5 caratteri.', 'error'); return false; }
             if (!city) { UI.toast('Inserisci la tua città o quartiere.', 'error'); return false; }
           }
           return true;
@@ -724,7 +715,6 @@
               city: form.city.value.trim(),
             });
             await window.LB_API.prefs.updateMe({
-              motto: form.motto.value.trim() || null,
               theme: form.theme.value,
             });
             await window.LB_UI.refreshCurrentUser();

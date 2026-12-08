@@ -41,7 +41,6 @@ function body(overrides = {}) {
     accountType: 'person',
     bio: 'Raccolgo romanzi e saggi di storia.',
     city: 'Napoli',
-    motto: 'Leggere sempre',
     theme: 'sage',
     acceptTerms: true,
     confirmAge: true,
@@ -117,7 +116,9 @@ describe('POST /api/register', () => {
     expect(user.libraryRole).toBe('curator');
     expect(user.termsAcceptedAt).toBeInstanceOf(Date);
     expect(user.city).toBe('Napoli');
-    expect(user.preferences).toMatchObject({ theme: 'sage', motto: 'Leggere sempre' });
+    expect(user.preferences).toMatchObject({ theme: 'sage' });
+    // Il motto non c'e' piu' (dic 2026)
+    expect(user.preferences).not.toHaveProperty('motto');
     expect(user.books).toHaveLength(2);
     expect(user.books.every((b) => b.status === 'pending_email')).toBe(true);
 
@@ -157,7 +158,7 @@ describe('POST /api/register', () => {
   });
 
   it('persona senza volumi: lettore (borrower); il ruolo inviato dal client non conta', async () => {
-    const p = body({ libraryRole: 'curator', bio: undefined, motto: undefined, theme: undefined });
+    const p = body({ libraryRole: 'curator', bio: undefined, theme: undefined });
     expect((await register(p)).statusCode).toBe(201);
     const user = await prisma.user.findUnique({
       where: { email: p.email },
