@@ -48,7 +48,6 @@ const registerBodySchema = {
     accountType: { type: 'string', enum: ['person', 'organization'] },
     bio: { type: 'string', maxLength: 500 },
     city: { type: 'string', maxLength: 150 },
-    motto: { type: 'string', maxLength: 120 },
     theme: { type: 'string', enum: ['classic', 'bordeaux', 'sage', 'midnight'] },
     organization: {
       type: 'object',
@@ -281,16 +280,8 @@ export default async function registerRoutes(fastify) {
             },
           }),
         ];
-        if (b.theme || clean(b.motto)) {
-          ops.push(
-            fastify.prisma.userPreference.create({
-              data: {
-                userId,
-                ...(b.theme && { theme: b.theme }),
-                motto: clean(b.motto),
-              },
-            })
-          );
+        if (b.theme) {
+          ops.push(fastify.prisma.userPreference.create({ data: { userId, theme: b.theme } }));
         }
         if (isOrg) {
           const o = b.organization;

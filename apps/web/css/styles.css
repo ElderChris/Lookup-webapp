@@ -1518,14 +1518,6 @@ a:hover { color: var(--color-burgundy-dk); }
   margin: 0;
   color: var(--color-ink);
 }
-.profile-preview__motto {
-  text-align: center;
-  font-style: italic;
-  color: var(--color-ink-soft);
-  font-size: var(--fs-sm);
-  margin-bottom: var(--sp-3);
-  min-height: 1.5em;
-}
 .profile-preview__stat {
   display: flex;
   justify-content: space-between;
@@ -2272,13 +2264,6 @@ a:hover { color: var(--color-burgundy-dk); }
   font-size: var(--fs-sm);
   color: var(--color-ink-soft);
   font-style: italic;
-  margin-bottom: var(--sp-3);
-}
-.library-hero__motto {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-style: italic;
-  color: var(--color-burgundy);
   margin-bottom: var(--sp-3);
 }
 .library-hero__bio {

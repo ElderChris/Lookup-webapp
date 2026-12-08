@@ -5,26 +5,24 @@
 // =============================================================================
 
 import { z } from 'zod';
-import {
-  IntId, IsoDateTime, PaginationQuery, UserSummaryDto,
-} from './common.js';
+import { IntId, IsoDateTime, PaginationQuery, UserSummaryDto } from './common.js';
 
 // -----------------------------------------------------------------------------
 // Tipi di notifica generati dal backend
 // -----------------------------------------------------------------------------
 
 export const NotificationType = z.enum([
-  'new_follower',          // qualcuno ha iniziato a seguirti
-  'new_review',            // qualcuno ti ha recensito
-  'post_reaction',         // qualcuno ha reagito al tuo post
-  'loan_request',          // qualcuno ha richiesto un tuo libro in prestito
-  'loan_accepted',         // il lender ha accettato la tua richiesta
-  'loan_rejected',         // il lender ha rifiutato
-  'loan_borrowed',         // marcato come consegnato
-  'loan_returning',        // marcato come in restituzione
-  'loan_returned',         // marcato come restituito
-  'loan_cancelled',        // requester ha cancellato
-  'loan_message',          // nuovo messaggio sul prestito
+  'new_follower', // qualcuno ha iniziato a seguirti
+  'new_review', // qualcuno ti ha recensito
+  'post_reaction', // qualcuno ha reagito al tuo post
+  'loan_request', // qualcuno ha richiesto un tuo libro in prestito
+  'loan_accepted', // il lender ha accettato la tua richiesta
+  'loan_rejected', // il lender ha rifiutato
+  'loan_borrowed', // marcato come consegnato
+  'loan_returning', // marcato come in restituzione
+  'loan_returned', // marcato come restituito
+  'loan_cancelled', // requester ha cancellato
+  'loan_message', // nuovo messaggio sul prestito
 ]);
 
 // -----------------------------------------------------------------------------
