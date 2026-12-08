@@ -369,6 +369,22 @@
             <div class="first-books__editor" id="book-editor" role="group" aria-labelledby="book-editor-title" hidden>
               <h3 id="book-editor-title">Nuovo libro</h3>
               <div class="form">
+                <!-- Con l'ISBN (letto o incollato) titolo, autore e anno si riempiono -->
+                <div class="isbn-lookup isbn-lookup--compact">
+                  <div class="isbn-lookup__bar">
+                    <div class="form__group">
+                      <label class="form__label" for="bk_isbn">ISBN (facoltativo)</label>
+                      <input type="text" id="bk_isbn" name="bk_isbn" class="form__input" inputmode="numeric"
+                             maxlength="20" autocomplete="off" placeholder="978…" aria-describedby="bk_isbn-help" />
+                    </div>
+                    <button type="button" class="btn btn--primary btn--small isbn-lookup__btn" id="bk-isbn-search">Cerca</button>
+                    <button type="button" class="btn btn--ghost btn--small isbn-lookup__btn" id="bk-isbn-scan" hidden>
+                      <svg class="btn__svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8 H7.5 L9 5.5 H15 L16.5 8 H20 V19 H4 Z"/><circle cx="12" cy="13" r="3.6"/></svg> Scansiona
+                    </button>
+                  </div>
+                  <span class="form__help" id="bk_isbn-help">Leggi il codice a barre o incolla l'ISBN: titolo, autore e anno li cerchiamo noi.</span>
+                  <div class="isbn-result" id="bk-isbn-result" role="status" aria-live="polite" hidden></div>
+                </div>
                 <div class="form__group">
                   <label class="form__label" for="bk_title">Titolo *</label>
                   <input type="text" id="bk_title" name="bk_title" class="form__input" maxlength="500"
@@ -600,6 +616,10 @@
         username: (v) =>
           /^[a-z0-9._]{3,30}$/.test(v) || 'Da 3 a 30 caratteri: minuscole, numeri, punto e underscore.',
         password: (v) => v.length >= 8 || 'La password deve avere almeno 8 caratteri.',
+        bk_isbn: (v) =>
+          !v.trim() || window.LB_ISBN.normalize(v)
+            ? true
+            : "ISBN non valido: controlla le cifre (10 o 13, l'ultima è di controllo).",
         bio: (v) => {
           const len = v.trim().length;
           if (!isOrganization() && len === 0) return true;
@@ -721,7 +741,7 @@
       const addBookBtn = document.getElementById('add-book-btn');
       const laterBtn = document.getElementById('first-books-later');
       const stepFinish = document.getElementById('first-books-finish');
-      const BOOK_FIELDS = ['bk_title', 'bk_author', 'bk_year', 'bk_category'].map((id) =>
+      const BOOK_FIELDS = ['bk_isbn', 'bk_title', 'bk_author', 'bk_year', 'bk_category'].map((id) =>
         document.getElementById(id)
       );
       const bkYear = document.getElementById('bk_year');
@@ -766,8 +786,13 @@
       });
 
       /** Campi del libro allo stato iniziale (vuoti, senza errori) */
+      // Pagine trovate con l'ISBN (non c'e' un campo: vanno col libro)
+      let isbnMeta = null;
       function resetEditor() {
+        isbnMeta = null;
+        document.getElementById('bk-isbn-result').hidden = true;
         BOOK_FIELDS.forEach((f) => {
+          window.LB_ISBN.unmark(f);
           f.value = '';
           f.classList.remove('touched');
           const group = f.closest('.form__group');
@@ -809,7 +834,10 @@
           return;
         }
         if (addedBooks.length >= MAX_BOOKS) return;
+        const isbn = window.LB_ISBN.normalize(document.getElementById('bk_isbn').value);
         const book = {
+          ...(isbn && { isbn }),
+          ...(isbn && isbnMeta?.isbn === isbn && isbnMeta.pages && { pages: isbnMeta.pages }),
           title: document.getElementById('bk_title').value.trim(),
           author: document.getElementById('bk_author').value.trim(),
           year: bkYear.value ? parseInt(bkYear.value, 10) : null,
@@ -823,8 +851,83 @@
         (addBookBtn.hidden ? stepFinish : addBookBtn).focus();
       }
       document.getElementById('book-confirm').addEventListener('click', confirmBook);
+
+      /* ISBN del libro: «Cerca» (o Invio nel campo) e «Scansiona» */
+      const bkIsbn = document.getElementById('bk_isbn');
+      const bkIsbnSearch = document.getElementById('bk-isbn-search');
+      const bkIsbnScan = document.getElementById('bk-isbn-scan');
+      const bkIsbnResult = document.getElementById('bk-isbn-result');
+      bkIsbnScan.hidden = !window.LB_ISBN.canScan();
+      const bkResult = (html, kind) => {
+        bkIsbnResult.innerHTML = html;
+        bkIsbnResult.className = `isbn-result isbn-result--${kind}`;
+        bkIsbnResult.hidden = false;
+      };
+      async function searchBookIsbn() {
+        const raw = bkIsbn.value.trim();
+        bkIsbn.classList.add('touched');
+        bkIsbn.dispatchEvent(new Event('blur'));
+        if (!raw) {
+          bkResult("Scrivi l'ISBN o leggilo con la fotocamera.", 'error');
+          bkIsbn.focus();
+          return;
+        }
+        const isbn = window.LB_ISBN.normalize(raw);
+        if (!isbn) {
+          bkIsbnResult.hidden = true;
+          bkIsbn.focus();
+          return;
+        }
+        bkIsbn.value = isbn;
+        bkIsbnSearch.disabled = true;
+        bkIsbnSearch.textContent = 'Cerco…';
+        const fields = {
+          title: document.getElementById('bk_title'),
+          author: document.getElementById('bk_author'),
+          year: bkYear,
+        };
+        try {
+          const found = await window.LB_ISBN.lookup(isbn);
+          isbnMeta = { isbn, pages: found.fields.pages?.value || null };
+          window.LB_ISBN.fill(found.fields, fields);
+          if (!bkCategory.value) window.LB_ISBN.mark(bkCategory, 'missing', { missingText: 'Da scegliere tu' });
+          const names = found.sources
+            .map((src) =>
+              src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.name)}</a>` : esc(src.name)
+            )
+            .join(' e ');
+          bkResult(`<span aria-hidden="true">✓</span> Trovato su ${names}: controlla i campi.`, 'ok');
+        } catch (err) {
+          if (err.code === 'ISBN_NOT_FOUND') {
+            Object.values(fields).forEach((f) => {
+              if (!f.value.trim()) window.LB_ISBN.mark(f, 'missing', { missingText: 'Da inserire' });
+            });
+            bkResult('Nessun libro con questo ISBN: controlla le cifre o compila i campi a mano.', 'error');
+          } else {
+            bkResult('Ricerca non disponibile in questo momento: compila i campi a mano.', 'error');
+          }
+        } finally {
+          bkIsbnSearch.disabled = false;
+          bkIsbnSearch.textContent = 'Cerca';
+        }
+      }
+      bkIsbnSearch.addEventListener('click', searchBookIsbn);
+      bkIsbnScan.addEventListener('click', async () => {
+        const isbn = await window.LB_ISBN.scan();
+        if (!isbn) {
+          bkIsbn.focus();
+          return;
+        }
+        bkIsbn.value = isbn;
+        searchBookIsbn();
+      });
       // Invio dentro i campi del libro conferma il libro, non l'iscrizione
       editor.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.id === 'bk_isbn') {
+          e.preventDefault();
+          searchBookIsbn();
+          return;
+        }
         if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
           e.preventDefault();
           confirmBook();
@@ -869,10 +972,12 @@
           };
         }
         if (lastStep() === 3 && addedBooks.length) {
-          body.books = addedBooks.map(({ title, author, year, categoryId }) => ({
+          body.books = addedBooks.map(({ title, author, year, isbn, pages, categoryId }) => ({
             title,
             author,
             ...(year && { year }),
+            ...(isbn && { isbn }),
+            ...(pages && { pages }),
             categoryId,
           }));
         }

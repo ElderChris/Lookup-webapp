@@ -73,6 +73,26 @@
 
       <form class="form" id="book-form" novalidate>
 
+        <!-- ISBN in cima (scelta I1 di Chris, dic 2026): letto con la
+             fotocamera o incollato, riempie i campi qui sotto -->
+        <div class="isbn-lookup" id="isbn-lookup">
+          <div class="isbn-lookup__bar">
+            <div class="form__group">
+              <label class="form__label" for="isbn">ISBN</label>
+              <input type="text" id="isbn" name="isbn" class="form__input" inputmode="numeric"
+                     maxlength="20" aria-describedby="isbn-help" autocomplete="off" placeholder="978…" />
+            </div>
+            <button type="button" class="btn btn--primary isbn-lookup__btn" id="isbn-search">Cerca</button>
+            <button type="button" class="btn btn--ghost isbn-lookup__btn" id="isbn-scan" hidden>
+              <svg class="btn__svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8 H7.5 L9 5.5 H15 L16.5 8 H20 V19 H4 Z"/><circle cx="12" cy="13" r="3.6"/></svg> Scansiona
+            </button>
+          </div>
+          <span class="form__help" id="isbn-help">Facoltativo. Leggi il codice a barre o incolla l'ISBN
+            (10 o 13 cifre, anche con i trattini): titolo, autore, anno, pagine e lingua li cerchiamo noi
+            su Open Library e Google Books. Con l'ISBN arriva anche la copertina, se non carichi una foto.</span>
+          <div class="isbn-result" id="isbn-result" role="status" aria-live="polite" hidden></div>
+        </div>
+
         <div class="form__group">
           <label class="form__label" for="title">Titolo *</label>
           <input type="text" id="title" name="title" class="form__input"
@@ -115,12 +135,6 @@
         </div>
 
         <div class="form__row">
-          <div class="form__group">
-            <label class="form__label" for="isbn">ISBN</label>
-            <input type="text" id="isbn" name="isbn" class="form__input"
-                   pattern="^\d{10}(\d{3})?$" aria-describedby="isbn-help" autocomplete="off" />
-            <span class="form__help" id="isbn-help">10 o 13 cifre, senza trattini né spazi. Se non carichi una foto, con l'ISBN la copertina viene presa da Open Library o da Google Books, se disponibile.</span>
-          </div>
           <div class="form__group">
             <label class="form__label" for="pages">Pagine</label>
             <input type="number" id="pages" name="pages" class="form__input" min="1" max="10000" />
@@ -351,6 +365,106 @@
         if (coverStatus.textContent.startsWith('Senza una tua foto')) coverState('');
         showFallbackCover();
       });
+      /* ----- Ricerca per ISBN -----
+         «Cerca» (o Invio nel campo) e «Scansiona» chiedono i dati al server;
+         i campi si riempiono e ciascuno dice se il dato e' trovato, da
+         controllare o da inserire a mano. Un campo gia' scritto non cambia. */
+      const isbnSearch = document.getElementById('isbn-search');
+      const isbnScan = document.getElementById('isbn-scan');
+      const isbnResult = document.getElementById('isbn-result');
+      const esc = (v) => UI._escapeHtml(v);
+      isbnScan.hidden = !window.LB_ISBN.canScan();
+      const showIsbnResult = (html, kind) => {
+        isbnResult.innerHTML = html;
+        isbnResult.className = `isbn-result isbn-result--${kind}`;
+        isbnResult.hidden = false;
+      };
+      const markIfEmpty = (input, missingText) => {
+        if (input && !String(input.value).trim()) window.LB_ISBN.mark(input, 'missing', { missingText });
+      };
+      async function searchIsbn() {
+        const raw = isbnInput.value.trim();
+        if (!raw) {
+          showIsbnResult("Scrivi l'ISBN o leggilo con la fotocamera.", 'error');
+          isbnInput.focus();
+          return;
+        }
+        const isbn = window.LB_ISBN.normalize(raw);
+        isbnInput.classList.add('touched');
+        isbnInput.dispatchEvent(new Event('blur'));
+        if (!isbn) {
+          isbnResult.hidden = true;
+          isbnInput.focus();
+          return;
+        }
+        if (isbnInput.value !== isbn) {
+          isbnInput.value = isbn;
+          isbnInput.dispatchEvent(new Event('change'));
+        }
+        isbnSearch.disabled = true;
+        isbnSearch.textContent = 'Cerco…';
+        try {
+          const found = await window.LB_ISBN.lookup(isbn);
+          window.LB_ISBN.fill(found.fields, {
+            title: form.title,
+            author: form.author,
+            year: form.year,
+            pages: form.pages,
+            language: form.language,
+          });
+          // Il genere e la descrizione non arrivano dalla ricerca
+          markIfEmpty(catBox.querySelector('.tag-input__field'), 'Da scegliere tu');
+          markIfEmpty(form.description, 'Scrivi due righe tu: trama, note, perché lo consigli');
+          const links = found.sources
+            .map((src) =>
+              src.url
+                ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.name)}</a>`
+                : esc(src.name)
+            )
+            .join(' e ');
+          showIsbnResult(
+            `<span aria-hidden="true">✓</span> <strong>Trovato su ${links}.</strong> Controlla i campi evidenziati e completa quelli mancanti.`,
+            'ok'
+          );
+        } catch (err) {
+          if (err.code === 'ISBN_NOT_FOUND') {
+            [form.title, form.author, form.year].forEach((f) => markIfEmpty(f, 'Da inserire'));
+            showIsbnResult(
+              '<span aria-hidden="true">✎</span> <strong>Nessun libro con questo ISBN</strong> su Open Library e Google Books. Controlla le cifre o compila i campi a mano.',
+              'error'
+            );
+          } else if (err.code === 'INVALID_ISBN') {
+            showIsbnResult(esc(err.message), 'error');
+          } else {
+            showIsbnResult(
+              'Ricerca non disponibile in questo momento: compila i campi a mano.',
+              'error'
+            );
+          }
+        } finally {
+          isbnSearch.disabled = false;
+          isbnSearch.textContent = 'Cerca';
+        }
+      }
+      isbnSearch.addEventListener('click', searchIsbn);
+      // Invio nel campo ISBN cerca, non pubblica
+      isbnInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          searchIsbn();
+        }
+      });
+      isbnScan.addEventListener('click', async () => {
+        const isbn = await window.LB_ISBN.scan();
+        if (!isbn) {
+          isbnInput.focus();
+          return;
+        }
+        isbnInput.value = isbn;
+        isbnInput.dispatchEvent(new Event('change'));
+        searchIsbn();
+      });
+
       function coverState(message = '', isError = false) {
         coverStatus.textContent = message;
         coverStatus.classList.toggle('form__feedback--error', isError);
@@ -444,9 +558,11 @@
         isbn: (v) => {
           const clean = v.replace(/[\s-]/g, '');
           if (!clean) return true; // ISBN è facoltativo
-          if (!/^\d{10}$|^\d{13}$/.test(clean))
-            return 'L\'ISBN deve contenere esattamente 10 o 13 cifre.';
-          return true;
+          // Un volume gia' salvato con un ISBN storico resta salvabile
+          if (editing && clean === (editing.isbn || '')) return true;
+          return window.LB_ISBN.normalize(clean)
+            ? true
+            : "ISBN non valido: controlla le cifre (10 o 13, l'ultima è di controllo).";
         },
         description: (v) => {
           const len = v.trim().length;
@@ -524,7 +640,8 @@
             categoryIds: catBox.getIds(),
             year: +form.year.value || undefined,
             language: form.language.value || undefined,
-            isbn: form.isbn.value.trim() || undefined,
+            // Sempre a 13 cifre, senza trattini (un ISBN storico resta com'era)
+            isbn: window.LB_ISBN.normalize(form.isbn.value) || form.isbn.value.replace(/[\s-]/g, '') || undefined,
             pages: +form.pages.value || undefined,
             description: form.description.value.trim() || undefined,
             condition: form.condition.value || undefined,

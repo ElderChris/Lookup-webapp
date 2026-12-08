@@ -1474,6 +1474,94 @@ a:hover { color: var(--color-burgundy-dk); }
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='%237a1e2b' stroke-width='2' stroke-linecap='round' d='M4 4l8 8M12 4l-8 8'/></svg>");
 }
 
+/* ---- Ricerca per ISBN (Pubblica un volume, iscrizione) ------------ */
+.isbn-lookup {
+  border: 1px solid var(--color-line);
+  background: rgba(176, 136, 64, 0.06);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-5);
+  display: grid;
+  gap: var(--sp-2);
+}
+.isbn-lookup--compact { padding: var(--sp-3); margin-bottom: var(--sp-3); }
+.isbn-lookup__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--sp-2);
+  align-items: start;
+}
+.isbn-lookup__bar .form__group { margin: 0; }
+/* I pulsanti all'altezza del campo, sotto l'etichetta */
+.isbn-lookup__btn { margin-top: calc(var(--fs-xs) * 1.5 + var(--sp-2) + 2px); min-height: 44px; }
+.isbn-lookup__btn .btn__svg { flex-shrink: 0; }
+@media (max-width: 520px) {
+  .isbn-lookup__bar { grid-template-columns: 1fr 1fr; }
+  .isbn-lookup__bar .form__group { grid-column: 1 / -1; }
+  .isbn-lookup__btn { margin-top: 0; }
+}
+.isbn-result { font-size: var(--fs-sm); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--color-sage); }
+.isbn-result[hidden] { display: none; }
+.isbn-result--ok { background: rgba(110, 122, 90, 0.12); }
+.isbn-result--error { background: rgba(122, 30, 43, 0.07); border-left-color: var(--color-burgundy); }
+.isbn-result a { color: inherit; }
+
+/* Stato di un campo dopo la ricerca: trovato, da controllare, da inserire */
+.form__group.isbn-found .form__input,
+.form__group.isbn-found .form__select,
+.form__group.isbn-found .form__textarea {
+  border-color: var(--color-sage); background-color: rgba(110, 122, 90, 0.07);
+}
+.form__group.isbn-check .form__input,
+.form__group.isbn-check .form__select,
+.form__group.isbn-check .form__textarea {
+  border: 2px solid var(--color-gold); background-color: rgba(176, 136, 64, 0.08);
+}
+.form__group.isbn-missing .form__input,
+.form__group.isbn-missing .form__textarea,
+.form__group.isbn-missing .tag-input {
+  border: 2px dashed var(--color-burgundy); background-color: rgba(122, 30, 43, 0.04);
+}
+.isbn-note { display: block; font-size: var(--fs-xs); margin-top: var(--sp-1); }
+.isbn-note--found { color: var(--color-sage-text); }
+.isbn-note--check { color: var(--color-gold-text); }
+.isbn-note--missing { color: var(--color-burgundy); }
+.isbn-note__use { font-size: inherit; margin-left: var(--sp-1); }
+
+/* Lettore del codice a barre: fotocamera a tutto schermo sul telefono */
+.isbn-scanner {
+  padding: 0; border: none; width: min(480px, 100vw); max-width: 100vw;
+  max-height: 100dvh; background: var(--color-paper); color: var(--color-ink);
+}
+.isbn-scanner::backdrop { background: rgba(26, 21, 18, 0.75); }
+.isbn-scanner__view { position: relative; aspect-ratio: 3 / 4; max-height: 70dvh; background: #110e0c; overflow: hidden; }
+.isbn-scanner__video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.isbn-scanner__guide {
+  position: absolute; left: 50%; top: 50%; width: 72%; height: 26%;
+  transform: translate(-50%, -50%); border: 3px solid rgba(255, 255, 255, 0.9); border-radius: 10px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35);
+}
+.isbn-scanner__guide::after {
+  content: ''; position: absolute; left: 6%; right: 6%; top: 50%; height: 2px;
+  background: #e0485a; box-shadow: 0 0 8px #e0485a;
+}
+.isbn-scanner.is-error .isbn-scanner__guide,
+.isbn-scanner.is-error .isbn-scanner__video { display: none; }
+.isbn-scanner.is-error .isbn-scanner__view { aspect-ratio: auto; height: 56px; }
+.isbn-scanner__top {
+  position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between;
+  align-items: center; padding: var(--sp-3); color: #fff;
+  background: linear-gradient(rgba(0, 0, 0, 0.55), transparent);
+}
+.isbn-scanner__top h2 { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; margin: 0; color: #fff; }
+.isbn-scanner__close {
+  background: none; border: none; color: #fff; font-size: 1.3rem; cursor: pointer;
+  min-width: 44px; min-height: 44px;
+}
+.isbn-scanner__close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.isbn-scanner__bottom { padding: var(--sp-3) var(--sp-4) var(--sp-4); display: grid; gap: var(--sp-2); }
+.isbn-scanner__status { margin: 0; font-size: var(--fs-sm); color: var(--color-ink-soft); }
+.isbn-scanner__status--error { color: var(--color-burgundy); }
+
 /* ---- 23.4 Pagina personalizzazione profilo ------------------------ */
 .profile-builder {
   display: grid;

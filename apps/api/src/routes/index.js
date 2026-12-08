@@ -8,6 +8,7 @@ import { userVisibilityHook } from '../lib/accountStatus.js';
 import { getCurrentUserId } from '../lib/authHelpers.js';
 import healthRoutes from './health.js';
 import booksRoutes from './books.js';
+import isbnRoutes from './isbn.js';
 import usersRoutes from './users.js';
 import registerRoutes from './register.js';
 import accountRoutes from './account.js';
@@ -40,6 +41,7 @@ export default async function routes(fastify) {
 
   await fastify.register(healthRoutes);
   await fastify.register(booksRoutes);
+  await fastify.register(isbnRoutes);
   await fastify.register(registerRoutes);
   await fastify.register(accountRoutes);
   await fastify.register(usersRoutes);
