@@ -249,6 +249,30 @@
         <label class="form__label" for="confirm-text" id="confirm-text-label"></label>
         <input type="text" id="confirm-text" class="form__input" autocomplete="off" spellcheck="false" />
       </div>
+      <!-- Restrizioni (sospensione, eliminazione, contenuti tolti): regola e
+           fatti arrivano all'interessato con il modo per contestare -->
+      <div id="confirm-reason" hidden>
+        <div class="form__group">
+          <label class="form__label" for="confirm-rule">Regola dei termini violata</label>
+          <select id="confirm-rule" class="form__input">
+            <option value="">Scegli la regola…</option>
+            <option value="account">2 · Iscrizione e account</option>
+            <option value="volumi">3 · Pubblicazione dei volumi</option>
+            <option value="prestiti">4 · Prestiti</option>
+            <option value="recensioni">5 · Recensioni e post</option>
+            <option value="comportamenti">6 · Comportamenti non ammessi</option>
+            <option value="legge">Contenuto illegale (legge italiana o europea)</option>
+          </select>
+        </div>
+        <div class="form__group">
+          <label class="form__label" for="confirm-reason-text">Fatti</label>
+          <textarea id="confirm-reason-text" class="form__textarea" rows="3" maxlength="1000"
+                    aria-describedby="confirm-reason-help"></textarea>
+          <small class="form__help" id="confirm-reason-help">Almeno 10 caratteri: cosa è successo,
+            in modo che si capisca senza altre spiegazioni. L'interessato riceve regola e fatti
+            per email (e nell'app, se può entrare), con il modo per contestare la decisione.</small>
+        </div>
+      </div>
       <div class="admin-modal__actions">
         <button type="button" class="btn btn--ghost" data-modal-close>Annulla</button>
         <button type="button" class="btn btn--primary btn--danger" id="confirm-ok">Conferma</button>
@@ -464,29 +488,46 @@
     let pendingText = null;
     const confirmText = document.getElementById('confirm-text');
     const confirmOk = document.getElementById('confirm-ok');
-    function askConfirm(title, body, onOk, { requireText = null, okLabel = 'Conferma' } = {}) {
+    // Con reason: regola e fatti obbligatori, passati a onOk({ rule, reason })
+    const confirmRule = document.getElementById('confirm-rule');
+    const confirmReason = document.getElementById('confirm-reason-text');
+    let pendingReason = false;
+    function askConfirm(title, body, onOk, { requireText = null, okLabel = 'Conferma', reason = false } = {}) {
       document.getElementById('confirm-title').textContent = title;
       document.getElementById('confirm-body').textContent = body;
       confirmOk.textContent = okLabel;
       pendingConfirm = onOk;
       pendingText = requireText;
+      pendingReason = reason;
       document.getElementById('confirm-text-group').hidden = !requireText;
+      document.getElementById('confirm-reason').hidden = !reason;
       confirmText.value = '';
+      confirmRule.value = '';
+      confirmReason.value = '';
       if (requireText) {
         document.getElementById('confirm-text-label').textContent = `Per confermare scrivi: ${requireText}`;
       }
-      confirmOk.disabled = !!requireText;
+      updateConfirmOk();
       openModal('confirm-modal');
-      (requireText ? confirmText : confirmOk).focus();
+      (reason ? confirmRule : requireText ? confirmText : confirmOk).focus();
     }
-    confirmText.addEventListener('input', () => {
-      confirmOk.disabled = confirmText.value.trim() !== pendingText;
+    function updateConfirmOk() {
+      confirmOk.disabled =
+        (pendingText && confirmText.value.trim() !== pendingText) ||
+        (pendingReason && (!confirmRule.value || confirmReason.value.trim().length < 10));
+    }
+    [confirmText, confirmRule, confirmReason].forEach((el) => {
+      el.addEventListener('input', updateConfirmOk);
+      el.addEventListener('change', updateConfirmOk);
     });
     confirmOk.addEventListener('click', () => {
       const fn = pendingConfirm;
+      const why = pendingReason
+        ? { rule: confirmRule.value, reason: confirmReason.value.trim() }
+        : undefined;
       pendingConfirm = null;
       closeModal('confirm-modal');
-      if (fn) fn();
+      if (fn) fn(why);
     });
 
     // ============= UTENTI =============
@@ -619,9 +660,9 @@
         case 'suspend':
           askConfirm(
             'Sospendere l’utente?',
-            `${who} non potrà più accedere (le sessioni aperte si chiudono subito). Profilo, volumi e post spariscono dalle parti pubbliche finché non lo riattivi.`,
-            () => patchUser(u.id, { status: 'suspended' }, 'Utente sospeso.'),
-            { okLabel: 'Sospendi' }
+            `${who} non potrà più accedere (le sessioni aperte si chiudono subito). Profilo, volumi e post spariscono dalle parti pubbliche finché non lo riattivi. Riceve un'email con la motivazione.`,
+            (why) => patchUser(u.id, { status: 'suspended', ...why }, 'Utente sospeso.'),
+            { okLabel: 'Sospendi', reason: true }
           );
           break;
         case 'unban':
@@ -643,17 +684,17 @@
         case 'delete':
           askConfirm(
             'Eliminare definitivamente l’utente?',
-            `L'account di ${who} e tutti i dati collegati (volumi, prestiti e chat, recensioni, post) vengono cancellati. L'operazione non si può annullare; all'utente arriva un'email di avviso. Per bloccarlo in modo reversibile usa "Sospendi".`,
-            async () => {
+            `L'account di ${who} e tutti i dati collegati (volumi, prestiti e chat, recensioni, post) vengono cancellati. L'operazione non si può annullare; all'utente arriva un'email con la motivazione. Per bloccarlo in modo reversibile usa "Sospendi".`,
+            async (why) => {
               try {
-                await api.admin.deleteUser(u.id);
+                await api.admin.deleteUser(u.id, why);
                 UI.toast('Utente eliminato.', 'success');
                 await Promise.all([loadUsers(), renderKpi()]);
               } catch (err) {
                 UI.toast('Eliminazione non riuscita: ' + errText(err), 'error');
               }
             },
-            { requireText: u.username, okLabel: 'Elimina definitivamente' }
+            { requireText: u.username, okLabel: 'Elimina definitivamente', reason: true }
           );
           break;
       }
@@ -792,9 +833,9 @@
         case 'hide':
           askConfirm(
             'Nascondere il volume?',
-            `"${b.title}" sparisce da catalogo, mappa e ricerche finché non lo pubblichi di nuovo.`,
-            () => patchBook(b.id, { status: 'hidden' }, 'Volume nascosto.'),
-            { okLabel: 'Nascondi' }
+            `"${b.title}" sparisce da catalogo, mappa e ricerche finché non lo pubblichi di nuovo. Il proprietario riceve la motivazione.`,
+            (why) => patchBook(b.id, { status: 'hidden', ...why }, 'Volume nascosto.'),
+            { okLabel: 'Nascondi', reason: true }
           );
           break;
         case 'publish':
@@ -804,9 +845,9 @@
           askConfirm(
             'Togliere la foto della copertina?',
             `La foto caricata per "${b.title}" non rispetta i termini (non è la copertina, inquadra persone o è offensiva): viene cancellata e il volume resta. Al suo posto, se c'è l'ISBN, la copertina di Open Library o Google Books.`,
-            async () => {
+            async (why) => {
               try {
-                await api.admin.removeBookCover(b.id);
+                await api.admin.removeBookCover(b.id, why);
                 api.cache?.invalidate?.('books:');
                 UI.toast('Foto della copertina tolta.', 'success');
                 await loadBooks();
@@ -814,16 +855,16 @@
                 UI.toast('Operazione non riuscita: ' + errText(err), 'error');
               }
             },
-            { okLabel: 'Togli la foto' }
+            { okLabel: 'Togli la foto', reason: true }
           );
           break;
         case 'delete':
           askConfirm(
             'Eliminare il volume?',
-            `"${b.title}" viene cancellato insieme a richieste di prestito, visualizzazioni e «mi piace» collegati. L'operazione non si può annullare.`,
-            async () => {
+            `"${b.title}" viene cancellato insieme a richieste di prestito, visualizzazioni e «mi piace» collegati. L'operazione non si può annullare. Il proprietario riceve la motivazione.`,
+            async (why) => {
               try {
-                await api.admin.deleteBookAs(b.id);
+                await api.admin.deleteBookAs(b.id, why);
                 api.cache?.invalidate?.('books:');
                 UI.toast('Volume eliminato.', 'success');
                 await Promise.all([loadBooks(), renderKpi()]);
@@ -831,7 +872,7 @@
                 UI.toast('Eliminazione non riuscita: ' + errText(err), 'error');
               }
             },
-            { okLabel: 'Elimina' }
+            { okLabel: 'Elimina', reason: true }
           );
           break;
       }
@@ -921,7 +962,7 @@
       const clearBtn = e.target.closest('[data-clear-reports]');
       const delBtn = e.target.closest('[data-delete-post]');
       if (clearBtn) {
-        askConfirm('Archiviare le segnalazioni?', 'Il post resta online.', async () => {
+        askConfirm('Archiviare le segnalazioni?', "Il post resta online; chi l'ha segnalato riceve l'esito nell'app.", async () => {
           try {
             await api.admin.clearPostReports(clearBtn.dataset.clearReports);
             UI.toast('Segnalazioni archiviate.', 'success');
@@ -932,15 +973,15 @@
         }, { okLabel: 'Archivia' });
       }
       if (delBtn) {
-        askConfirm('Eliminare il post?', "Il post viene rimosso dalla piattaforma. L'operazione non si può annullare.", async () => {
+        askConfirm('Eliminare il post?', "Il post viene rimosso dalla piattaforma e non si può recuperare. L'autore riceve la motivazione; chi l'ha segnalato, l'esito.", async (why) => {
           try {
-            await api.admin.deletePost(delBtn.dataset.deletePost);
+            await api.admin.deletePost(delBtn.dataset.deletePost, why);
             UI.toast('Post eliminato.', 'success');
             await Promise.all([renderReports(), renderKpi()]);
           } catch (err) {
             UI.toast('Eliminazione non riuscita: ' + errText(err), 'error');
           }
-        }, { okLabel: 'Elimina' });
+        }, { okLabel: 'Elimina', reason: true });
       }
     });
 

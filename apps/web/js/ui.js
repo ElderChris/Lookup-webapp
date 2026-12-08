@@ -2502,6 +2502,8 @@ export const UI = {
       loan_party_blocked: ['alert', 'danger'],
       jury_case: ['flag', 'warning'],
       jury_status: ['flag', 'neutral'],
+      content_removed: ['alert', 'danger'],
+      report_outcome: ['flag', 'neutral'],
     };
     const icon = (t) => {
       const [glyph, tone] = ICONS[t] || ['info', 'neutral'];
@@ -2554,6 +2556,9 @@ export const UI = {
         return 'profile.html#panel-moderation';
       }
       if (n.type === 'jury_case' || n.type === 'jury_status') return 'profile.html#panel-jury';
+      // Contenuto tolto dall'amministrazione: il volume, se c'e' ancora;
+      // altrimenti il profilo (la motivazione e' nel testo della notifica)
+      if (n.type === 'content_removed' && !n.book) return 'profile.html';
       if ((n.type === 'new_follower' || n.type === 'moderation_outcome') && n.actor) {
         return `library.html?id=${encodeURIComponent(n.actor.id)}`;
       }

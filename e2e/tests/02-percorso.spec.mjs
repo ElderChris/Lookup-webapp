@@ -253,8 +253,23 @@ test("l'amministratore sospende il lettore, che non può più entrare, poi lo ri
   const row = admin.locator('#users-tbody tr', { hasText: borrower.username });
   await expect(row).toHaveCount(1);
   await row.getByRole('button', { name: /^Sospendi/ }).click();
-  await admin.click('#confirm-ok');
+  // Senza regola e fatti la sospensione non parte (BUG-118)
+  const ok = admin.locator('#confirm-ok');
+  await expect(ok).toBeDisabled();
+  await admin.selectOption('#confirm-rule', 'comportamenti');
+  await admin.fill('#confirm-reason-text', 'corto');
+  await expect(ok).toBeDisabled();
+  await admin.fill('#confirm-reason-text', 'Messaggi offensivi nella chat del prestito.');
+  await ok.click();
   await expect(row).toContainText('sospeso');
+  // L'utente riceve la motivazione per email, con il link alla regola
+  const rule = await linkFromEmail(
+    admin.request,
+    borrower.email,
+    'Il tuo account è stato sospeso',
+    'terms.html#comportamenti'
+  );
+  expect(rule).toContain('terms.html#comportamenti');
 
   // Sessione chiusa subito
   expect((await borrowerCtx.request.get('/api/users/me')).status()).toBe(401);
@@ -269,6 +284,9 @@ test("l'amministratore sospende il lettore, che non può più entrare, poi lo ri
   await row.getByRole('button', { name: /^Riattiva/ }).click();
   await admin.click('#confirm-ok');
   await expect(row).toContainText('attivo');
+  expect(
+    await emailsFor(admin.request, borrower.email, 'Il tuo account è di nuovo attivo')
+  ).toHaveLength(1);
 });
 
 test('recupero della password dal link ricevuto per email', async () => {
@@ -378,7 +396,14 @@ test("l'amministratore elimina definitivamente l'altro account", async () => {
   await row.getByRole('button', { name: /^Elimina definitivamente/ }).click();
   await expect(admin.locator('#confirm-ok')).toBeDisabled();
   await admin.fill('#confirm-text', lender.username);
+  // Anche il nome scritto non basta: servono regola e fatti
+  await expect(admin.locator('#confirm-ok')).toBeDisabled();
+  await admin.selectOption('#confirm-rule', 'account');
+  await admin.fill('#confirm-reason-text', 'Account usato per annunci ripetuti di vendita.');
   await admin.click('#confirm-ok');
   await expect(row).toHaveCount(0);
+  expect(
+    await emailsFor(adminCtx.request, lender.email, 'Il tuo account è stato eliminato')
+  ).toHaveLength(1);
   expect((await adminCtx.request.get(`/api/books/${bookId}`)).status()).toBe(404);
 });

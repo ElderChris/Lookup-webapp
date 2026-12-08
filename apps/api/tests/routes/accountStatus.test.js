@@ -90,7 +90,14 @@ describe('sospensione', () => {
     });
     expect(me.statusCode).toBe(200);
 
-    expect((await adminPatch(u.id, { status: 'suspended' })).statusCode).toBe(200);
+    expect(
+      (
+        await adminPatch(u.id, {
+          status: 'suspended',
+          ...{ rule: 'comportamenti', reason: 'Prova della sospensione nei test.' },
+        })
+      ).statusCode
+    ).toBe(200);
 
     const meAfter = await app.inject({
       method: 'GET',
@@ -150,6 +157,7 @@ describe('cancellazione', () => {
       method: 'DELETE',
       url: `/api/admin/users/${u.id}`,
       headers: await authHeaders(SEED.USER_ADMIN),
+      payload: { rule: 'account', reason: 'Prova della cancellazione nei test.' },
     });
     expect(res.statusCode).toBe(204);
     expect(await prisma.user.count({ where: { id: u.id } })).toBe(0);
@@ -225,7 +233,7 @@ describe('volumi (amministrazione)', () => {
       method: 'PATCH',
       url: `/api/admin/books/${u.bookId}`,
       headers: admin,
-      payload: { status: 'hidden' },
+      payload: { status: 'hidden', rule: 'volumi', reason: 'Prova del volume nascosto nei test.' },
     });
     expect(hide.statusCode).toBe(200);
     expect((await app.inject({ method: 'GET', url: `/api/books/${u.bookId}` })).statusCode).toBe(
