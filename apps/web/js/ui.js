@@ -2184,9 +2184,16 @@ export const UI = {
           }
         }
 
-        // Messaggi italianizzati per i validity state nativi
+        // Messaggi italianizzati per i validity state nativi; un campo
+        // puo' dire cosa manca (data-msg-missing) o quali valori servono
+        // (data-msg-range)
         if (!ok && !msg) {
-          if (field.validity.valueMissing) msg = 'Campo obbligatorio.';
+          const range =
+            field.validity.rangeUnderflow ||
+            field.validity.rangeOverflow ||
+            field.validity.badInput;
+          if (field.validity.valueMissing) msg = field.dataset.msgMissing || 'Campo obbligatorio.';
+          else if (range && field.dataset.msgRange) msg = field.dataset.msgRange;
           else if (field.validity.typeMismatch) msg = 'Formato non valido.';
           else if (field.validity.patternMismatch) msg = 'Formato non valido.';
           else if (field.validity.tooShort) msg = `Minimo ${field.minLength} caratteri.`;

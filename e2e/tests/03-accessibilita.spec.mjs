@@ -137,6 +137,24 @@ test.describe('accessibilità degli stati aperti', () => {
     await expectAccessible(page, 'explore.html con i risultati');
   });
 
+  test('iscrizione: primi libri con i campi aperti e gli errori', async ({ page }) => {
+    await open(page, 'register.html');
+    await page.fill('#display_name', 'Prova accessibilità');
+    await page.fill('#username', `e2e.a11y.${Date.now().toString(36)}`);
+    await page.fill('#email', `e2e-a11y-${Date.now().toString(36)}@example.com`);
+    await page.fill('#password', 'Prova-accessibile1!');
+    await page.click('#wizard-next');
+    await page.fill('#city', 'Napoli');
+    await page.check('#consent_tos');
+    await page.check('#consent_age');
+    await page.click('#wizard-next');
+    await expectAccessible(page, 'primi libri', '.wizard-panel[data-panel="3"]');
+    await page.click('#add-book-btn');
+    await page.click('#book-confirm');
+    await expect(page.locator('#bk_title')).toBeFocused();
+    await expectAccessible(page, 'primi libri con errori', '.wizard-panel[data-panel="3"]');
+  });
+
   test('statistiche: tabelle dei grafici aperte', async ({ page }) => {
     await open(page, 'stats.html');
     for (const summary of await page.locator('.chart-data summary').all()) await summary.click();

@@ -2504,11 +2504,6 @@ a:hover { color: var(--color-burgundy-dk); }
   font-size: 1.3rem;
   margin: var(--sp-5) 0 var(--sp-2);
 }
-.register-optional {
-  color: var(--color-ink-soft);
-  font-weight: 400;
-  font-size: 0.7em;
-}
 .register-consents {
   border: 1px solid var(--color-line);
   border-radius: var(--radius);
@@ -2538,12 +2533,29 @@ a:hover { color: var(--color-burgundy-dk); }
 .org-fields { display: none; }
 .org-fields.is-visible { display: block; }
 
-/* Mini-lista dei volumi aggiunti durante l'onboarding */
-.onboarding-books {
-  display: grid;
-  gap: var(--sp-2);
-  margin: var(--sp-4) 0;
+/* Passo «I tuoi primi libri»: pulsante grande, campi che si aprono sotto,
+   elenco dei libri aggiunti (scelta V1 di Chris, dic 2026) */
+.first-books { display: grid; gap: var(--sp-3); }
+.first-books__count {
+  margin: 0;
+  font-family: var(--font-mono); font-size: var(--fs-xs);
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-ink-soft);
 }
+.first-books__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.first-books__list:empty { display: none; }
+.first-books__editor {
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  padding: var(--sp-4);
+}
+.first-books__editor[hidden], .first-books__actions[hidden] { display: none; }
+.first-books__editor h3 { font-family: var(--font-display); font-size: 1.3rem; margin: 0 0 var(--sp-2); }
+.first-books__editor-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: flex-end; margin-top: var(--sp-3); }
+.first-books__actions { display: grid; gap: var(--sp-2); justify-items: stretch; }
+.first-books__actions .btn { width: 100%; justify-content: center; }
+.first-books__later { justify-self: center; padding: var(--sp-2); font-size: var(--fs-sm); color: var(--color-ink-soft); }
+.first-books__max { margin: 0; font-size: var(--fs-sm); color: var(--color-ink-soft); text-align: center; }
+.onboarding-book__genre { color: var(--color-ink-soft); font-size: var(--fs-xs); margin-left: var(--sp-1); }
 .onboarding-book {
   display: flex;
   justify-content: space-between;
@@ -2562,14 +2574,6 @@ a:hover { color: var(--color-burgundy-dk); }
   font-size: 1.1rem;
   line-height: 1;
   padding: 0 4px;
-}
-.onboarding-empty {
-  text-align: center;
-  padding: var(--sp-6);
-  color: var(--color-ink-soft);
-  font-style: italic;
-  border: 1px dashed var(--color-line);
-  border-radius: var(--radius);
 }
 
 /* ---- 25.7 Banner di proprietà / sola lettura --------------------- */

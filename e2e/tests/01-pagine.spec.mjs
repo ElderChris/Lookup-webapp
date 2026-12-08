@@ -165,22 +165,55 @@ test.describe('pagine da ospite', () => {
     await page.check('#consent_tos');
     await page.check('#consent_age');
     await page.click('#wizard-next');
-    const finish = page.locator('#wizard-finish');
-    await expect(finish).toHaveText("Completa l'iscrizione");
-    await page.fill('#bk_title', 'Le città invisibili');
-    await page.fill('#bk_author', 'Italo Calvino');
-    await page.selectOption('#bk_category', { index: 1 });
+    // Primi libri: «Aggiungi libro» e, sotto, «Aggiungo più tardi»
+    await expect(page.locator('#wizard-finish')).toBeHidden();
+    const later = page.locator('#first-books-later');
+    await expect(page.locator('#add-book-label')).toHaveText('Aggiungi libro');
+    await expect(later).toBeVisible();
+    await expect(page.locator('#book-editor')).toBeHidden();
     await page.click('#add-book-btn');
-    await expect(finish).toHaveText('Crea la libreria');
-    await page.locator('.onboarding-book__remove').click();
+    await expect(page.locator('#book-editor')).toBeVisible();
+    await expect(page.locator('#bk_title')).toBeFocused();
+    // Errori nei campi: cosa manca, focus sul primo
+    await page.fill('#bk_author', 'Italo Calvino');
+    await page.fill('#bk_year', '2190');
+    await page.click('#book-confirm');
+    const group = (id) =>
+      page.locator(`#${id}`).locator('xpath=ancestor::div[contains(@class,"form__group")][1]');
+    await expect(group('bk_title')).toHaveClass(/is-invalid/);
+    await expect(group('bk_title')).toContainText('Scrivi il titolo.');
+    await expect(group('bk_category')).toContainText('Scegli il genere.');
+    await expect(group('bk_year')).toContainText('Un anno fra 1400 e');
+    await expect(group('bk_author')).not.toHaveClass(/is-invalid/);
+    await expect(page.locator('#bk_title')).toBeFocused();
+    await expect(page.locator('#book-count-line')).toBeHidden();
+    // Invio nei campi conferma il libro, non l'iscrizione
+    await page.fill('#bk_year', '1972');
+    await page.selectOption('#bk_category', { index: 1 });
+    await page.fill('#bk_title', 'Le città invisibili');
+    await page.press('#bk_title', 'Enter');
+    await expect(page.locator('#book-editor')).toBeHidden();
+    await expect(page.locator('#book-count-line')).toHaveText('1 libro aggiunto');
+    await expect(page.locator('#add-book-label')).toHaveText('Aggiungi un altro libro');
+    const finish = page.locator('#first-books-finish');
     await expect(finish).toHaveText("Completa l'iscrizione");
+    await expect(later).toBeHidden();
+    // «Annulla» richiude i campi senza aggiungere
+    await page.click('#add-book-btn');
+    await page.fill('#bk_title', 'Da non aggiungere');
+    await page.click('#book-cancel');
+    await expect(page.locator('#book-count-line')).toHaveText('1 libro aggiunto');
+    // Tolto l'unico libro torna «Aggiungo più tardi», che completa l'iscrizione
+    await page.locator('.onboarding-book__remove').click();
+    await expect(finish).toBeHidden();
+    await expect(later).toBeVisible();
     // La richiesta si intercetta: nessun account creato davvero
     let sent;
     await page.route('**/api/register', (route) => {
       sent = route.request().postDataJSON();
       return route.fulfill({ status: 201, contentType: 'application/json', body: '{}' });
     });
-    await finish.click();
+    await later.click();
     await expect(page.locator('#check-email')).toBeVisible();
     // Nessun ruolo da scegliere: la libreria si apre con la conferma
     expect(sent.accountType).toBe('person');
