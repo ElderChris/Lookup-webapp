@@ -2,7 +2,7 @@
 -- Lookup — struttura del database (PostgreSQL 16 + PostGIS)
 -- =============================================================================
 -- Generato da apps/api/scripts/export-sql.mjs a partire dalle migrazioni in
--- apps/api/prisma/migrations (21, fino a 20261209100000_drop_motto). Non modificare a mano:
+-- apps/api/prisma/migrations (22, fino a 20261209110000_drop_library_role). Non modificare a mano:
 -- si rigenera con lo script.
 --
 -- Contiene estensioni (postgis, pg_trgm, citext), tabelle, campi geografici
@@ -715,7 +715,6 @@ CREATE TABLE public.users (
     lat double precision,
     lng double precision,
     location public.geography(Point,4326),
-    library_role character varying(20) DEFAULT 'curator'::character varying NOT NULL,
     role character varying(20) DEFAULT 'user'::character varying NOT NULL,
     status character varying(20) DEFAULT 'active'::character varying NOT NULL,
     email_verified boolean DEFAULT false NOT NULL,

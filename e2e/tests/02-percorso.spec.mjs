@@ -193,6 +193,23 @@ test('un ospite chiede il prestito, si iscrive e dopo la conferma ritrova la ric
   loanId = Number(page.url().split('#loan-')[1]);
 });
 
+test('chi si iscrive senza volumi ha già la libreria aperta: il primo volume si aggiunge subito', async () => {
+  const page = await borrowerCtx.newPage();
+  await page.goto('/profile.html');
+  // Niente più «Apri la tua libreria»: l'invito è ad aggiungere il primo volume
+  await expect(page.locator('#my-books')).toContainText('manca solo il primo volume');
+  await expect(page.locator('#my-books')).not.toContainText('lettore');
+  await expect(page.locator('#tab-stats')).toBeVisible();
+  // Dai post, «Aggiungi il primo volume» porta al modulo e ci resta
+  await page.click('#tab-posts');
+  await page.locator('#post-composer a[href="add-book.html"]').click();
+  await page.waitForURL(/\/add-book\.html$/);
+  await page.waitForTimeout(2000);
+  await expect(page).toHaveURL(/\/add-book\.html$/);
+  await expect(page.locator('#book-form')).toBeVisible();
+  await page.close();
+});
+
 test('ciclo del prestito: accettato, consegnato, restituito', async () => {
   const lenderPage = await lenderCtx.newPage();
   const borrowerPage = await borrowerCtx.newPage();

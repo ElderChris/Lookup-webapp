@@ -67,7 +67,6 @@ function userPublicDto(u, counts = {}) {
     accountType: u.accountType,
     avatarUrl: u.avatarUrl,
     avatarIcon: u.avatarIcon ?? null,
-    libraryRole: u.libraryRole,
     publicProfile: u.publicProfile,
     createdAt: u.createdAt,
     counts: {
@@ -304,9 +303,6 @@ export default async function usersRoutes(fastify) {
             // Icona del profilo (persone ed enti hanno set diversi); null
             // torna all'iniziale del nome
             avatarIcon: { type: ['string', 'null'], maxLength: 30 },
-            // Lettore (borrower) o curatore della propria libreria. Si torna
-            // lettore solo da persona senza volumi (vedi sotto)
-            libraryRole: { type: 'string', enum: ['borrower', 'curator'] },
             publicProfile: { type: 'boolean' },
             // false: volumi fuori da ricerche, mappa ed elenchi e nessuna
             // nuova richiesta di prestito (restano nella pagina della libreria)
@@ -375,31 +371,6 @@ export default async function usersRoutes(fastify) {
         return reply.status(404).send({
           error: { code: 'NOT_FOUND', message: 'Utente non trovato' },
         });
-      }
-
-      // Lettore = persona senza volumi (stessa regola dell'iscrizione,
-      // libraryRoleFor in register.js): un ente cura sempre la propria
-      // libreria e chi ha volumi pubblicati non torna lettore
-      if (userPatch.libraryRole === 'borrower') {
-        if (current.accountType === 'organization') {
-          return reply.status(400).send({
-            error: {
-              code: 'INVALID_LIBRARY_ROLE',
-              message: 'Un ente cura sempre la propria libreria',
-            },
-          });
-        }
-        const books = await fastify.prisma.book.count({
-          where: { ownerId: userId, status: { not: 'removed' } },
-        });
-        if (books > 0) {
-          return reply.status(409).send({
-            error: {
-              code: 'LIBRARY_HAS_BOOKS',
-              message: 'La libreria ha dei volumi: per tornare lettore vanno prima tolti',
-            },
-          });
-        }
       }
 
       if (userPatch.avatarIcon && !isProfileIconFor(userPatch.avatarIcon, current.accountType)) {
@@ -575,8 +546,6 @@ export default async function usersRoutes(fastify) {
           where: { id: userId, accountType: 'person' },
           data: {
             accountType: 'organization',
-            // Un ente cura sempre la propria libreria (vedi libraryRoleFor)
-            libraryRole: 'curator',
             organizationSince: now,
             // Le icone delle persone non valgono per gli enti: torna l'iniziale
             avatarIcon: null,

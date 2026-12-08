@@ -188,12 +188,9 @@
 
         const { themeClass, glyph, icon } = window.LB_UI.libraryCoverData(user, prefs);
 
-        /* Etichetta tipo libreria: per i lettori senza volumi mostriamo
-           "Lettore" invece di "Libreria personale". */
-        const borrowerNoBooks = window.LB_UI.isBorrower(user) && books.length === 0;
         const typeLabel = isOrganization
           ? window.LB_UI.orgCategoryLabel(orgProfile && orgProfile.orgCategory)
-          : (borrowerNoBooks ? 'Lettore' : 'Libreria personale');
+          : 'Libreria personale';
         const typeClass = isOrganization ? 'library-hero__type--org' : '';
 
         /* banner di proprietà solo per il proprietario.
@@ -236,25 +233,8 @@
           ? renderOrgPanel(orgProfile)
           : '';
 
-        /* Suggerimento per i lettori: se il proprietario è iscritto come
-           "lettore" e non ha ancora pubblicato volumi, lo invitiamo ad
-           aprire la propria libreria aggiungendo il primo libro. */
-        const isBorrower = window.LB_UI.isBorrower(user);
-        const borrowerCta = (canEdit && isBorrower && stats.booksCount === 0)
-          ? `<div class="borrower-cta">
-               <div class="borrower-cta__text">
-                 <h3>Sei iscritto come lettore</h3>
-                 <p>Puoi richiedere prestiti agli altri membri della comunità. Quando
-                 vorrai condividere i tuoi libri, apri la tua libreria dal profilo
-                 (biografia, città, tema) e pubblica il primo volume: diventerai un curatore.</p>
-               </div>
-               <a href="profile.html#panel-books" class="btn btn--primary">Apri la mia libreria</a>
-             </div>`
-          : '';
-
         root.innerHTML = `
           ${ownershipBanner}
-          ${borrowerCta}
 
           <div class="library-hero">
             <div class="library-hero__cover ${themeClass}">

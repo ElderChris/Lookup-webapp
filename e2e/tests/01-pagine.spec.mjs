@@ -133,7 +133,7 @@ test.describe('pagine da ospite', () => {
     expect(valid).toEqual([true, false, true, false, false]);
   });
 
-  test('iscrizione: persona o ente, campi allineati, chi non aggiunge volumi parte come lettore', async ({
+  test('iscrizione: persona o ente, campi allineati, si completa anche senza volumi', async ({
     page,
   }) => {
     await page.goto('/register.html');
@@ -154,7 +154,7 @@ test.describe('pagine da ospite', () => {
     await sameRow();
     await page.locator('.account-type-card', { hasText: 'Persona' }).click();
 
-    // Persona senza presentazione e senza volumi: iscrizione da lettore
+    // Persona senza presentazione e senza volumi
     const id = Date.now().toString(36);
     await page.fill('#display_name', 'Prova lettore');
     await page.fill('#username', `e2e.lettore.${id}`);
@@ -182,7 +182,7 @@ test.describe('pagine da ospite', () => {
     });
     await finish.click();
     await expect(page.locator('#check-email')).toBeVisible();
-    // Il ruolo lo decide il server: persona senza volumi = lettore
+    // Nessun ruolo da scegliere: la libreria si apre con la conferma
     expect(sent.accountType).toBe('person');
     expect(sent.libraryRole).toBeUndefined();
     expect(sent.books).toBeUndefined();

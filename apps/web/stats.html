@@ -235,7 +235,7 @@
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalUsers}</div>
           <div class="kpi-card__lbl">${w(real.totalUsers, 'utente registrato', 'utenti registrati')}</div>
-          <div class="kpi-card__sub">${real.curatorsCount} ${w(real.curatorsCount, 'curatore', 'curatori')} · ${real.borrowersCount} ${w(real.borrowersCount, 'lettore', 'lettori')}</div>
+          <div class="kpi-card__sub">${real.withBooksCount} con volumi · ${real.withoutBooksCount} senza volumi</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalLoans}</div>

@@ -61,8 +61,8 @@ export function getWelcomeMessage(user) {
 
 /**
  * Tipo della libreria, che decide il disegno della copertina:
- * 'lettore', 'personale' o la categoria dell'ente ('altro' se mancante).
- * @param {object} user - { accountType, libraryRole, orgCategory? }
+ * 'personale' o la categoria dell'ente ('altro' se mancante).
+ * @param {object} user - { accountType, orgCategory? }
  * @param {string} [orgCategory] - categoria dell'ente, se non e' in user
  */
 export function libraryCoverType(user, orgCategory) {
@@ -70,13 +70,13 @@ export function libraryCoverType(user, orgCategory) {
     const cat = orgCategory || user.orgCategory;
     return LIBRARY_COVER_DESIGN_MAP[cat] ? cat : 'altro';
   }
-  return isBorrower(user) ? 'lettore' : 'personale';
+  return 'personale';
 }
 
 /**
  * Dati grafici della copertina della libreria: classe del tema (colore di
  * fondo scelto dall'utente), iniziale e disegno del tipo di libreria.
- * @param {object} user - il proprietario ({ displayName, username, accountType, libraryRole, orgCategory? })
+ * @param {object} user - il proprietario ({ displayName, username, accountType, orgCategory? })
  * @param {object} prefs - preferenze dal server (theme)
  * @param {object} [opts] - { orgCategory } quando la categoria non e' in user
  */
@@ -154,11 +154,6 @@ export function isOrganization(user) {
   return !!user && user.accountType === 'organization';
 }
 
-/** True se l'utente e' iscritto come lettore (libraryRole 'borrower'). */
-export function isBorrower(user) {
-  return !!user && user.libraryRole === 'borrower';
-}
-
 // -----------------------------------------------------------------------------
 // Libri (BookDto del server)
 // -----------------------------------------------------------------------------
@@ -215,7 +210,6 @@ function fromSession(sessionUser) {
     avatarUrl: sessionUser.image || null,
     avatarIcon: sessionUser.avatarIcon || null,
     accountType: sessionUser.accountType || 'person',
-    libraryRole: sessionUser.libraryRole || null,
     role: sessionUser.role || 'user',
     isAdmin: sessionUser.role === 'admin',
     welcomeIndex: sessionUser.welcomeIndex || 0,

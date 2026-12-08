@@ -335,7 +335,7 @@ describe('Foto profilo e ruolo', () => {
   afterAll(async () => {
     await prisma.user.update({
       where: { id: SEED.USER_LUCA },
-      data: { avatarDataUrl: null, avatarUrl: null, libraryRole: 'curator' },
+      data: { avatarDataUrl: null, avatarUrl: null },
     });
   });
 
@@ -386,72 +386,29 @@ describe('Foto profilo e ruolo', () => {
     expect(res.statusCode).toBe(400);
   });
 
-  it('libraryRole: lettore e ritorno a curatore; valori ignoti rifiutati', async () => {
+  it("libraryRole non esiste piu': il campo inviato viene scartato", async () => {
     const app = await buildTestApp();
-    // L'amministratore dei dati di prova e' una persona senza volumi
-    const headers = await authHeaders(SEED.USER_ADMIN);
-    const r1 = await app.inject({
+    const res = await app.inject({
       method: 'PATCH',
       url: '/api/users/me',
-      headers,
+      headers: await authHeaders(SEED.USER_ADMIN),
       payload: { libraryRole: 'borrower' },
     });
-    expect(r1.json().libraryRole).toBe('borrower');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).not.toHaveProperty('libraryRole');
     const agg = await app.inject({ method: 'GET', url: `/api/users/${SEED.USER_ADMIN}/library` });
-    expect(agg.json().user.libraryRole).toBe('borrower');
-
-    const bad = await app.inject({
-      method: 'PATCH',
-      url: '/api/users/me',
-      headers,
-      payload: { libraryRole: 'admin' },
-    });
-    expect(bad.statusCode).toBe(400);
-
-    const r2 = await app.inject({
-      method: 'PATCH',
-      url: '/api/users/me',
-      headers,
-      payload: { libraryRole: 'curator' },
-    });
-    expect(r2.json().libraryRole).toBe('curator');
+    expect(agg.json().user).not.toHaveProperty('libraryRole');
   });
 
-  it("libraryRole: non torna lettore un ente ne' una persona con volumi", async () => {
+  it('una persona senza volumi pubblica subito il primo (nessuna libreria da aprire)', async () => {
     const app = await buildTestApp();
-    const org = await app.inject({
-      method: 'PATCH',
-      url: '/api/users/me',
-      headers: await authHeaders(SEED.USER_BIBLIOTECA_SANITA),
-      payload: { libraryRole: 'borrower' },
-    });
-    expect(org.statusCode).toBe(400);
-    expect(org.json().error.code).toBe('INVALID_LIBRARY_ROLE');
-    const withBooks = await app.inject({
-      method: 'PATCH',
-      url: '/api/users/me',
-      headers: await authHeaders(SEED.USER_LUCA),
-      payload: { libraryRole: 'borrower' },
-    });
-    expect(withBooks.statusCode).toBe(409);
-    expect(withBooks.json().error.code).toBe('LIBRARY_HAS_BOOKS');
-    const luca = await prisma.user.findUnique({ where: { id: SEED.USER_LUCA } });
-    expect(luca.libraryRole).toBe('curator');
-  });
-
-  it('il primo volume pubblicato apre la libreria di un lettore', async () => {
-    const app = await buildTestApp();
-    const headers = await authHeaders(SEED.USER_ADMIN);
-    await prisma.user.update({ where: { id: SEED.USER_ADMIN }, data: { libraryRole: 'borrower' } });
     const res = await app.inject({
       method: 'POST',
       url: '/api/books',
-      headers,
+      headers: await authHeaders(SEED.USER_ADMIN),
       payload: randomBookData(),
     });
     expect(res.statusCode).toBe(201);
-    const admin = await prisma.user.findUnique({ where: { id: SEED.USER_ADMIN } });
-    expect(admin.libraryRole).toBe('curator');
     await prisma.book.delete({ where: { id: res.json().id } });
   });
 });
