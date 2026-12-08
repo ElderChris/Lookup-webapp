@@ -73,6 +73,9 @@ const registerBodySchema = {
           title: { type: 'string', minLength: 1, maxLength: 500 },
           author: { type: 'string', minLength: 1, maxLength: 300 },
           year: { type: 'integer', minimum: 1400, maximum: 2100 },
+          // Dalla ricerca per ISBN (facoltativi): con l'ISBN arriva anche la copertina
+          isbn: { type: 'string', pattern: '^(\\d{10}|\\d{13})$' },
+          pages: { type: 'integer', minimum: 1, maximum: 10000 },
           categoryId: { type: 'integer', minimum: 1 },
         },
       },
@@ -295,6 +298,8 @@ export default async function registerRoutes(fastify) {
                 title: book.title.trim(),
                 author: book.author.trim(),
                 ...(book.year && { year: book.year }),
+                ...(book.isbn && { isbn: book.isbn }),
+                ...(book.pages && { pages: book.pages }),
                 status: 'pending_email',
                 categories: { create: [{ categoryId: book.categoryId, isPrimary: true }] },
               },

@@ -155,6 +155,43 @@ test.describe('accessibilità degli stati aperti', () => {
     await expectAccessible(page, 'primi libri con errori', '.wizard-panel[data-panel="3"]');
   });
 
+  test('pubblica: campi segnati dalla ricerca per ISBN e lettore senza fotocamera', async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ storageState: ADMIN_STATE });
+    const page = await ctx.newPage();
+    await page.route('**/api/isbn/*', (route) =>
+      route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          isbn: '9788804668237',
+          sources: [{ name: 'Open Library', url: 'https://openlibrary.org/x' }],
+          fields: {
+            title: { value: 'Le città invisibili', status: 'found' },
+            author: {
+              value: 'Calvino, Italo',
+              status: 'check',
+              note: 'Scritto «Cognome, Nome»',
+              suggestion: 'Italo Calvino',
+            },
+            year: { status: 'missing' },
+            pages: { status: 'missing' },
+            language: { value: 'Italiano', status: 'found' },
+          },
+        }),
+      })
+    );
+    await open(page, 'add-book.html');
+    await page.fill('#isbn', '9788804668237');
+    await page.click('#isbn-search');
+    await expect(page.locator('#isbn-result')).toBeVisible();
+    await expectAccessible(page, 'add-book.html con i campi della ricerca', '#book-form');
+    await page.click('#isbn-scan');
+    await expect(page.locator('dialog.isbn-scanner')).toHaveClass(/is-error/);
+    await expectAccessible(page, 'lettore del codice a barre', 'dialog.isbn-scanner');
+    await ctx.close();
+  });
+
   test('statistiche: tabelle dei grafici aperte', async ({ page }) => {
     await open(page, 'stats.html');
     for (const summary of await page.locator('.chart-data summary').all()) await summary.click();

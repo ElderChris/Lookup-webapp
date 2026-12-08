@@ -161,6 +161,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # Richieste al minuto per indirizzo (verify.ps1 lo alza per i test)
       RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
       # Pulsante di debug che fa avanzare i prestiti (fase di prova):
       # attivo finche' non vale "false"; da spegnere in produzione
       LOAN_DEBUG: ${LOAN_DEBUG:-true}

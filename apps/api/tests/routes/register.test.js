@@ -99,7 +99,14 @@ describe('POST /api/register', () => {
     const p = body({
       books: [
         { title: 'Il Gattopardo', author: 'G. Tomasi di Lampedusa', year: 1958, categoryId },
-        { title: 'Le città invisibili', author: 'Italo Calvino', categoryId },
+        // ISBN e pagine dalla ricerca per ISBN
+        {
+          title: 'Le città invisibili',
+          author: 'Italo Calvino',
+          isbn: '9788804668237',
+          pages: 173,
+          categoryId,
+        },
       ],
     });
     const res = await register(p);
@@ -120,6 +127,7 @@ describe('POST /api/register', () => {
     expect(user.preferences).not.toHaveProperty('motto');
     expect(user.books).toHaveLength(2);
     expect(user.books.every((b) => b.status === 'pending_email')).toBe(true);
+    expect(user.books.find((b) => b.isbn)).toMatchObject({ isbn: '9788804668237', pages: 173 });
 
     // I volumi non compaiono nel catalogo ne' nel dettaglio
     const app = await buildTestApp();

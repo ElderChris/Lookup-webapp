@@ -29,6 +29,15 @@ export const books = {
   },
 
   /**
+   * GET /api/isbn/:isbn — dati di un volume dall'ISBN (Open Library e Google
+   * Books, cercati dal server). 404 ISBN_NOT_FOUND, 503 LOOKUP_UNAVAILABLE.
+   * @returns {Promise<{isbn: string, sources: object[], fields: object}>}
+   */
+  lookupIsbn(isbn) {
+    return apiClient.get(`/api/isbn/${encodeURIComponent(isbn)}`);
+  },
+
+  /**
    * Tutti i libri che soddisfano la query, letti a pagine di 100 (il massimo
    * accettato dal server). Ritorna { data, pagination: { total }, place? }:
    * place e' il comune riconosciuto nel testo cercato (o null).

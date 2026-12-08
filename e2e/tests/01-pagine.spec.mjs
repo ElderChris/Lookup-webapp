@@ -221,6 +221,69 @@ test.describe('pagine da ospite', () => {
     expect(sent.books).toBeUndefined();
   });
 
+  test("iscrizione: un libro dall'ISBN riempie titolo, autore e anno; ISBN e pagine vanno col libro", async ({
+    page,
+  }) => {
+    await page.route('**/api/isbn/*', (route) =>
+      route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          isbn: '9788804668237',
+          sources: [{ name: 'Google Books', url: 'https://books.google.com/books/about/x' }],
+          fields: {
+            title: { value: 'Le città invisibili', status: 'found' },
+            author: { value: 'Italo Calvino', status: 'found' },
+            year: { value: 1972, status: 'found' },
+            pages: { value: 173, status: 'found' },
+            language: { value: 'Italiano', status: 'found' },
+          },
+        }),
+      })
+    );
+    let sent;
+    await page.route('**/api/register', (route) => {
+      sent = route.request().postDataJSON();
+      return route.fulfill({ status: 201, contentType: 'application/json', body: '{}' });
+    });
+    await page.goto('/register.html');
+    const id = Date.now().toString(36);
+    await page.fill('#display_name', 'Prova ISBN');
+    await page.fill('#username', `e2e.isbn.${id}`);
+    await page.fill('#email', `e2e-isbn-${id}@example.com`);
+    await page.fill('#password', `Prova-${id}!`);
+    await page.click('#wizard-next');
+    await page.fill('#city', 'Napoli');
+    await page.check('#consent_tos');
+    await page.check('#consent_age');
+    await page.click('#wizard-next');
+    await page.click('#add-book-btn');
+    await page.fill('#bk_isbn', '88-04-66823-');
+    await page.press('#bk_isbn', 'Enter');
+    // ISBN incompleto: errore nel campo, il libro non viene confermato
+    await expect(page.locator('#book-editor')).toBeVisible();
+    await expect(page.locator('#bk_isbn').locator('xpath=..')).toContainText('ISBN non valido');
+    await page.fill('#bk_isbn', '978-88-04-66823-7');
+    await page.press('#bk_isbn', 'Enter');
+    await expect(page.locator('#bk-isbn-result')).toContainText('Trovato su Google Books');
+    await expect(page.locator('#bk_title')).toHaveValue('Le città invisibili');
+    await expect(page.locator('#bk_author')).toHaveValue('Italo Calvino');
+    await expect(page.locator('#bk_year')).toHaveValue('1972');
+    await expect(page.locator('#bk_category').locator('xpath=..')).toContainText('Da scegliere tu');
+    await page.selectOption('#bk_category', { index: 1 });
+    await page.click('#book-confirm');
+    await expect(page.locator('#book-count-line')).toHaveText('1 libro aggiunto');
+    await page.click('#first-books-finish');
+    await expect(page.locator('#check-email')).toBeVisible();
+    expect(sent.books).toHaveLength(1);
+    expect(sent.books[0]).toMatchObject({
+      title: 'Le città invisibili',
+      author: 'Italo Calvino',
+      year: 1972,
+      isbn: '9788804668237',
+      pages: 173,
+    });
+  });
+
   test("logo: a ogni passaggio del mouse un'animazione diversa dalla precedente", async ({
     page,
   }) => {
@@ -607,6 +670,193 @@ test.describe('pagine da amministratore', () => {
   for (const path of PRIVATE_PAGES) {
     test(path, async ({ page }) => checkPage(page, path));
   }
+
+  test('pubblica: ISBN in cima, campi riempiti e segnati, scheda dalla fonte', async ({ page }) => {
+    // Le fonti esterne non si chiamano nei test: risposta finta del server
+    const requested = [];
+    await page.route('**/api/isbn/*', (route) => {
+      requested.push(route.request().url());
+      const isbn = route.request().url().split('/').pop();
+      if (isbn === '9788806219352') {
+        return route.fulfill({
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: { code: 'ISBN_NOT_FOUND', message: 'non trovato' } }),
+        });
+      }
+      return route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          isbn,
+          sources: [{ name: 'Open Library', url: 'https://openlibrary.org/books/OL1M/x' }],
+          fields: {
+            title: { value: 'Le città invisibili', status: 'found' },
+            author: {
+              value: 'Calvino, Italo',
+              status: 'check',
+              note: 'Scritto «Cognome, Nome»',
+              suggestion: 'Italo Calvino',
+            },
+            year: { value: 1972, status: 'found', note: 'Anno di questa edizione' },
+            pages: { status: 'missing' },
+            language: { value: 'Italiano', status: 'found' },
+          },
+        }),
+      });
+    });
+    await page.goto('/add-book.html');
+    const isbn = page.locator('#isbn');
+    // L'ISBN e' il primo campo del modulo
+    const first = await page.locator('#book-form input').first().getAttribute('id');
+    expect(first).toBe('isbn');
+
+    // Cifra di controllo sbagliata: errore nel campo, nessuna richiesta
+    await isbn.fill('978-88-04-66823-1');
+    await page.click('#isbn-search');
+    await expect(page.locator('#isbn').locator('xpath=..')).toContainText('ISBN non valido');
+    expect(requested).toHaveLength(0);
+
+    // Con i trattini e Invio: cerca (non pubblica) e riempie
+    await isbn.fill('978-88-04-66823-7');
+    await isbn.press('Enter');
+    await expect(page.locator('#isbn-result')).toContainText('Trovato su Open Library');
+    await expect(page.locator('#isbn-result a')).toHaveAttribute(
+      'href',
+      'https://openlibrary.org/books/OL1M/x'
+    );
+    await expect(isbn).toHaveValue('9788804668237');
+    expect(requested[0]).toContain('/api/isbn/9788804668237');
+    const group = (id) =>
+      page.locator(`#${id}`).locator('xpath=ancestor::div[contains(@class,"form__group")][1]');
+    await expect(page.locator('#title')).toHaveValue('Le città invisibili');
+    await expect(group('title')).toHaveClass(/isbn-found/);
+    await expect(page.locator('#year')).toHaveValue('1972');
+    await expect(page.locator('#language')).toHaveValue('Italiano');
+    // Da controllare, con il suggerimento a parte
+    await expect(page.locator('#author')).toHaveValue('Calvino, Italo');
+    await expect(group('author')).toHaveClass(/isbn-check/);
+    await group('author').getByRole('button', { name: 'Usa «Italo Calvino»' }).click();
+    await expect(page.locator('#author')).toHaveValue('Italo Calvino');
+    await expect(group('author')).not.toHaveClass(/isbn-check/);
+    // Da inserire a mano: pagine, genere, descrizione
+    await expect(group('pages')).toHaveClass(/isbn-missing/);
+    await expect(group('description')).toContainText('Scrivi due righe tu');
+    await expect(
+      page
+        .locator('#category-tags')
+        .locator('xpath=ancestor::div[contains(@class,"form__group")][1]')
+    ).toHaveClass(/isbn-missing/);
+    // Scrivendo nel campo il segno sparisce
+    await page.fill('#pages', '170');
+    await expect(group('pages')).not.toHaveClass(/isbn-missing/);
+    expect(page.url()).toContain('/add-book.html');
+
+    // Un campo gia' scritto non cambia: il dato trovato e' proposto a parte
+    await page.fill('#title', 'Titolo mio');
+    await page.click('#isbn-search');
+    await expect(page.locator('#title')).toHaveValue('Titolo mio');
+    await expect(group('title')).toContainText('Trovato «Le città invisibili»');
+
+    // Nessun risultato: lo dice e i campi vuoti sono da inserire
+    await page.fill('#year', '');
+    await isbn.fill('9788806219352');
+    await page.click('#isbn-search');
+    await expect(page.locator('#isbn-result')).toContainText('Nessun libro con questo ISBN');
+    await expect(group('year')).toHaveClass(/isbn-missing/);
+    await expectNoMissingFields(page, 'add-book.html (ISBN)');
+  });
+
+  test('pubblica: il lettore del codice a barre legge un EAN-13 (ZXing dal sito)', async ({
+    page,
+  }) => {
+    const wasm = [];
+    page.on('request', (r) => {
+      if (r.url().endsWith('.wasm')) wasm.push(r.url());
+    });
+    await page.goto('/add-book.html');
+    // Codice a barre EAN-13 disegnato in un canvas
+    const isbn = await page.evaluate(async (code) => {
+      const L = [
+        '0001101',
+        '0011001',
+        '0010011',
+        '0111101',
+        '0100011',
+        '0110001',
+        '0101111',
+        '0111011',
+        '0110111',
+        '0001011',
+      ];
+      const G = [
+        '0100111',
+        '0110011',
+        '0011011',
+        '0100001',
+        '0011101',
+        '0111001',
+        '0000101',
+        '0010001',
+        '0001001',
+        '0010111',
+      ];
+      const R = [
+        '1110010',
+        '1100110',
+        '1101100',
+        '1000010',
+        '1011100',
+        '1001110',
+        '1010000',
+        '1000100',
+        '1001000',
+        '1110100',
+      ];
+      const P = [
+        'LLLLLL',
+        'LLGLGG',
+        'LLGGLG',
+        'LLGGGL',
+        'LGLLGG',
+        'LGGLLG',
+        'LGGGLL',
+        'LGLGLG',
+        'LGLGGL',
+        'LGGLGL',
+      ];
+      const d = code.split('').map(Number);
+      let bits = '101';
+      for (let i = 1; i <= 6; i++) bits += (P[d[0]][i - 1] === 'L' ? L : G)[d[i]];
+      bits += '01010';
+      for (let i = 7; i <= 12; i++) bits += R[d[i]];
+      bits += '101';
+      const w = 3;
+      const canvas = document.createElement('canvas');
+      canvas.width = bits.length * w + 80;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#000';
+      [...bits].forEach((b, i) => b === '1' && ctx.fillRect(40 + i * w, 20, w, 120));
+      return globalThis.LB_ISBN.detectIsbn(canvas);
+    }, '9788804668237');
+    expect(isbn).toBe('9788804668237');
+    // Senza lettore nativo (Chromium su Linux) il WebAssembly arriva dal sito
+    for (const url of wasm) expect(url).toContain('/vendor/zxing-wasm-3.1.8/');
+  });
+
+  test('pubblica: senza fotocamera il lettore lo dice e torna al campo ISBN', async ({ page }) => {
+    await page.goto('/add-book.html');
+    await page.click('#isbn-scan');
+    const dialog = page.locator('dialog.isbn-scanner');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveClass(/is-error/);
+    await expect(dialog.locator('.isbn-scanner__status')).toContainText(/fotocamera|ISBN a mano/);
+    await dialog.getByRole('button', { name: "Scrivi l'ISBN a mano" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#isbn')).toBeFocused();
+  });
 
   test('barra: il nome delle icone compare sotto al passaggio del mouse', async ({ page }) => {
     await page.goto('/index.html');
