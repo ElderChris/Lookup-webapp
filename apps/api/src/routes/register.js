@@ -43,8 +43,7 @@ const registerBodySchema = {
     password: { type: 'string', minLength: 8, maxLength: 128 },
     name: { type: 'string', minLength: 1, maxLength: 100 },
     username: { type: 'string', pattern: USERNAME_PATTERN },
-    // person | organization. Il ruolo (lettore o curatore) non si sceglie:
-    // lo decide il server dai volumi inseriti (vedi libraryRoleFor)
+    // person | organization: la libreria e' aperta in ogni caso (dic 2026)
     accountType: { type: 'string', enum: ['person', 'organization'] },
     bio: { type: 'string', maxLength: 500 },
     city: { type: 'string', maxLength: 150 },
@@ -87,18 +86,6 @@ const registerBodySchema = {
     callbackURL: { type: 'string', maxLength: 1000 },
   },
 };
-
-/**
- * Ruolo nella rete deciso dal server (dic 2026, «Persona» e «Lettore» uniti
- * nella registrazione): una persona che si iscrive senza volumi parte come
- * lettore (`borrower`: chiede prestiti e apre la libreria dal profilo), con
- * almeno un volume la sua libreria e' subito aperta (`curator`); un ente
- * cura sempre la propria libreria. Un `libraryRole` mandato dal client non
- * e' nello schema e viene scartato dalla validazione.
- */
-export function libraryRoleFor(accountType, books) {
-  return accountType === 'person' && books.length === 0 ? 'borrower' : 'curator';
-}
 
 function fail(reply, status, code, message) {
   return reply.status(status).send({ error: { code, message } });
@@ -159,8 +146,7 @@ export default async function registerRoutes(fastify) {
         description:
           "Crea l'account senza aprire una sessione e invia l'email di conferma. " +
           "I volumi restano nascosti finche' l'email non viene confermata. " +
-          'Una persona senza volumi diventa lettore (libraryRole borrower), con almeno un ' +
-          "volume curatrice della propria libreria; un ente e' sempre curatore. " +
+          'La libreria si apre con la conferma, anche senza volumi (si aggiungono dopo). ' +
           "Con un'email gia' registrata la risposta e' la stessa.",
         body: registerBodySchema,
         response: {
@@ -275,7 +261,6 @@ export default async function registerRoutes(fastify) {
             where: { id: userId },
             data: {
               status: 'pending',
-              libraryRole: libraryRoleFor(b.accountType, books),
               termsAcceptedAt: new Date(),
             },
           }),

@@ -13,7 +13,6 @@ const prisma = createTestPrisma();
 const ID = SEED.USER_GIULIA;
 const FIELDS = {
   accountType: true,
-  libraryRole: true,
   displayName: true,
   bio: true,
   city: true,
@@ -67,7 +66,7 @@ describe('POST /api/me/organization', () => {
     const books = await prisma.book.count({ where: { ownerId: ID } });
     await prisma.user.update({
       where: { id: ID },
-      data: { libraryRole: 'borrower', avatarIcon: 'gatto' },
+      data: { avatarIcon: 'gatto' },
     });
 
     const res = await convert(app);
@@ -80,9 +79,8 @@ describe('POST /api/me/organization', () => {
 
     const row = await prisma.user.findUnique({
       where: { id: ID },
-      select: { libraryRole: true, organizationSince: true, organizationProfile: true },
+      select: { organizationSince: true, organizationProfile: true },
     });
-    expect(row.libraryRole).toBe('curator');
     // L'icona da persona non vale per un ente: torna l'iniziale
     expect((await prisma.user.findUnique({ where: { id: ID } })).avatarIcon).toBeNull();
     expect(row.organizationSince).toBeInstanceOf(Date);

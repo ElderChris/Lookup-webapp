@@ -424,41 +424,18 @@
       document.getElementById('books-count').textContent =
         `${books.length} volum${books.length === 1 ? 'e' : 'i'} pubblicat${books.length === 1 ? 'o' : 'i'}`;
 
-      // stato di visibilità della libreria + enfasi per Lettori
+      // stato di visibilità della libreria
       // ────────────────────────────────────────────────────────────────
-      // Tre scenari distinti:
-      //   (a) libraryRole==='borrower'  → libreria NON aperta, invisibile.
-      //       Pill rossa "non ancora visibile", banner forte, bottoni
-      //       "+ Aggiungi" e "Personalizza" NASCOSTI.
-      //   (b) curator con 0 libri        → libreria aperta ma senza
-      //       contenuti. Pill ambra "vuota — non ancora visibile",
-      //       banner soft, bottoni VISIBILI (servono per aggiungere).
-      //   (c) curator con ≥1 libro       → libreria visibile, nessun
-      //       indicatore visivo aggiuntivo.
+      // La libreria è aperta dalla conferma dell'email (dic 2026):
+      //   (b) 0 libri          → aperta ma senza contenuti: pill ambra
+      //       "in attesa del primo volume", banner soft.
+      //   (d) prestiti in pausa → volumi solo nella pagina della libreria.
+      //   (c) ≥1 libro         → libreria visibile, nessun indicatore.
       const pill = document.getElementById('library-visibility-pill');
       const banner = document.getElementById('library-visibility-banner');
       const headerActions = document.getElementById('library-header-actions');
-      const isBorrowerRole = user.libraryRole === 'borrower';
-      // Statistiche della libreria: solo per chi l'ha aperta
-      document.getElementById('tab-stats').hidden = isBorrowerRole;
 
-      if (isBorrowerRole) {
-        // (a) Lettore puro: libreria non aperta
-        pill.hidden = false;
-        pill.className = 'visibility-pill visibility-pill--locked';
-        pill.innerHTML = '<span aria-hidden="true">🔒</span> non ancora visibile';
-        banner.hidden = false;
-        banner.className = 'visibility-banner visibility-banner--strong';
-        banner.innerHTML = `
-          <span class="visibility-banner__icon" aria-hidden="true">ⓘ</span>
-          <div>
-            <strong>La tua libreria non è ancora visibile agli altri.</strong>
-            Sei iscritto come <em>lettore</em>: per apparire negli elenchi della
-            comunità e ricevere richieste di prestito, apri ufficialmente la tua
-            libreria (bio, città, tema) e pubblica almeno un volume.
-          </div>`;
-        headerActions.hidden = true;
-      } else if (books.length === 0) {
+      if (books.length === 0) {
         // (b) Curatore senza libri: tecnicamente aperta ma "vuota"
         pill.hidden = false;
         pill.className = 'visibility-pill visibility-pill--empty';
@@ -496,48 +473,11 @@
       }
       // ────────────────────────────────────────────────────────────────
 
-      // il banner "Apri la tua libreria" sopra le tab è stato
-      // rimosso. La CTA è ora integrata nell'empty-state della tab libri
-      // e apre il wizard di apertura libreria inline.
-
-      // empty-state pieno e accogliente quando l'utente non ha
-      // ancora pubblicato nulla. Il bottone "+ Aggiungi volume" è già
-      // nella toolbar sopra, ma qui replichiamo un CTA enorme che fa
-      // chiaramente capire "questa è la cosa da fare adesso".
+      // Empty-state pieno e accogliente finché non c'è il primo volume
       const myBooks = document.getElementById('my-books');
-      const isBorrower = user.libraryRole === 'borrower';
 
       if (books.length === 0) {
         myBooks.classList.remove('books-grid');
-        if (isBorrower) {
-          // Lettore senza libreria aperta — CTA per il wizard
-          // inline che la apre ufficialmente. Niente link a pagina
-          // esterna: il wizard si materializza qui sotto.
-          myBooks.innerHTML = `
-            <div class="empty-state empty-state--first-book" id="open-library-empty">
-              <div class="empty-state__art" aria-hidden="true">
-                <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="10" y="20" width="44" height="40" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/>
-                  <path d="M14 28 h 36 M14 36 h 30 M14 44 h 32 M14 52 h 28" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                  <circle cx="58" cy="50" r="11" fill="var(--color-paper)" stroke="currentColor" stroke-width="2.4"/>
-                  <path d="M58 45 v 10 M 53 50 h 10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-                </svg>
-              </div>
-              <h3>Vuoi diventare anche tu un curatore?</h3>
-              <p>Sei iscritto come <strong>lettore</strong>: puoi continuare a prendere
-              in prestito quando vuoi. Quando ti va, apri ufficialmente la tua libreria —
-              gli altri membri della comunità potranno richiederti in prestito i tuoi volumi.</p>
-              <button type="button" class="btn btn--primary btn--lg btn--pulse" id="open-library-btn">
-                <span class="btn__icon" aria-hidden="true">📚</span> Apri ufficialmente la tua libreria
-              </button>
-              <p class="empty-state__hint">Bastano due minuti: ti chiediamo bio, città e tema cromatico.</p>
-            </div>`;
-          // Wiring del wizard inline (definito più sotto)
-          document.getElementById('open-library-btn').addEventListener('click', () => {
-            startOpenLibraryWizard(myBooks, user);
-          });
-        } else {
-          // Curatore con 0 libri — empty-state classico (link diretto a add-book)
           myBooks.innerHTML = `
             <div class="empty-state empty-state--first-book">
               <div class="empty-state__art" aria-hidden="true">
@@ -554,180 +494,13 @@
               <a href="add-book.html" class="btn btn--primary btn--lg btn--pulse">
                 <span class="btn__icon" aria-hidden="true">+</span> Aggiungi il primo volume
               </a>
-              <p class="empty-state__hint">Suggerimento: dalle <a href="profile-setup.html">impostazioni del profilo</a> puoi anche scegliere un tema cromatico e una grafica di copertina.</p>
+              <p class="empty-state__hint">Colore, biografia e posizione sulla mappa si cambiano da <a href="profile-setup.html">Personalizza</a>.</p>
             </div>`;
-        }
       } else {
         myBooks.classList.add('books-grid');
         UI.renderBooksGrid(myBooks, books);
       }
 
-      /* wizard inline per aprire ufficialmente la libreria.
-         Sostituisce in-place l'empty-state con un wizard a 3 step
-         (Identità → Estetica → Conferma) usando le stesse classi
-         visuali della registrazione. Al termine: aggiorna
-         user.libraryRole a 'curator', salva profile_prefs, e re-render
-         dell'empty-state classico (con CTA "Aggiungi il primo volume"). */
-      function startOpenLibraryWizard(container, user) {
-        container.classList.add('is-transitioning');
-        setTimeout(() => {
-          container.innerHTML = `
-            <div class="library-wizard">
-              <div class="library-wizard__progress" role="tablist">
-                <span class="library-wizard__step is-active" data-step="1">1. Identità</span>
-                <span class="library-wizard__step" data-step="2">2. Estetica</span>
-                <span class="library-wizard__step" data-step="3">3. Conferma</span>
-              </div>
-
-              <form class="library-wizard__form" novalidate>
-                <!-- Step 1: Identità -->
-                <div class="library-wizard__panel is-active" data-panel="1">
-                  <h3>Racconta la tua libreria</h3>
-                  <div class="form__group">
-                    <label class="form__label" for="lw-bio">Biografia *</label>
-                    <textarea id="lw-bio" name="bio" rows="3" class="form__input"
-                              placeholder="I tuoi interessi di lettura, i generi che ami…"
-                              minlength="5" maxlength="500" required></textarea>
-                    <small class="form__help">Tra 5 e 500 caratteri.</small>
-                  </div>
-                  <div class="form__group">
-                    <label class="form__label" for="lw-city">Città o quartiere *</label>
-                    <input id="lw-city" name="city" type="text" class="form__input"
-                           placeholder="Napoli, Vomero" required value="${esc(user.city || '')}" />
-                  </div>
-                </div>
-
-                <!-- Step 2: Estetica -->
-                <div class="library-wizard__panel" data-panel="2">
-                  <h3>Scegli un tema cromatico</h3>
-                  <p style="color: var(--color-ink-soft); margin-bottom: 1rem;">
-                    Determina la copertina generata della tua libreria. Modificabile in seguito.
-                  </p>
-                  <div class="theme-swatches" role="radiogroup" aria-label="Tema cromatico">
-                    <label class="theme-swatch" style="background: linear-gradient(135deg, #7a1e2b, #b08840);">
-                      <input type="radio" name="theme" value="classic" checked />
-                      <span class="theme-swatch__name">Classico</span>
-                      <span class="theme-swatch__desc">bordeaux e oro</span>
-                    </label>
-                    <label class="theme-swatch" style="background: linear-gradient(135deg, #5a141f, #3d342e);">
-                      <input type="radio" name="theme" value="bordeaux" />
-                      <span class="theme-swatch__name">Bordeaux</span>
-                      <span class="theme-swatch__desc">rosso profondo</span>
-                    </label>
-                    <label class="theme-swatch" style="background: linear-gradient(135deg, #6e7a5a, #b08840);">
-                      <input type="radio" name="theme" value="sage" />
-                      <span class="theme-swatch__name">Salvia</span>
-                      <span class="theme-swatch__desc">verde e oro</span>
-                    </label>
-                    <label class="theme-swatch" style="background: linear-gradient(135deg, #1a1512, #6e7a5a);">
-                      <input type="radio" name="theme" value="midnight" />
-                      <span class="theme-swatch__name">Notturno</span>
-                      <span class="theme-swatch__desc">scuro</span>
-                    </label>
-                  </div>
-                </div>
-
-                <!-- Step 3: Conferma -->
-                <div class="library-wizard__panel" data-panel="3">
-                  <h3>Tutto pronto</h3>
-                  <p style="color: var(--color-ink-soft);">
-                    Con un click la tua libreria sarà ufficialmente aperta. Diventerai un
-                    <strong>curatore</strong> a tutti gli effetti: gli altri membri della
-                    comunità potranno richiederti in prestito i volumi che pubblicherai.
-                  </p>
-                  <div class="library-wizard__summary" id="lw-summary"></div>
-                </div>
-
-                <div class="library-wizard__nav">
-                  <button type="button" class="btn btn--ghost" id="lw-back" hidden>← Indietro</button>
-                  <div style="flex:1"></div>
-                  <button type="button" class="btn btn--primary" id="lw-next">Continua →</button>
-                  <button type="submit" class="btn btn--primary" id="lw-finish" hidden>
-                    <span class="btn__icon" aria-hidden="true">📚</span> Apri la libreria
-                  </button>
-                </div>
-              </form>
-            </div>`;
-          container.classList.remove('is-transitioning');
-          container.classList.add('is-wizard-active');
-          wireOpenLibraryWizard(container, user);
-        }, 280);
-      }
-
-      function wireOpenLibraryWizard(container, user) {
-        const form = container.querySelector('.library-wizard__form');
-        const panels = container.querySelectorAll('.library-wizard__panel');
-        const steps = container.querySelectorAll('.library-wizard__step');
-        const backBtn = container.querySelector('#lw-back');
-        const nextBtn = container.querySelector('#lw-next');
-        const finishBtn = container.querySelector('#lw-finish');
-        let current = 1;
-
-        function showStep(n) {
-          current = n;
-          panels.forEach(p => p.classList.toggle('is-active', +p.dataset.panel === n));
-          steps.forEach(s => {
-            s.classList.toggle('is-active', +s.dataset.step === n);
-            s.classList.toggle('is-done', +s.dataset.step < n);
-          });
-          backBtn.hidden = (n === 1);
-          nextBtn.hidden = (n === 3);
-          finishBtn.hidden = (n !== 3);
-
-          if (n === 3) {
-            const bio = form.bio.value.trim();
-            const city = form.city.value.trim();
-            const theme = form.theme.value;
-            document.getElementById('lw-summary').innerHTML = `
-              <dl class="library-wizard__summary-list">
-                <dt>Biografia</dt><dd>${bio}</dd>
-                <dt>Città</dt><dd>${city}</dd>
-                <dt>Tema</dt><dd style="text-transform: capitalize;">${theme}</dd>
-              </dl>`;
-          }
-        }
-
-        function validateStep(n) {
-          if (n === 1) {
-            const bio = form.bio.value.trim();
-            const city = form.city.value.trim();
-            if (bio.length < 5) { UI.toast('La biografia deve essere lunga almeno 5 caratteri.', 'error'); return false; }
-            if (!city) { UI.toast('Inserisci la tua città o quartiere.', 'error'); return false; }
-          }
-          return true;
-        }
-
-        nextBtn.addEventListener('click', () => {
-          if (!validateStep(current)) return;
-          showStep(current + 1);
-        });
-        backBtn.addEventListener('click', () => showStep(current - 1));
-
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          if (!validateStep(1)) { showStep(1); return; }
-          finishBtn.disabled = true;
-          try {
-            // Profilo (ruolo curatore, bio, citta') e preferenze sul server
-            await window.LB_API.users.updateMe({
-              libraryRole: 'curator',
-              bio: form.bio.value.trim(),
-              city: form.city.value.trim(),
-            });
-            await window.LB_API.prefs.updateMe({
-              theme: form.theme.value,
-            });
-            await window.LB_UI.refreshCurrentUser();
-          } catch (err) {
-            finishBtn.disabled = false;
-            UI.toast(err.message || 'Impossibile aprire la libreria. Riprova.', 'error');
-            return;
-          }
-          UI.toast('Libreria aperta! Ora sei un curatore — puoi pubblicare il primo volume.', 'success');
-          // Re-render dopo un attimo per mostrare l'empty-state classico
-          setTimeout(() => location.reload(), 1500);
-        });
-      }
 
       /* =========================================================
          MODERAZIONE: segnalazioni ricevute, risposta, avvertimenti

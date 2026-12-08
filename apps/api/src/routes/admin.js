@@ -100,7 +100,6 @@ export default async function adminRoutes(fastify) {
             avatarUrl: true,
             avatarIcon: true,
             accountType: true,
-            libraryRole: true,
             role: true,
             status: true,
             emailVerified: true,

@@ -113,7 +113,6 @@ describe('POST /api/register', () => {
     });
     expect(user.status).toBe('pending');
     expect(user.emailVerified).toBe(false);
-    expect(user.libraryRole).toBe('curator');
     expect(user.termsAcceptedAt).toBeInstanceOf(Date);
     expect(user.city).toBe('Napoli');
     expect(user.preferences).toMatchObject({ theme: 'sage' });
@@ -157,27 +156,17 @@ describe('POST /api/register', () => {
     expect(after.statusCode).toBe(200);
   });
 
-  it('persona senza volumi: lettore (borrower); il ruolo inviato dal client non conta', async () => {
-    const p = body({ libraryRole: 'curator', bio: undefined, theme: undefined });
+  it('persona senza volumi: iscrizione completa; un ruolo inviato dal client viene scartato', async () => {
+    const p = body({ libraryRole: 'borrower', bio: undefined, theme: undefined });
     expect((await register(p)).statusCode).toBe(201);
     const user = await prisma.user.findUnique({
       where: { email: p.email },
       include: { preferences: true, books: true },
     });
-    expect(user.libraryRole).toBe('borrower');
+    // La libreria e' aperta per tutti: il ruolo non esiste piu' (dic 2026)
+    expect(user).not.toHaveProperty('libraryRole');
     expect(user.preferences).toBeNull();
     expect(user.books).toHaveLength(0);
-  });
-
-  it('persona con almeno un volume: curatrice anche se il client chiede borrower', async () => {
-    const p = body({
-      libraryRole: 'borrower',
-      bio: undefined,
-      books: [{ title: 'Lessico famigliare', author: 'Natalia Ginzburg', categoryId }],
-    });
-    expect((await register(p)).statusCode).toBe(201);
-    const user = await prisma.user.findUnique({ where: { email: p.email } });
-    expect(user.libraryRole).toBe('curator');
   });
 
   it("ente: crea il profilo dell'ente; senza dati dell'ente rifiuta", async () => {
@@ -201,8 +190,6 @@ describe('POST /api/register', () => {
       include: { organizationProfile: true },
     });
     expect(user.accountType).toBe('organization');
-    // Un ente senza volumi cura comunque la propria libreria
-    expect(user.libraryRole).toBe('curator');
     expect(user.organizationProfile).toMatchObject({
       legalName: 'Associazione di prova APS',
       orgCategory: 'associazione_culturale',

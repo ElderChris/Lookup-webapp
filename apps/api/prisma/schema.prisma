@@ -73,8 +73,6 @@ model User {
   publicLng      Float?    @map("public_lng")
   publicLocation Unsupported("geography(Point, 4326)")? @map("public_location")
 
-  // Ruolo libreria (curator / co-curator / viewer — per gestione condivisa futura)
-  libraryRole    String    @default("curator") @map("library_role") @db.VarChar(20)
 
   // Stato account
   role           String    @default("user") @db.VarChar(20)         // user | moderator | admin

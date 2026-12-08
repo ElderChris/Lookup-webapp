@@ -215,13 +215,6 @@ export const auth = betterAuth({
         defaultValue: 'active',
         input: false,
       },
-      // Lettore (borrower) o curatore: si cambia con PATCH /api/users/me
-      libraryRole: {
-        type: 'string',
-        required: false,
-        defaultValue: 'curator',
-        input: false,
-      },
       // Icona del profilo (PATCH /api/users/me): nella sessione per la barra
       avatarIcon: {
         type: 'string',

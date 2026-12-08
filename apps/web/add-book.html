@@ -231,15 +231,6 @@
       const me = await window.LB_UI.requireUser('login.html');
       if (!me) return;
 
-      // i Lettori (libraryRole 'borrower') non possono pubblicare
-      // volumi finché non hanno aperto ufficialmente la propria libreria
-      // tramite il wizard dedicato sul profilo. Redirect cordiale.
-      if (window.LB_UI.isBorrower(me)) {
-        UI.toast('Apri prima la tua libreria dal profilo per pubblicare volumi.', 'info');
-        setTimeout(() => location.href = 'profile.html#panel-books', 1500);
-        return;
-      }
-
       const form = document.getElementById('book-form');
 
       /* ----- Modifica di un volume esistente (?id=N) -----

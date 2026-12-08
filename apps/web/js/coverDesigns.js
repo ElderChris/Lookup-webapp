@@ -2,7 +2,7 @@
    coverDesigns.js — Disegni delle copertine delle librerie
    =============================================================================
    Un disegno per ogni tipo di libreria, non scelto dall'utente: la copertina
-   dice a colpo d'occhio chi c'e' dietro (una persona, un lettore, una
+   dice a colpo d'occhio chi c'e' dietro (una persona, una
    biblioteca, una bottega, una scuola...). Il colore di fondo resta il tema
    scelto in "Personalizza".
 
@@ -55,22 +55,6 @@ export const LIBRARY_COVER_DESIGNS = [
             [110, 17],
             [117, 14],
           ])
-      );
-    },
-  },
-  {
-    // Poltrona e lampada da lettura
-    key: 'lettore',
-    name: 'Lettore',
-    render() {
-      return wrap(
-        '<path d="M40 90h120"/>' +
-          '<path d="M76 80V62a8 8 0 0 1 8-8h28a8 8 0 0 1 8 8v18"/>' +
-          '<path d="M66 90V74a5 5 0 0 1 10 0v6h44v-6a5 5 0 0 1 10 0v16"/>' +
-          '<path d="M89 72c3.5-3 7-3 9 0c2-3 5.5-3 9 0"/>' +
-          '<path d="M152 90V34M142 90h20"/>' +
-          '<path d="M142 34h20l-4-10h-12z" fill="currentColor" fill-opacity="0.35"/>' +
-          '<path d="M146 42l-6 16M158 42l6 16" stroke-dasharray="2 4" stroke-width="1.6"/>'
       );
     },
   },

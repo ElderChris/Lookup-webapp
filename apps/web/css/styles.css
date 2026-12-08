@@ -3098,32 +3098,6 @@ a:hover { color: var(--color-burgundy-dk); }
   background: var(--color-line);
 }
 
-/* Suggerimento "diventa curatore" sulle pagine personali dei lettori */
-.borrower-cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-5) var(--sp-6);
-  border-radius: var(--radius);
-  background: linear-gradient(135deg, rgba(122,30,43,0.06), rgba(176,136,64,0.10));
-  border: 1px dashed var(--color-gold);
-  margin-bottom: var(--sp-6);
-}
-.borrower-cta__text { flex: 1; min-width: 220px; }
-.borrower-cta__text h3 {
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  margin: 0 0 4px;
-  color: var(--color-ink);
-}
-.borrower-cta__text p {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--color-ink-soft);
-  line-height: 1.5;
-}
-
 /* =====================================================================
    29. ricerca esplora: hint, empty state, validazione
    ===================================================================== */
@@ -5482,63 +5456,6 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 
 /* =====================================================================
-   43. Banner "Apri la tua libreria" sull'hub
-   ===================================================================== */
-.open-library-cta {
-  position: relative;
-  display: flex;
-  gap: var(--sp-4);
-  align-items: center;
-  padding: var(--sp-5);
-  margin: 0 0 var(--sp-5);
-  background: linear-gradient(135deg, rgba(122,30,43,0.08), rgba(176,136,64,0.08));
-  border: 1px solid rgba(122,30,43,0.25);
-  border-radius: var(--radius);
-}
-.open-library-cta__icon {
-  flex-shrink: 0;
-  width: 80px;
-  height: 80px;
-  color: var(--color-burgundy);
-}
-.open-library-cta__icon svg { width: 100%; height: 100%; }
-.open-library-cta__body { flex: 1; }
-.open-library-cta__body h3 {
-  margin: 0 0 6px;
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  color: var(--color-ink);
-}
-.open-library-cta__body p {
-  margin: 0 0 var(--sp-3);
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: var(--color-ink-soft);
-  max-width: 60ch;
-}
-.open-library-cta__close {
-  position: absolute;
-  top: 8px; right: 10px;
-  background: none;
-  border: none;
-  font-size: 1.4rem;
-  color: var(--color-ink-soft);
-  cursor: pointer;
-  width: 28px; height: 28px;
-  border-radius: 50%;
-  display: grid; place-items: center;
-  transition: background 0.15s ease;
-}
-.open-library-cta__close:hover {
-  background: rgba(0,0,0,0.06);
-  color: var(--color-ink);
-}
-@media (max-width: 600px) {
-  .open-library-cta { flex-direction: column; text-align: center; }
-  .open-library-cta__body { width: 100%; }
-}
-
-/* =====================================================================
    44. Debug dei prestiti + wizard inline apertura libreria
    ===================================================================== */
 
@@ -5598,107 +5515,6 @@ a:hover { color: var(--color-burgundy-dk); }
 @media (prefers-reduced-motion: reduce) {
   .loan-card.is-simulating .loan-timeline,
   .loan-card.is-simulating .loan-card__actions { animation: none; }
-}
-
-/* ---- Wizard inline per aprire la libreria ------------------------- */
-#my-books.is-transitioning {
-  opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.28s ease, transform 0.28s ease;
-}
-#my-books.is-wizard-active {
-  opacity: 1;
-  transform: translateY(0);
-  animation: wizard-fade-in 0.32s ease;
-}
-@keyframes wizard-fade-in {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  #my-books.is-transitioning, #my-books.is-wizard-active { animation: none; transition: none; }
-}
-
-.library-wizard {
-  padding: var(--sp-6);
-  background: var(--color-paper);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
-  max-width: 760px;
-  margin: 0 auto;
-}
-.library-wizard__progress {
-  display: flex;
-  gap: var(--sp-3);
-  margin-bottom: var(--sp-5);
-  padding-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--color-line);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  flex-wrap: wrap;
-}
-.library-wizard__step {
-  color: var(--color-ink-soft);
-  position: relative;
-  padding-bottom: 8px;
-}
-.library-wizard__step.is-active {
-  color: var(--color-burgundy);
-  border-bottom: 2px solid var(--color-burgundy);
-  margin-bottom: -1px;
-}
-.library-wizard__step.is-done {
-  color: var(--color-sage-text);
-}
-.library-wizard__step.is-done::before { content: '✓ '; }
-
-.library-wizard__panel {
-  display: none;
-  animation: wizard-slide-in 0.3s ease;
-}
-.library-wizard__panel.is-active { display: block; }
-@keyframes wizard-slide-in {
-  from { opacity: 0; transform: translateX(8px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .library-wizard__panel { animation: none; }
-}
-.library-wizard__panel h3 {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  margin: 0 0 var(--sp-4);
-  color: var(--color-ink);
-}
-.library-wizard__nav {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  margin-top: var(--sp-5);
-  padding-top: var(--sp-4);
-  border-top: 1px solid var(--color-line);
-}
-.library-wizard__summary-list {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 16px;
-  margin: var(--sp-4) 0 0;
-  padding: var(--sp-4);
-  background: var(--color-paper-dark);
-  border-radius: var(--radius-sm);
-}
-.library-wizard__summary-list dt {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-ink-soft);
-}
-.library-wizard__summary-list dd {
-  margin: 0;
-  color: var(--color-ink);
-  font-size: 0.95rem;
 }
 
 /* =====================================================================
@@ -5973,11 +5789,6 @@ a:hover { color: var(--color-burgundy-dk); }
   font-weight: normal;
   white-space: nowrap;
 }
-.visibility-pill--locked {
-  background: rgba(122, 30, 43, 0.12);
-  color: var(--color-burgundy);
-  border: 1px solid rgba(122, 30, 43, 0.3);
-}
 .visibility-pill--empty {
   background: rgba(176, 136, 64, 0.15);
   color: var(--color-gold-text);
@@ -6005,15 +5816,6 @@ a:hover { color: var(--color-burgundy-dk); }
   font-size: 1rem;
   font-weight: bold;
   border-radius: 50%;
-}
-.visibility-banner--strong {
-  background: rgba(122, 30, 43, 0.08);
-  border-left: 3px solid var(--color-burgundy);
-  color: var(--color-ink);
-}
-.visibility-banner--strong .visibility-banner__icon {
-  background: var(--color-burgundy);
-  color: var(--color-paper);
 }
 .visibility-banner--soft {
   background: rgba(176, 136, 64, 0.10);

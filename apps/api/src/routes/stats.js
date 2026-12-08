@@ -814,10 +814,10 @@ export default async function statsRoutes(fastify) {
           SELECT
             (SELECT COUNT(*) FROM books WHERE status = 'active' AND owner_id IN (SELECT id FROM users WHERE status = 'active'))::int AS "totalBooks",
             (SELECT COUNT(*) FROM users WHERE status = 'active' AND role <> 'admin')::int AS "totalUsers",
-            (SELECT COUNT(*) FROM users WHERE status = 'active' AND role <> 'admin'
-               AND library_role = 'curator')::int AS "curatorsCount",
-            (SELECT COUNT(*) FROM users WHERE status = 'active' AND role <> 'admin'
-               AND library_role = 'borrower')::int AS "borrowersCount",
+            (SELECT COUNT(*) FROM users u WHERE status = 'active' AND role <> 'admin'
+               AND EXISTS (SELECT 1 FROM books b WHERE b.owner_id = u.id AND b.status = 'active'))::int AS "withBooksCount",
+            (SELECT COUNT(*) FROM users u WHERE status = 'active' AND role <> 'admin'
+               AND NOT EXISTS (SELECT 1 FROM books b WHERE b.owner_id = u.id AND b.status = 'active'))::int AS "withoutBooksCount",
             (SELECT COUNT(*) FROM loan_requests)::int AS "totalLoans",
             (SELECT COUNT(*) FROM loan_requests WHERE status = 'returned')::int AS "completedLoans",
             (SELECT COUNT(*) FROM loan_requests
