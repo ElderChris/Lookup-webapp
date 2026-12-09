@@ -1,25 +1,37 @@
 // =============================================================================
 // src/routes/prefs.js — User preferences
 // =============================================================================
-// Endpoint per gestire il record UserPreference (tema, modalita' di
-// visualizzazione e ordinamento predefinito della libreria). Il disegno della
-// copertina non e' una preferenza: dipende dal tipo di libreria.
+// Aspetto della pagina della libreria (lib/appearance.js): sfondo,
+// disposizione e ordine dei volumi, volumi consigliati. Il colore della
+// copertina (theme) non si sceglie: lo decide lo sfondo. Il disegno della
+// copertina dipende dal tipo di libreria.
 //
 // Route:
 //   GET  /api/me/prefs           → ritorna le proprie preferenze
 //   PATCH /api/me/prefs          → aggiorna una o piu' preferenze
+//   PUT  /api/me/picks           → volumi consigliati (fino a 3)
 //   GET  /api/users/:id/prefs    → preferenze pubbliche di un altro utente
-//                                  (subset: theme)
+//                                  (subset: theme, background)
 // =============================================================================
 
 import { requireUserId } from '../lib/authHelpers.js';
+import {
+  BACKGROUNDS,
+  MAX_PICKS,
+  PICK_NOTE_MAX,
+  SORT_OPTIONS,
+  THEME_OF_BACKGROUND,
+  VIEW_MODES,
+} from '../lib/appearance.js';
+import { toDto as bookToDto } from './books.js';
 
-const PUBLIC_PREF_FIELDS = ['theme'];
+const PUBLIC_PREF_FIELDS = ['theme', 'background'];
 
 /** Default record se l'utente non ha ancora una riga UserPreference */
 const DEFAULT_PREFS = {
   viewMode: 'grid',
   theme: 'classic',
+  background: 'carta',
   sortBy: 'recent',
 };
 
@@ -28,6 +40,7 @@ function toDto(row, userId) {
     userId,
     viewMode: row?.viewMode ?? DEFAULT_PREFS.viewMode,
     theme: row?.theme ?? DEFAULT_PREFS.theme,
+    background: row?.background ?? DEFAULT_PREFS.background,
     sortBy: row?.sortBy ?? DEFAULT_PREFS.sortBy,
     updatedAt: (row?.updatedAt ?? new Date()).toISOString(),
   };
@@ -59,18 +72,19 @@ export default async function prefsRoutes(fastify) {
         body: {
           type: 'object',
           additionalProperties: false,
+          // Il colore (theme) non si sceglie: lo decide lo sfondo
           properties: {
-            viewMode: { type: 'string', enum: ['grid', 'list', 'shelf', 'timeline'] },
-            // Stessi valori dell'interfaccia (classi CSS cover--<tema>)
-            theme: { type: 'string', enum: ['classic', 'bordeaux', 'sage', 'midnight'] },
-            sortBy: { type: 'string', enum: ['recent', 'title', 'author', 'year'] },
+            viewMode: { type: 'string', enum: [...VIEW_MODES] },
+            background: { type: 'string', enum: [...BACKGROUNDS] },
+            sortBy: { type: 'string', enum: [...SORT_OPTIONS] },
           },
         },
       },
     },
     async (request) => {
       const userId = await requireUserId(request);
-      const patch = request.body;
+      const patch = { ...request.body };
+      if (patch.background) patch.theme = THEME_OF_BACKGROUND[patch.background];
 
       // Upsert: crea il record se manca, altrimenti aggiorna solo i campi passati
       const row = await fastify.prisma.userPreference.upsert({
@@ -83,10 +97,77 @@ export default async function prefsRoutes(fastify) {
   );
 
   // ===========================================================================
+  // PUT /api/me/picks — «Consigliati da…»
+  // ===========================================================================
+  // Fino a 3 volumi propri, ciascuno con una breve descrizione facoltativa.
+  // Sostituisce la scelta precedente; l'ordine e' quello dell'elenco; []
+  // toglie la sezione.
+  fastify.put(
+    '/api/me/picks',
+    {
+      schema: {
+        tags: ['Users'],
+        summary: 'Volumi consigliati nella propria libreria',
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['picks'],
+          properties: {
+            picks: {
+              type: 'array',
+              maxItems: MAX_PICKS,
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['bookId'],
+                properties: {
+                  bookId: { type: 'integer', minimum: 1 },
+                  note: { type: ['string', 'null'], maxLength: PICK_NOTE_MAX },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const userId = await requireUserId(request);
+      const picks = request.body.picks.map((p) => ({
+        bookId: p.bookId,
+        note: p.note?.trim() || null,
+      }));
+      const ids = picks.map((p) => p.bookId);
+      if (new Set(ids).size !== ids.length) {
+        return reply.code(400).send({
+          error: { code: 'INVALID_PICKS', message: 'Lo stesso volume compare due volte' },
+        });
+      }
+      const own = await fastify.prisma.book.count({
+        where: { id: { in: ids }, ownerId: userId, status: 'active' },
+      });
+      if (own !== ids.length) {
+        return reply.code(400).send({
+          error: {
+            code: 'INVALID_PICKS',
+            message: 'Si possono consigliare solo volumi pubblicati della propria libreria',
+          },
+        });
+      }
+      await fastify.prisma.$transaction([
+        fastify.prisma.libraryPick.deleteMany({ where: { userId } }),
+        fastify.prisma.libraryPick.createMany({
+          data: picks.map((p, i) => ({ userId, bookId: p.bookId, note: p.note, position: i + 1 })),
+        }),
+      ]);
+      return { picks: await listPicks(fastify.prisma, userId) };
+    }
+  );
+
+  // ===========================================================================
   // GET /api/users/:id/prefs — Preferenze pubbliche di un altro utente
   // ===========================================================================
-  // Ritorna solo il subset "visibile" (theme).
-  // Il resto (viewMode, sortBy) resta privato.
+  // Ritorna solo il subset "visibile" (colore e sfondo); viewMode e sortBy
+  // si leggono dall'aggregato della libreria.
   fastify.get(
     '/api/users/:id/prefs',
     {
@@ -116,4 +197,30 @@ export default async function prefsRoutes(fastify) {
       return publicOnly;
     }
   );
+}
+
+/** Consigliati di una libreria, in ordine, solo volumi pubblicati */
+export async function listPicks(prisma, userId) {
+  const rows = await prisma.libraryPick.findMany({
+    where: { userId, book: { status: 'active' } },
+    orderBy: { position: 'asc' },
+    include: {
+      book: {
+        include: {
+          owner: {
+            select: {
+              id: true,
+              displayName: true,
+              publicCity: true,
+              accountType: true,
+              avatarUrl: true,
+              avatarIcon: true,
+            },
+          },
+          categories: { include: { category: { select: { id: true, name: true, slug: true } } } },
+        },
+      },
+    },
+  });
+  return rows.map((r) => ({ position: r.position, note: r.note, book: bookToDto(r.book) }));
 }

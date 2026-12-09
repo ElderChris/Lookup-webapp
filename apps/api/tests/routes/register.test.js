@@ -41,7 +41,6 @@ function body(overrides = {}) {
     accountType: 'person',
     bio: 'Raccolgo romanzi e saggi di storia.',
     city: 'Napoli',
-    theme: 'sage',
     acceptTerms: true,
     confirmAge: true,
     callbackURL: CALLBACK,
@@ -95,7 +94,7 @@ describe('GET /api/users/check-username', () => {
 });
 
 describe('POST /api/register', () => {
-  it('crea account in attesa, preferenze e volumi nascosti; nessuna sessione', async () => {
+  it('crea account in attesa e volumi nascosti; nessuna sessione', async () => {
     const p = body({
       books: [
         { title: 'Il Gattopardo', author: 'G. Tomasi di Lampedusa', year: 1958, categoryId },
@@ -122,9 +121,8 @@ describe('POST /api/register', () => {
     expect(user.emailVerified).toBe(false);
     expect(user.termsAcceptedAt).toBeInstanceOf(Date);
     expect(user.city).toBe('Napoli');
-    expect(user.preferences).toMatchObject({ theme: 'sage' });
-    // Il motto non c'e' piu' (dic 2026)
-    expect(user.preferences).not.toHaveProperty('motto');
+    // Il colore non si sceglie piu': niente preferenze all'iscrizione (valori predefiniti)
+    expect(user.preferences).toBeNull();
     expect(user.books).toHaveLength(2);
     expect(user.books.every((b) => b.status === 'pending_email')).toBe(true);
     expect(user.books.find((b) => b.isbn)).toMatchObject({ isbn: '9788804668237', pages: 173 });
@@ -165,7 +163,7 @@ describe('POST /api/register', () => {
   });
 
   it('persona senza volumi: iscrizione completa; un ruolo inviato dal client viene scartato', async () => {
-    const p = body({ libraryRole: 'borrower', bio: undefined, theme: undefined });
+    const p = body({ libraryRole: 'borrower', bio: undefined });
     expect((await register(p)).statusCode).toBe(201);
     const user = await prisma.user.findUnique({
       where: { email: p.email },

@@ -19,10 +19,10 @@
 // =============================================================================
 
 generator client {
-  provider               = "prisma-client"
-  output                 = "../src/generated/prisma"
-  moduleFormat           = "esm"
-  importFileExtension    = "ts"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
 }
 
 datasource db {
@@ -34,22 +34,22 @@ datasource db {
 // =============================================================================
 
 model User {
-  id             String    @id @default(cuid())               // CUID string per compat Better Auth
-  username       String    @unique @db.VarChar(30)
-  email          String    @unique @db.VarChar(255)
+  id       String @id @default(cuid()) // CUID string per compat Better Auth
+  username String @unique @db.VarChar(30)
+  email    String @unique @db.VarChar(255)
   // passwordHash rimosso. Better Auth memorizza le credenziali
   // nel modello Account (provider 'credential') con hash scrypt gestito
   // internamente. Sessioni HTTP → modello Session (cookie httpOnly).
 
   // Profilo pubblico
-  displayName    String    @map("display_name") @db.VarChar(100)
-  bio            String?   @db.Text
-  avatarUrl      String?   @map("avatar_url") @db.VarChar(500)
-  avatarDataUrl  String?   @map("avatar_data_url") @db.Text // foto profilo (data URL), servita da /api/users/:id/avatar
-  city           String?   @db.VarChar(150)
+  displayName   String  @map("display_name") @db.VarChar(100)
+  bio           String? @db.Text
+  avatarUrl     String? @map("avatar_url") @db.VarChar(500)
+  avatarDataUrl String? @map("avatar_data_url") @db.Text // foto profilo (data URL), servita da /api/users/:id/avatar
+  city          String? @db.VarChar(150)
 
   // Tipo account
-  accountType    String    @default("person") @map("account_type") @db.VarChar(20)
+  accountType String @default("person") @map("account_type") @db.VarChar(20)
   // 'person' | 'organization'
 
   // Geolocalizzazione
@@ -57,9 +57,9 @@ model User {
   // - location: PostGIS geography(Point, 4326), sincronizzata da trigger DB
   //   (migrazione 20261120090000_postgis_users_location). Prisma la
   //   espone come Unsupported: per query usare $queryRaw con ST_DWithin/ST_Distance
-  lat            Float?
-  lng            Float?
-  location       Unsupported("geography(Point, 4326)")?
+  lat      Float?
+  lng      Float?
+  location Unsupported("geography(Point, 4326)")?
 
   // Privacy della posizione: 0 nascosta (niente coordinate ne' citta'),
   // 1 solo citta', 2 zona (~200 m), 3 esatta. Predefinito dal trigger:
@@ -67,72 +67,72 @@ model User {
   // public_*: cio' che vedono gli altri utenti, calcolato dal trigger
   // (migrazione 20261122140000_location_privacy). Le risposte pubbliche e
   // le ricerche per distanza usano solo questi campi.
-  locationPrecision Int?    @map("location_precision") @db.SmallInt
-  publicCity     String?   @map("public_city") @db.VarChar(150)
-  publicLat      Float?    @map("public_lat")
-  publicLng      Float?    @map("public_lng")
-  publicLocation Unsupported("geography(Point, 4326)")? @map("public_location")
-
+  locationPrecision Int?                                   @map("location_precision") @db.SmallInt
+  publicCity        String?                                @map("public_city") @db.VarChar(150)
+  publicLat         Float?                                 @map("public_lat")
+  publicLng         Float?                                 @map("public_lng")
+  publicLocation    Unsupported("geography(Point, 4326)")? @map("public_location")
 
   // Stato account
-  role           String    @default("user") @db.VarChar(20)         // user | moderator | admin
+  role              String    @default("user") @db.VarChar(20) // user | moderator | admin
   // pending: iscritto che non ha ancora confermato l'email
-  status         String    @default("active") @db.VarChar(20)       // active | pending | suspended | banned | deleted
+  status            String    @default("active") @db.VarChar(20) // active | pending | suspended | banned | deleted
   // Blocco al terzo avvertimento in corso: eliminazione dopo 30 giorni
-  bannedAt       DateTime? @map("banned_at") @db.Timestamptz
-  deletionDueAt  DateTime? @map("deletion_due_at") @db.Timestamptz
-  emailVerified  Boolean   @default(false) @map("email_verified")
+  bannedAt          DateTime? @map("banned_at") @db.Timestamptz
+  deletionDueAt     DateTime? @map("deletion_due_at") @db.Timestamptz
+  emailVerified     Boolean   @default(false) @map("email_verified")
   // Accettazione di termini e privacy al momento dell'iscrizione
-  termsAcceptedAt DateTime? @map("terms_accepted_at") @db.Timestamptz
+  termsAcceptedAt   DateTime? @map("terms_accepted_at") @db.Timestamptz
   // Icona del profilo (src/lib/profileIcons.js); null = iniziale del nome
-  avatarIcon     String?   @map("avatar_icon") @db.VarChar(30)
+  avatarIcon        String?   @map("avatar_icon") @db.VarChar(30)
   // Quando l'account Persona e' diventato Ente (POST /api/me/organization);
   // null per chi si e' iscritto come ente o e' ancora persona
   organizationSince DateTime? @map("organization_since") @db.Timestamptz
-  publicProfile  Boolean   @default(true) @map("public_profile")
+  publicProfile     Boolean   @default(true) @map("public_profile")
   // "Accetto richieste di prestito": false = volumi fuori da ricerche, mappa
   // ed elenchi (restano nella pagina della libreria), nuove richieste rifiutate
-  acceptsLoans   Boolean   @default(true) @map("accepts_loans")
+  acceptsLoans      Boolean   @default(true) @map("accepts_loans")
 
   // Rotazione dei messaggi di benvenuto
-  welcomeIndex   Int       @default(0) @map("welcome_index")
+  welcomeIndex Int @default(0) @map("welcome_index")
 
   // Timestamps
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
-  lastLoginAt    DateTime? @map("last_login_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  lastLoginAt DateTime? @map("last_login_at") @db.Timestamptz
 
   // Relazioni
   preferences         UserPreference?
   organizationProfile OrganizationProfile?
-  books               Book[]            @relation("BookOwner")
-  loanRequestsSent    LoanRequest[]     @relation("LoanRequester")
-  loanRequestsRcvd    LoanRequest[]     @relation("LoanLender")
+  books               Book[]               @relation("BookOwner")
+  loanRequestsSent    LoanRequest[]        @relation("LoanRequester")
+  loanRequestsRcvd    LoanRequest[]        @relation("LoanLender")
   loanMessages        LoanMessage[]
-  reviewsAuthored     Review[]          @relation("ReviewAuthor")
-  reviewsReceived     Review[]          @relation("ReviewTarget")
-  follows             Follow[]          @relation("FollowFollower")
-  followedBy          Follow[]          @relation("FollowFollowed")
-  storyViews          LibraryStoryView[] @relation("StoryViewer")
-  storyViewedBy       LibraryStoryView[] @relation("StoryLibrary")
+  reviewsAuthored     Review[]             @relation("ReviewAuthor")
+  reviewsReceived     Review[]             @relation("ReviewTarget")
+  follows             Follow[]             @relation("FollowFollower")
+  followedBy          Follow[]             @relation("FollowFollowed")
+  storyViews          LibraryStoryView[]   @relation("StoryViewer")
+  storyViewedBy       LibraryStoryView[]   @relation("StoryLibrary")
+  libraryPicks        LibraryPick[]
   likes               Like[]
-  notifications       Notification[]    @relation("NotificationRecipient")
-  notificationsActor  Notification[]    @relation("NotificationActor")
+  notifications       Notification[]       @relation("NotificationRecipient")
+  notificationsActor  Notification[]       @relation("NotificationActor")
   posts               Post[]
   postReactions       PostReaction[]
-  postReportsFiled    PostReport[]      @relation("PostReporter")
+  postReportsFiled    PostReport[]         @relation("PostReporter")
   // Moderazione comunitaria: casi aperti sulla propria libreria, segnalazioni
   // fatte, avvertimenti ricevuti
-  moderationCases     ModerationCase[]  @relation("ModerationTarget")
-  libraryReportsFiled LibraryReport[]   @relation("LibraryReporter")
-  warnings            UserWarning[]     @relation("UserWarnings")
-  juror               Juror?            @relation("JurorProfile")
+  moderationCases     ModerationCase[]     @relation("ModerationTarget")
+  libraryReportsFiled LibraryReport[]      @relation("LibraryReporter")
+  warnings            UserWarning[]        @relation("UserWarnings")
+  juror               Juror?               @relation("JurorProfile")
   // Cataloghi della libreria scaricati, per giorno (anonimi)
   catalogDownloadDays CatalogDownloadDay[]
 
   // relazioni Better Auth (sessioni + account credential/OAuth)
-  sessions            Session[]
-  accounts            Account[]
+  sessions Session[]
+  accounts Account[]
 
   @@index([accountType])
   @@index([status])
@@ -145,106 +145,111 @@ model User {
 }
 
 model UserPreference {
-  userId        String   @id @map("user_id")
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @id @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  viewMode      String   @default("grid") @map("view_mode") @db.VarChar(20)
-  theme         String   @default("classic") @db.VarChar(20)
-  sortBy        String   @default("recent") @map("sort_by") @db.VarChar(20)
+  // grid | shelf | showcase (griglia, scaffale, vetrina)
+  viewMode   String @default("grid") @map("view_mode") @db.VarChar(20)
+  // Colore della copertina: non si sceglie, viene dallo sfondo (lib/appearance.js)
+  theme      String @default("classic") @db.VarChar(20)
+  // Sfondo della pagina della libreria
+  background String @default("carta") @db.VarChar(20)
+  sortBy     String @default("recent") @map("sort_by") @db.VarChar(20)
 
-  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("user_preferences")
 }
 
 model OrganizationProfile {
-  userId         String   @id @map("user_id")
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @id @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  legalName      String   @map("legal_name") @db.VarChar(200)
-  orgCategory    String   @default("altro") @map("org_category") @db.VarChar(30)
-  contactPerson  String?  @map("contact_person") @db.VarChar(120)
-  website        String?  @db.VarChar(300)
-  publicEmail    String?  @map("public_email") @db.VarChar(255)
-  publicPhone    String?  @map("public_phone") @db.VarChar(30)
-  publicAddress  String?  @map("public_address") @db.VarChar(200)
-  openingHours   String?  @map("opening_hours") @db.Text
+  legalName                String    @map("legal_name") @db.VarChar(200)
+  orgCategory              String    @default("altro") @map("org_category") @db.VarChar(30)
+  contactPerson            String?   @map("contact_person") @db.VarChar(120)
+  website                  String?   @db.VarChar(300)
+  publicEmail              String?   @map("public_email") @db.VarChar(255)
+  publicPhone              String?   @map("public_phone") @db.VarChar(30)
+  publicAddress            String?   @map("public_address") @db.VarChar(200)
+  openingHours             String?   @map("opening_hours") @db.Text
   // Dichiarazione di rappresentare l'ente (iscrizione o trasformazione)
   representationDeclaredAt DateTime? @map("representation_declared_at") @db.Timestamptz
 
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([orgCategory])
   @@map("organization_profiles")
 }
 
 model Category {
-  id          Int      @id @default(autoincrement())
-  name        String   @unique @db.VarChar(80)
-  slug        String   @unique @db.VarChar(80)
-  description String?  @db.Text
-  sortOrder   Int      @default(0) @map("sort_order") @db.SmallInt
-  isActive    Boolean  @default(true) @map("is_active")
-  bisacCode   String?  @map("bisac_code") @db.VarChar(20)
+  id          Int     @id @default(autoincrement())
+  name        String  @unique @db.VarChar(80)
+  slug        String  @unique @db.VarChar(80)
+  description String? @db.Text
+  sortOrder   Int     @default(0) @map("sort_order") @db.SmallInt
+  isActive    Boolean @default(true) @map("is_active")
+  bisacCode   String? @map("bisac_code") @db.VarChar(20)
 
   // Gerarchia BISAC: una categoria figlia punta alla macro-area
-  parentId    Int?     @map("parent_id")
-  parent      Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children    Category[] @relation("CategoryHierarchy")
+  parentId Int?       @map("parent_id")
+  parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryHierarchy")
 
-  books       BookCategory[]
+  books BookCategory[]
 
   @@index([parentId])
   @@map("categories")
 }
 
 model Book {
-  id            Int       @id @default(autoincrement())
-  ownerId       String    @map("owner_id")
-  owner         User      @relation("BookOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  id      Int    @id @default(autoincrement())
+  ownerId String @map("owner_id")
+  owner   User   @relation("BookOwner", fields: [ownerId], references: [id], onDelete: Cascade)
 
   // Metadati bibliografici
-  title         String    @db.VarChar(500)
-  author        String    @db.VarChar(300)
-  year          Int?
-  language      String    @default("Italiano") @db.VarChar(50)
-  isbn          String?   @db.VarChar(13)
-  publisher     String?   @db.VarChar(200)
-  pages         Int?
-  description   String?   @db.Text
+  title       String  @db.VarChar(500)
+  author      String  @db.VarChar(300)
+  year        Int?
+  language    String  @default("Italiano") @db.VarChar(50)
+  isbn        String? @db.VarChar(13)
+  publisher   String? @db.VarChar(200)
+  pages       Int?
+  description String? @db.Text
 
   // Tags liberi (es. "prima edizione", "dedica autografa")
-  tags          String[]
+  tags String[]
 
   // Copertina caricata dal proprietario: chiave dei file WebP nella cartella
   // dei media (<chiave>.webp e <chiave>-thumb.webp), vedi lib/covers.js.
   // Senza copertina caricata l'interfaccia usa quella di Open Library (ISBN).
-  coverKey      String?   @map("cover_key") @db.VarChar(40)
+  coverKey String? @map("cover_key") @db.VarChar(40)
 
   // Stato fisico e logistica
-  condition     String    @default("buone condizioni") @db.VarChar(30)
-  available     Boolean   @default(true)
-  loanPolicy    String    @default("loan") @map("loan_policy") @db.VarChar(20)
+  condition  String  @default("buone condizioni") @db.VarChar(30)
+  available  Boolean @default(true)
+  loanPolicy String  @default("loan") @map("loan_policy") @db.VarChar(20)
   // 'loan' | 'consult' | 'display'
 
   // Metriche pre-calcolate
-  viewCount     Int       @default(0) @map("view_count")
-  requestCount  Int       @default(0) @map("request_count")
+  viewCount    Int @default(0) @map("view_count")
+  requestCount Int @default(0) @map("request_count")
 
   // Moderazione
-  status        String    @default("active") @db.VarChar(20)
+  status String @default("active") @db.VarChar(20)
   // 'active' | 'pending_email' | 'pending_review' | 'hidden' | 'removed'
   // pending_email: volumi inseriti all'iscrizione, pubblicati quando il
   // proprietario conferma l'email
 
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   // Relazioni
   categories    BookCategory[]
   loanRequests  LoanRequest[]
   likes         Like[]
+  picks         LibraryPick[]
   viewDays      BookViewDay[]
   notifications Notification[]
 
@@ -255,12 +260,12 @@ model Book {
 }
 
 model BookCategory {
-  bookId      Int      @map("book_id")
-  categoryId  Int      @map("category_id")
-  isPrimary   Boolean  @default(false) @map("is_primary")
+  bookId     Int     @map("book_id")
+  categoryId Int     @map("category_id")
+  isPrimary  Boolean @default(false) @map("is_primary")
 
-  book        Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  book     Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 
   @@id([bookId, categoryId])
   @@index([categoryId])
@@ -272,31 +277,31 @@ model BookCategory {
 // =============================================================================
 
 model LoanRequest {
-  id            Int       @id @default(autoincrement())
-  bookId        Int       @map("book_id")
-  requesterId   String    @map("requester_id")
-  lenderId      String    @map("lender_id")
+  id          Int    @id @default(autoincrement())
+  bookId      Int    @map("book_id")
+  requesterId String @map("requester_id")
+  lenderId    String @map("lender_id")
 
-  book          Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  requester     User      @relation("LoanRequester", fields: [requesterId], references: [id], onDelete: Cascade)
-  lender        User      @relation("LoanLender", fields: [lenderId], references: [id], onDelete: Cascade)
+  book      Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  requester User @relation("LoanRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  lender    User @relation("LoanLender", fields: [lenderId], references: [id], onDelete: Cascade)
 
-  message       String?   @db.Text
+  message String? @db.Text
 
   // Ciclo a 5 stati: requested → confirmed → borrowed → returning → returned
   // + rami terminali: rejected | cancelled
-  status        String    @default("requested") @db.VarChar(20)
+  status String @default("requested") @db.VarChar(20)
 
   // Timestamp per ciascuna transizione (NULL se non ancora raggiunta)
-  requestedAt   DateTime  @default(now()) @map("requested_at") @db.Timestamptz
-  confirmedAt   DateTime? @map("confirmed_at") @db.Timestamptz
-  borrowedAt    DateTime? @map("borrowed_at") @db.Timestamptz
-  returningAt   DateTime? @map("returning_at") @db.Timestamptz
-  returnedAt    DateTime? @map("returned_at") @db.Timestamptz
-  rejectedAt    DateTime? @map("rejected_at") @db.Timestamptz
-  cancelledAt   DateTime? @map("cancelled_at") @db.Timestamptz
+  requestedAt DateTime  @default(now()) @map("requested_at") @db.Timestamptz
+  confirmedAt DateTime? @map("confirmed_at") @db.Timestamptz
+  borrowedAt  DateTime? @map("borrowed_at") @db.Timestamptz
+  returningAt DateTime? @map("returning_at") @db.Timestamptz
+  returnedAt  DateTime? @map("returned_at") @db.Timestamptz
+  rejectedAt  DateTime? @map("rejected_at") @db.Timestamptz
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz
   // Chiuso senza restituzione: l'altra persona e' stata bloccata (status 'closed')
-  closedAt      DateTime? @map("closed_at") @db.Timestamptz
+  closedAt    DateTime? @map("closed_at") @db.Timestamptz
 
   // durata prestito + deadline calcolata + flag reminder inviato.
   // deadline = borrowedAt + daysRequested giorni (calcolata al passaggio a
@@ -320,7 +325,7 @@ model LoanRequest {
   // (min 10 char lato client, opzionale ma raccomandato). NULL quando lo
   // stato non e' "rejected" o quando il rifiuto e' stato fatto da
   // un'integrazione che non ha passato reason.
-  rejectReason  String?   @map("reject_reason") @db.Text
+  rejectReason String? @map("reject_reason") @db.Text
 
   messages      LoanMessage[]
   notifications Notification[]
@@ -337,14 +342,14 @@ model LoanRequest {
 }
 
 model LoanMessage {
-  id         Int         @id @default(autoincrement())
-  loanId     Int         @map("loan_id")
-  senderId   String      @map("sender_id")
-  body       String      @db.Text
-  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  id        Int      @id @default(autoincrement())
+  loanId    Int      @map("loan_id")
+  senderId  String   @map("sender_id")
+  body      String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  loan       LoanRequest @relation(fields: [loanId], references: [id], onDelete: Cascade)
-  sender     User        @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  loan   LoanRequest @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  sender User        @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
   @@index([loanId, createdAt])
   @@map("loan_messages")
@@ -355,17 +360,17 @@ model LoanMessage {
 // =============================================================================
 
 model Review {
-  id            Int      @id @default(autoincrement())
-  targetUserId  String   @map("target_user_id")
-  reviewerId    String   @map("reviewer_id")
-  rating        Int      @db.SmallInt
-  text          String   @db.Text
+  id           Int    @id @default(autoincrement())
+  targetUserId String @map("target_user_id")
+  reviewerId   String @map("reviewer_id")
+  rating       Int    @db.SmallInt
+  text         String @db.Text
 
-  target        User     @relation("ReviewTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
-  reviewer      User     @relation("ReviewAuthor", fields: [reviewerId], references: [id], onDelete: Cascade)
+  target   User @relation("ReviewTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  reviewer User @relation("ReviewAuthor", fields: [reviewerId], references: [id], onDelete: Cascade)
 
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp
-  updatedAt     DateTime? @updatedAt @map("updated_at") @db.Timestamp
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp
+  updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamp
 
   @@unique([targetUserId, reviewerId])
   @@index([targetUserId, createdAt(sort: Desc)])
@@ -374,12 +379,12 @@ model Review {
 }
 
 model Follow {
-  followerId  String   @map("follower_id")
-  followedId  String   @map("followed_id")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  followerId String   @map("follower_id")
+  followedId String   @map("followed_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  follower    User     @relation("FollowFollower", fields: [followerId], references: [id], onDelete: Cascade)
-  followed    User     @relation("FollowFollowed", fields: [followedId], references: [id], onDelete: Cascade)
+  follower User @relation("FollowFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  followed User @relation("FollowFollowed", fields: [followedId], references: [id], onDelete: Cascade)
 
   @@id([followerId, followedId])
   @@index([followedId])
@@ -389,26 +394,44 @@ model Follow {
 // Storie delle librerie nella Home: ultima volta che l'utente ha guardato le
 // novita' di una libreria (anello colorato se dopo ci sono novita')
 model LibraryStoryView {
-  userId     String   @map("user_id")
-  libraryId  String   @map("library_id")
-  seenAt     DateTime @default(now()) @map("seen_at") @db.Timestamptz
+  userId    String   @map("user_id")
+  libraryId String   @map("library_id")
+  seenAt    DateTime @default(now()) @map("seen_at") @db.Timestamptz
 
-  user       User     @relation("StoryViewer", fields: [userId], references: [id], onDelete: Cascade)
-  library    User     @relation("StoryLibrary", fields: [libraryId], references: [id], onDelete: Cascade)
+  user    User @relation("StoryViewer", fields: [userId], references: [id], onDelete: Cascade)
+  library User @relation("StoryLibrary", fields: [libraryId], references: [id], onDelete: Cascade)
 
   @@id([userId, libraryId])
   @@map("library_story_views")
+}
+
+// «Consigliati da…» nella pagina della libreria: fino a 3 volumi propri,
+// ciascuno con una breve descrizione
+model LibraryPick {
+  userId    String   @map("user_id")
+  bookId    Int      @map("book_id")
+  position  Int      @db.SmallInt
+  note      String?  @db.VarChar(160)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@id([userId, bookId])
+  @@unique([userId, position])
+  @@index([bookId])
+  @@map("library_picks")
 }
 
 // Visualizzazioni per giorno (anonime: nessun riferimento a chi ha guardato).
 // Alimenta l'andamento nel tempo delle statistiche; il totale resta in
 // books.view_count.
 model BookViewDay {
-  bookId      Int      @map("book_id")
-  day         DateTime @db.Date
-  count       Int      @default(0)
+  bookId Int      @map("book_id")
+  day    DateTime @db.Date
+  count  Int      @default(0)
 
-  book        Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@id([bookId, day])
   @@map("book_view_days")
@@ -418,24 +441,24 @@ model BookViewDay {
 // dato su chi scarica). format: 'csv' (file per fogli di calcolo) o 'print'
 // (versione da stampare o salvare in PDF). Non conta il proprietario.
 model CatalogDownloadDay {
-  ownerId     String   @map("owner_id")
-  day         DateTime @db.Date
-  format      String   @db.VarChar(10)
-  count       Int      @default(0)
+  ownerId String   @map("owner_id")
+  day     DateTime @db.Date
+  format  String   @db.VarChar(10)
+  count   Int      @default(0)
 
-  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@id([ownerId, day, format])
   @@map("catalog_download_days")
 }
 
 model Like {
-  userId      String   @map("user_id")
-  bookId      Int      @map("book_id")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  userId    String   @map("user_id")
+  bookId    Int      @map("book_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  book        Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@id([userId, bookId])
   @@index([bookId])
@@ -443,20 +466,20 @@ model Like {
 }
 
 model Notification {
-  id          Int       @id @default(autoincrement())
-  userId      String    @map("user_id")        // destinatario
-  type        String    @db.VarChar(40)        // loan_requested | loan_overdue_borrower | post_reaction | ...
-  actorId     String?   @map("actor_id")       // chi ha generato l'evento
-  bookId      Int?      @map("book_id")        // volume coinvolto (opzionale)
-  loanId      Int?      @map("loan_id")        // prestito coinvolto (link diretto)
-  message     String    @db.Text
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  readAt      DateTime? @map("read_at") @db.Timestamptz
+  id        Int       @id @default(autoincrement())
+  userId    String    @map("user_id") // destinatario
+  type      String    @db.VarChar(40) // loan_requested | loan_overdue_borrower | post_reaction | ...
+  actorId   String?   @map("actor_id") // chi ha generato l'evento
+  bookId    Int?      @map("book_id") // volume coinvolto (opzionale)
+  loanId    Int?      @map("loan_id") // prestito coinvolto (link diretto)
+  message   String    @db.Text
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  readAt    DateTime? @map("read_at") @db.Timestamptz
 
-  user        User      @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
-  actor       User?     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
-  book        Book?     @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  loan        LoanRequest? @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  user  User         @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actor User?        @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+  book  Book?        @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  loan  LoanRequest? @relation(fields: [loanId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt(sort: Desc)])
   @@map("notifications")
@@ -467,17 +490,17 @@ model Notification {
 // =============================================================================
 
 model Post {
-  id          String   @id @db.VarChar(40)     // 'p_sample_001' o ULID generato lato API
-  authorId    String   @map("author_id")
-  content     String   @db.Text                // max 500 char enforced lato API
-  status      String   @default("active") @db.VarChar(20)  // active | hidden | removed
+  id       String @id @db.VarChar(40) // 'p_sample_001' o ULID generato lato API
+  authorId String @map("author_id")
+  content  String @db.Text // max 500 char enforced lato API
+  status   String @default("active") @db.VarChar(20) // active | hidden | removed
 
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  reactions   PostReaction[]
-  reports     PostReport[]
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reactions PostReaction[]
+  reports   PostReport[]
 
   @@index([authorId, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
@@ -485,13 +508,13 @@ model Post {
 }
 
 model PostReaction {
-  postId      String   @map("post_id") @db.VarChar(40)
-  userId      String   @map("user_id")
-  emoji       String   @db.VarChar(16)          // 👍 ❤️ 👏 🤔 ... o alias "like", "thumbs-up"
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  postId    String   @map("post_id") @db.VarChar(40)
+  userId    String   @map("user_id")
+  emoji     String   @db.VarChar(16) // 👍 ❤️ 👏 🤔 ... o alias "like", "thumbs-up"
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([postId, userId, emoji])
   @@index([postId])
@@ -499,15 +522,15 @@ model PostReaction {
 }
 
 model PostReport {
-  id          Int      @id @default(autoincrement())
-  postId      String   @map("post_id") @db.VarChar(40)
-  reporterId  String   @map("reporter_id")
-  reason      String   @db.VarChar(40)         // offensive | spam | off-topic | violence | other (harassment: storico)
-  note        String?  @db.Text
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id         Int      @id @default(autoincrement())
+  postId     String   @map("post_id") @db.VarChar(40)
+  reporterId String   @map("reporter_id")
+  reason     String   @db.VarChar(40) // offensive | spam | off-topic | violence | other (harassment: storico)
+  note       String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
-  reporter    User     @relation("PostReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  post     Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporter User @relation("PostReporter", fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@index([postId])
   @@map("post_reports")
@@ -524,27 +547,27 @@ model PostReport {
 // =============================================================================
 
 model ModerationCase {
-  id            Int       @id @default(autoincrement())
-  targetId      String    @map("target_id")
-  status        String    @default("open") @db.VarChar(20)   // open | warned | dismissed
-  defense       String?   @db.Text                            // replica della libreria
-  defenseAt     DateTime? @map("defense_at") @db.Timestamptz
-  defenseDueAt  DateTime  @map("defense_due_at") @db.Timestamptz
-  decidedAt     DateTime? @map("decided_at") @db.Timestamptz
-  decidedBy     String?   @map("decided_by") @db.VarChar(10)  // admin | jury
-  decisionNote  String?   @map("decision_note") @db.Text      // motivazione, visibile alla libreria
+  id           Int       @id @default(autoincrement())
+  targetId     String    @map("target_id")
+  status       String    @default("open") @db.VarChar(20) // open | warned | dismissed
+  defense      String?   @db.Text // replica della libreria
+  defenseAt    DateTime? @map("defense_at") @db.Timestamptz
+  defenseDueAt DateTime  @map("defense_due_at") @db.Timestamptz
+  decidedAt    DateTime? @map("decided_at") @db.Timestamptz
+  decidedBy    String?   @map("decided_by") @db.VarChar(10) // admin | jury
+  decisionNote String?   @map("decision_note") @db.Text // motivazione, visibile alla libreria
   // Esame dopo la difesa: 'jury' (5 giurati estratti) o 'admin' (mancano
   // giurati o la maggioranza allo scadere del voto); null finche' non si sceglie
-  reviewMode    String?   @map("review_mode") @db.VarChar(10)
-  adminReason   String?   @map("admin_reason") @db.VarChar(20)  // no_jurors | no_majority
-  juryDrawnAt   DateTime? @map("jury_drawn_at") @db.Timestamptz
-  votingDueAt   DateTime? @map("voting_due_at") @db.Timestamptz
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  reviewMode   String?   @map("review_mode") @db.VarChar(10)
+  adminReason  String?   @map("admin_reason") @db.VarChar(20) // no_jurors | no_majority
+  juryDrawnAt  DateTime? @map("jury_drawn_at") @db.Timestamptz
+  votingDueAt  DateTime? @map("voting_due_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
-  target        User            @relation("ModerationTarget", fields: [targetId], references: [id], onDelete: Cascade)
-  reports       LibraryReport[]
-  warning       UserWarning?
-  jurors        CaseJuror[]
+  target  User            @relation("ModerationTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  reports LibraryReport[]
+  warning UserWarning?
+  jurors  CaseJuror[]
 
   @@index([targetId, status])
   @@index([status, createdAt])
@@ -552,16 +575,16 @@ model ModerationCase {
 }
 
 model LibraryReport {
-  id          Int      @id @default(autoincrement())
-  caseId      Int      @map("case_id")
-  reporterId  String   @map("reporter_id")
+  id         Int      @id @default(autoincrement())
+  caseId     Int      @map("case_id")
+  reporterId String   @map("reporter_id")
   // offensive | spam | misleading | loan_conduct | fake_identity | other
-  reason      String   @db.VarChar(30)
-  note        String?  @db.Text                    // visibile alla libreria, senza il nome
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  reason     String   @db.VarChar(30)
+  note       String?  @db.Text // visibile alla libreria, senza il nome
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  case        ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
-  reporter    User           @relation("LibraryReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  case     ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  reporter User           @relation("LibraryReporter", fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@unique([caseId, reporterId])
   @@index([reporterId, createdAt])
@@ -569,21 +592,21 @@ model LibraryReport {
 }
 
 model UserWarning {
-  id         Int       @id @default(autoincrement())
-  userId     String    @map("user_id")
-  caseId     Int       @unique @map("case_id")
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz     // 12 mesi
-  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz     // annullato (ricorso)
+  id              Int       @id @default(autoincrement())
+  userId          String    @map("user_id")
+  caseId          Int       @unique @map("case_id")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz // 12 mesi
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz // annullato (ricorso)
   // Ricorso all'amministratore: una volta, entro 14 giorni
-  appealText       String?   @map("appeal_text") @db.Text
-  appealAt         DateTime? @map("appeal_at") @db.Timestamptz
-  appealDecidedAt  DateTime? @map("appeal_decided_at") @db.Timestamptz
-  appealOutcome    String?   @map("appeal_outcome") @db.VarChar(10)   // upheld | annulled
-  appealNote       String?   @map("appeal_note") @db.Text
+  appealText      String?   @map("appeal_text") @db.Text
+  appealAt        DateTime? @map("appeal_at") @db.Timestamptz
+  appealDecidedAt DateTime? @map("appeal_decided_at") @db.Timestamptz
+  appealOutcome   String?   @map("appeal_outcome") @db.VarChar(10) // upheld | annulled
+  appealNote      String?   @map("appeal_note") @db.Text
 
-  user       User           @relation("UserWarnings", fields: [userId], references: [id], onDelete: Cascade)
-  case       ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  user User           @relation("UserWarnings", fields: [userId], references: [id], onDelete: Cascade)
+  case ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
   @@index([appealAt])
@@ -601,8 +624,8 @@ model Juror {
   motivation String?   @db.Text
   appliedAt  DateTime  @default(now()) @map("applied_at") @db.Timestamptz
   decidedAt  DateTime? @map("decided_at") @db.Timestamptz
-  decidedBy  String?   @map("decided_by") @db.VarChar(40)       // amministratore o 'system'
-  statusNote String?   @map("status_note") @db.Text            // motivo di rifiuto o revoca
+  decidedBy  String?   @map("decided_by") @db.VarChar(40) // amministratore o 'system'
+  statusNote String?   @map("status_note") @db.Text // motivo di rifiuto o revoca
 
   user        User        @relation("JurorProfile", fields: [userId], references: [id], onDelete: Cascade)
   assignments CaseJuror[]
@@ -614,14 +637,14 @@ model Juror {
 model CaseJuror {
   caseId     Int       @map("case_id")
   jurorId    String    @map("juror_id")
-  vote       String?   @db.VarChar(10)                         // warn | dismiss
-  comment    String?   @db.Text                                // solo per l'amministrazione
+  vote       String?   @db.VarChar(10) // warn | dismiss
+  comment    String?   @db.Text // solo per l'amministrazione
   assignedAt DateTime  @default(now()) @map("assigned_at") @db.Timestamptz
   votedAt    DateTime? @map("voted_at") @db.Timestamptz
-  expiredAt  DateTime? @map("expired_at") @db.Timestamptz      // voto non dato in tempo
+  expiredAt  DateTime? @map("expired_at") @db.Timestamptz // voto non dato in tempo
 
-  case       ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
-  juror      Juror          @relation(fields: [jurorId], references: [userId], onDelete: Cascade)
+  case  ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  juror Juror          @relation(fields: [jurorId], references: [userId], onDelete: Cascade)
 
   @@id([caseId, jurorId])
   @@index([jurorId, assignedAt])
@@ -632,9 +655,9 @@ model CaseJuror {
 // avvertimenti: impedisce una nuova iscrizione con la stessa email.
 // Nessun altro dato; si cancella alla scadenza (3 anni).
 model BannedEmail {
-  emailHash  String   @id @map("email_hash") @db.VarChar(64)
-  bannedAt   DateTime @default(now()) @map("banned_at") @db.Timestamptz
-  expiresAt  DateTime @map("expires_at") @db.Timestamptz
+  emailHash String   @id @map("email_hash") @db.VarChar(64)
+  bannedAt  DateTime @default(now()) @map("banned_at") @db.Timestamptz
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
 
   @@index([expiresAt])
   @@map("banned_emails")
@@ -653,14 +676,14 @@ model BannedEmail {
 // - Verification: token temporanei per verify email + reset password
 
 model Session {
-  id             String   @id
-  userId         String   @map("user_id")
-  token          String   @unique
-  expiresAt      DateTime @map("expires_at") @db.Timestamptz
-  ipAddress      String?  @map("ip_address") @db.VarChar(45)
-  userAgent      String?  @map("user_agent") @db.Text
-  createdAt      DateTime @map("created_at") @db.Timestamptz
-  updatedAt      DateTime @map("updated_at") @db.Timestamptz
+  id        String   @id
+  userId    String   @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  ipAddress String?  @map("ip_address") @db.VarChar(45)
+  userAgent String?  @map("user_agent") @db.Text
+  createdAt DateTime @map("created_at") @db.Timestamptz
+  updatedAt DateTime @map("updated_at") @db.Timestamptz
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -672,7 +695,7 @@ model Session {
 model Account {
   id                    String    @id
   userId                String    @map("user_id")
-  accountId             String    @map("account_id")           // provider account id (per credential = email)
+  accountId             String    @map("account_id") // provider account id (per credential = email)
   providerId            String    @map("provider_id") @db.VarChar(30) // 'credential' | 'google' | 'github' | ...
   accessToken           String?   @map("access_token") @db.Text
   refreshToken          String?   @map("refresh_token") @db.Text
@@ -680,7 +703,7 @@ model Account {
   accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz
   refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz
   scope                 String?   @db.Text
-  password              String?   @db.Text                     // hash scrypt per provider='credential'
+  password              String?   @db.Text // hash scrypt per provider='credential'
   createdAt             DateTime  @map("created_at") @db.Timestamptz
   updatedAt             DateTime  @map("updated_at") @db.Timestamptz
 
@@ -693,8 +716,8 @@ model Account {
 
 model Verification {
   id         String   @id
-  identifier String   @db.VarChar(255)         // di solito l'email
-  value      String   @db.Text                 // token opaco
+  identifier String   @db.VarChar(255) // di solito l'email
+  value      String   @db.Text // token opaco
   expiresAt  DateTime @map("expires_at") @db.Timestamptz
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
@@ -720,11 +743,11 @@ model Verification {
 
 model AdminAuditLog {
   id         String   @id @default(cuid())
-  adminId    String   @map("admin_id") @db.VarChar(40)          // chi ha fatto l'azione
-  action     String   @db.VarChar(60)                             // es. 'user.delete', 'post.clear_reports'
-  targetType String?  @map("target_type") @db.VarChar(30)         // 'user', 'post', 'book', ecc.
-  targetId   String?  @map("target_id") @db.VarChar(60)           // id del record impattato (string per unificare int + cuid)
-  payload    Json?    @db.JsonB                                    // dettagli del patch/parametri
+  adminId    String   @map("admin_id") @db.VarChar(40) // chi ha fatto l'azione
+  action     String   @db.VarChar(60) // es. 'user.delete', 'post.clear_reports'
+  targetType String?  @map("target_type") @db.VarChar(30) // 'user', 'post', 'book', ecc.
+  targetId   String?  @map("target_id") @db.VarChar(60) // id del record impattato (string per unificare int + cuid)
+  payload    Json?    @db.JsonB // dettagli del patch/parametri
   ipAddress  String?  @map("ip_address") @db.VarChar(45)
   userAgent  String?  @map("user_agent") @db.VarChar(500)
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
@@ -746,16 +769,16 @@ model AdminAuditLog {
 // =============================================================================
 
 model Place {
-  code         String      @id @db.VarChar(6)                  // codice ISTAT del comune
+  code         String @id @db.VarChar(6) // codice ISTAT del comune
   name         String
-  provinceCode String      @map("province_code") @db.VarChar(2) // sigla (NA, RM, ...)
-  provinceName String      @map("province_name")
-  regionName   String      @map("region_name")
+  provinceCode String @map("province_code") @db.VarChar(2) // sigla (NA, RM, ...)
+  provinceName String @map("province_name")
+  regionName   String @map("region_name")
   lat          Float
   lng          Float
-  areaKm2      Float       @map("area_km2")                     // per scegliere fra comuni omonimi
+  areaKm2      Float  @map("area_km2") // per scegliere fra comuni omonimi
 
-  names        PlaceName[]
+  names PlaceName[]
 
   @@map("places")
 }
@@ -766,7 +789,7 @@ model PlaceName {
   placeCode String @map("place_code") @db.VarChar(6)
   nameNorm  String @map("name_norm")
 
-  place     Place  @relation(fields: [placeCode], references: [code], onDelete: Cascade)
+  place Place @relation(fields: [placeCode], references: [code], onDelete: Cascade)
 
   @@id([placeCode, nameNorm])
   @@index([nameNorm])

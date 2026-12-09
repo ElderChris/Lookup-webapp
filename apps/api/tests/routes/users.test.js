@@ -479,61 +479,143 @@ describe('POST/DELETE /api/users/:id/follow', () => {
   });
 });
 
-describe("PATCH /api/me/prefs: valori dell'interfaccia", () => {
+describe('PATCH /api/me/prefs: aspetto della libreria', () => {
   afterAll(async () => {
     await prisma.userPreference.updateMany({
       where: { userId: SEED.USER_LUCA },
-      data: { theme: 'classic', viewMode: 'grid' },
+      data: { theme: 'classic', background: 'carta', viewMode: 'grid' },
     });
   });
 
-  it('accetta i temi e le viste offerti dalla pagina impostazioni', async () => {
+  it('sfondo e disposizione; il colore della copertina viene dallo sfondo', async () => {
     const app = await buildTestApp();
     const res = await app.inject({
       method: 'PATCH',
       url: '/api/me/prefs',
       headers: await authHeaders(SEED.USER_LUCA),
-      payload: { theme: 'sage', viewMode: 'shelf' },
+      payload: { background: 'mappa', viewMode: 'showcase' },
     });
     expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ background: 'mappa', theme: 'sage', viewMode: 'showcase' });
     const agg = await app.inject({ method: 'GET', url: `/api/users/${SEED.USER_LUCA}/library` });
-    expect(agg.json().prefs).toMatchObject({ theme: 'sage', viewMode: 'shelf' });
-  });
-
-  it('rifiuta un tema sconosciuto (400)', async () => {
-    const app = await buildTestApp();
-    const res = await app.inject({
-      method: 'PATCH',
-      url: '/api/me/prefs',
-      headers: await authHeaders(SEED.USER_LUCA),
-      payload: { theme: 'verde' },
+    expect(agg.json().prefs).toMatchObject({
+      background: 'mappa',
+      theme: 'sage',
+      viewMode: 'showcase',
     });
-    expect(res.statusCode).toBe(400);
+    const list = await app.inject({ method: 'GET', url: '/api/libraries?limit=50' });
+    const luca = list.json().data.find((l) => l.id === SEED.USER_LUCA);
+    expect(luca).toMatchObject({ theme: 'sage', accountType: 'person' });
+    const pub = await app.inject({ method: 'GET', url: `/api/users/${SEED.USER_LUCA}/prefs` });
+    expect(pub.json()).toMatchObject({ theme: 'sage', background: 'mappa' });
+    expect(pub.json()).not.toHaveProperty('viewMode');
   });
 
-  it("decorazione e simbolo non sono piu' preferenze: la copertina dipende dal tipo", async () => {
+  it('rifiuta sfondi e disposizioni sconosciuti, anche elenco e cronologia (400)', async () => {
     const app = await buildTestApp();
-    // Un client di una versione precedente li manda ancora: vengono ignorati
+    const headers = await authHeaders(SEED.USER_LUCA);
+    for (const payload of [
+      { background: 'verde' },
+      { viewMode: 'list' },
+      { viewMode: 'timeline' },
+    ]) {
+      const res = await app.inject({ method: 'PATCH', url: '/api/me/prefs', headers, payload });
+      expect(res.statusCode).toBe(400);
+    }
+  });
+
+  it("il colore non si sceglie: theme da un client di una versione precedente e' ignorato", async () => {
+    const app = await buildTestApp();
+    const headers = await authHeaders(SEED.USER_LUCA);
+    await app.inject({
+      method: 'PATCH',
+      url: '/api/me/prefs',
+      headers,
+      payload: { background: 'legno' },
+    });
     const res = await app.inject({
       method: 'PATCH',
       url: '/api/me/prefs',
-      headers: await authHeaders(SEED.USER_LUCA),
-      payload: {
-        theme: 'midnight',
-        coverDesign: 'g-section',
-        avatarStyle: 'symbol',
-        avatarSymbol: '§',
-      },
+      headers,
+      payload: { theme: 'midnight', coverDesign: 'g-section', avatarStyle: 'symbol' },
     });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.theme).toBe('midnight');
+    expect(body).toMatchObject({ theme: 'bordeaux', background: 'legno' });
     expect(body).not.toHaveProperty('coverDesign');
     expect(body).not.toHaveProperty('avatarStyle');
-    const list = await app.inject({ method: 'GET', url: '/api/libraries?limit=50' });
-    const luca = list.json().data.find((l) => l.id === SEED.USER_LUCA);
-    expect(luca).toMatchObject({ theme: 'midnight', accountType: 'person' });
-    expect(luca).not.toHaveProperty('coverDesign');
+  });
+});
+
+describe('PUT /api/me/picks: consigliati da…', () => {
+  afterAll(async () => {
+    await prisma.libraryPick.deleteMany({ where: { userId: SEED.USER_CHIARA } });
+  });
+
+  it("fino a 3 volumi propri con una breve descrizione, nell'ordine scelto", async () => {
+    const app = await buildTestApp();
+    const headers = await authHeaders(SEED.USER_CHIARA);
+    const res = await app.inject({
+      method: 'PUT',
+      url: '/api/me/picks',
+      headers,
+      payload: {
+        picks: [
+          { bookId: SEED.BOOK_GADDA, note: '  Il romanzo che rileggo ogni inverno.  ' },
+          { bookId: SEED.BOOK_GATTOPARDO, note: '' },
+        ],
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    const picks = res.json().picks;
+    expect(picks.map((p) => [p.position, p.book.id, p.note])).toEqual([
+      [1, SEED.BOOK_GADDA, 'Il romanzo che rileggo ogni inverno.'],
+      [2, SEED.BOOK_GATTOPARDO, null],
+    ]);
+    // Visibili a tutti nella pagina della libreria
+    const agg = await app.inject({ method: 'GET', url: `/api/users/${SEED.USER_CHIARA}/library` });
+    expect(agg.json().picks.map((p) => p.book.title)).toEqual([
+      'La cognizione del dolore',
+      'Il Gattopardo',
+    ]);
+    // Una nuova scelta sostituisce la precedente
+    const again = await app.inject({
+      method: 'PUT',
+      url: '/api/me/picks',
+      headers,
+      payload: { picks: [{ bookId: SEED.BOOK_VITTORINI }] },
+    });
+    expect(again.json().picks.map((p) => p.book.id)).toEqual([SEED.BOOK_VITTORINI]);
+    const none = await app.inject({
+      method: 'PUT',
+      url: '/api/me/picks',
+      headers,
+      payload: { picks: [] },
+    });
+    expect(none.json().picks).toEqual([]);
+  });
+
+  it("rifiuta volumi di altri, doppioni, piu' di 3 volumi e descrizioni troppo lunghe", async () => {
+    const app = await buildTestApp();
+    const headers = await authHeaders(SEED.USER_CHIARA);
+    const put = (picks) =>
+      app.inject({ method: 'PUT', url: '/api/me/picks', headers, payload: { picks } });
+    const other = await put([{ bookId: SEED.BOOK_LARSSON }]);
+    expect(other.statusCode).toBe(400);
+    expect(other.json().error.code).toBe('INVALID_PICKS');
+    const dup = await put([{ bookId: SEED.BOOK_GADDA }, { bookId: SEED.BOOK_GADDA }]);
+    expect(dup.json().error.code).toBe('INVALID_PICKS');
+    const many = await put([
+      { bookId: SEED.BOOK_GADDA },
+      { bookId: SEED.BOOK_GATTOPARDO },
+      { bookId: SEED.BOOK_VITTORINI },
+      { bookId: SEED.BOOK_LARSSON },
+    ]);
+    expect(many.statusCode).toBe(400);
+    const long = await put([{ bookId: SEED.BOOK_GADDA, note: 'x'.repeat(161) }]);
+    expect(long.statusCode).toBe(400);
+    const anon = await app.inject({ method: 'PUT', url: '/api/me/picks', payload: { picks: [] } });
+    expect(anon.statusCode).toBe(401);
   });
 });
 

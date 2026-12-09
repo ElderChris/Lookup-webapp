@@ -36,6 +36,7 @@ export async function buildUserExport(prisma, userId) {
     warnings,
     juror,
     juryVotes,
+    picks,
   ] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId } }),
     prisma.organizationProfile.findUnique({ where: { userId } }),
@@ -164,6 +165,8 @@ export async function buildUserExport(prisma, userId) {
         expiredAt: true,
       },
     }),
+    // «Consigliati da…» della propria libreria
+    prisma.libraryPick.findMany({ where: { userId }, orderBy: { position: 'asc' } }),
   ]);
 
   if (!user) return null;
@@ -202,6 +205,7 @@ export async function buildUserExport(prisma, userId) {
         }
       : null,
     prefs: prefs ? { ...prefs, updatedAt: prefs.updatedAt.toISOString() } : null,
+    picks: picks.map((p) => ({ ...p, createdAt: p.createdAt.toISOString() })),
     books: books.map(({ coverKey, ...b }) => ({
       ...b,
       // Copertina caricata: indirizzi dei file (scaricabili finche' l'account esiste)
