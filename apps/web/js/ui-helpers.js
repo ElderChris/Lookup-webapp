@@ -490,31 +490,66 @@ export function isValidIsbn(value) {
   return false;
 }
 
-/** Immagine «image not available» di Google Books (zoom 1 e 2) */
-const GOOGLE_PLACEHOLDERS = new Set(['128x170', '575x750']);
+/** Immagine «image not available» di Google Books (zoom 1 e 2; con lo
+    zoom 2 la stessa immagine arriva anche a 300×391) */
+const GOOGLE_PLACEHOLDERS = new Set(['128x170', '300x391', '575x750']);
 
 /**
  * Indirizzi delle copertine da provare in ordine per un ISBN: Open Library,
- * poi Google Books. [] se l'ISBN non e' valido.
+ * poi Google Books. Per l'immagine media Google si prova anche con la
+ * miniatura, perche' a volte ha solo quella. [] se l'ISBN non e' valido.
  * @param {string} isbn
  * @param {'thumb'|'medium'} size
  */
 export function externalCoverUrls(isbn, size = 'thumb') {
   if (!isValidIsbn(isbn)) return [];
   const digits = String(isbn).replace(/[\s-]/g, '').toUpperCase();
-  return [
-    `https://covers.openlibrary.org/b/isbn/${digits}-${size === 'thumb' ? 'M' : 'L'}.jpg?default=false`,
-    `https://books.google.com/books/content?vid=ISBN${digits}&printsec=frontcover&img=1&zoom=${size === 'thumb' ? 1 : 2}`,
-  ];
+  const google = (zoom) =>
+    `https://books.google.com/books/content?vid=ISBN${digits}&printsec=frontcover&img=1&zoom=${zoom}`;
+  const openLibrary = `https://covers.openlibrary.org/b/isbn/${digits}-${size === 'thumb' ? 'M' : 'L'}.jpg?default=false`;
+  return size === 'thumb' ? [openLibrary, google(1)] : [openLibrary, google(2), google(1)];
 }
 
-/** Google Books manda un'immagine segnaposto quando non ha la copertina */
+/**
+ * Google Books manda un'immagine segnaposto quando non ha la copertina, e a
+ * volte solo una striscia piu' larga che alta: nessuna delle due e' una
+ * copertina
+ */
 export function isCoverPlaceholder(img) {
+  if (!/books\.google\.com/.test(img.currentSrc || img.src)) return false;
   return (
-    /books\.google\.com/.test(img.currentSrc || img.src) &&
-    GOOGLE_PLACEHOLDERS.has(`${img.naturalWidth}x${img.naturalHeight}`)
+    GOOGLE_PLACEHOLDERS.has(`${img.naturalWidth}x${img.naturalHeight}`) ||
+    img.naturalHeight < img.naturalWidth
   );
 }
+
+/** Frasi della copertina che non arriva: ogni volume ha sempre la sua */
+export const COVER_ERROR_MESSAGES = [
+  'La copertina si è persa tra gli scaffali',
+  'Copertina timida: oggi non si fa vedere',
+  'Copertina in prestito: torna presto, promesso',
+  'Qui doveva esserci una copertina…',
+  'La copertina è uscita a fare due passi',
+  'Copertina in ritardo, come certi lettori',
+];
+
+/** @param {number|string} key id del volume */
+export function coverErrorMessage(key) {
+  const n = Math.abs(Number(key) || 0);
+  return COVER_ERROR_MESSAGES[n % COVER_ERROR_MESSAGES.length];
+}
+
+/* Riquadro d'immagine spezzato in due, a tratto */
+const COVER_ERROR_ART =
+  '<svg class="cover-error__art" viewBox="0 0 64 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M8 6 H30 L27 13 L33 20 L28 28 L31 38 H8 Z"/><path d="M36 8 H56 V40 H35 L32 30 L37 22 L31 14 Z"/>' +
+  '<path d="M12 32 l6-7 5 5" opacity=".75"/><path d="M40 33 l5-6 6 7" opacity=".75"/><circle cx="48" cy="16" r="2.5" opacity=".75"/></svg>';
+
+const RETRY_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+
+/* Sotto questa larghezza (miniature di elenchi e prestiti) resta solo il bottone */
+const COVER_ERROR_MIN_WIDTH = 110;
 
 /**
  * onload delle copertine di UI.bookCoverImg: mostra l'immagine, o passa alla
@@ -526,21 +561,128 @@ export function coverLoaded(img) {
     coverFailed(img);
     return;
   }
+  img.closest('.has-cover-retrying')?.classList.remove('has-cover-retrying');
   img.classList.add('is-loaded');
 }
 
 /**
- * onerror delle copertine: prova la fonte successiva (data-fallback), poi
- * nasconde l'immagine e resta il fondo colorato con il titolo.
+ * onerror delle copertine: prova la fonte successiva (data-fallback, indirizzi
+ * separati da spazi); finite le fonti nasconde l'immagine e mostra la frase e
+ * il bottone per riprovare (showCoverError).
  * @param {HTMLImageElement} img
  */
 export function coverFailed(img) {
-  const next = img.dataset.fallback;
+  const [next, ...rest] = (img.dataset.fallback || '').split(' ').filter(Boolean);
   if (next) {
-    delete img.dataset.fallback;
+    img.dataset.fallback = rest.join(' ');
     img.removeAttribute('srcset');
     img.src = next;
     return;
   }
   img.style.display = 'none';
+  showCoverError(img);
+}
+
+/**
+ * Copertina che non e' arrivata da nessuna fonte: sopra il fondo colorato
+ * il titolo, una frase e il disegno di un'immagine spezzata, piu' il bottone
+ * per riprovare; nelle miniature solo il bottone. Il bottone c'e' solo in
+ * questo stato: mentre la copertina si carica, o se arriva, non si vede.
+ * @param {HTMLImageElement} img
+ */
+export function showCoverError(img) {
+  const box = img.parentElement;
+  if (!box) return;
+  const wasFocused = box.classList.contains('has-cover-refocus');
+  box.classList.remove('has-cover-retrying', 'has-cover-refocus');
+  box.querySelector(':scope > .cover-error')?.remove();
+  const title = img.dataset.title || '';
+  const small = box.clientWidth > 0 && box.clientWidth < COVER_ERROR_MIN_WIDTH;
+  // Il riquadro nascosto ai lettori di schermo (titolo gia' nella scheda)
+  // non puo' contenere un bottone: lo nasconde il testo, non il riquadro
+  if (box.getAttribute('aria-hidden') === 'true') {
+    box.removeAttribute('aria-hidden');
+    for (const el of box.children) el.setAttribute('aria-hidden', 'true');
+  }
+  const error = document.createElement('div');
+  error.className = `cover-error${small ? ' cover-error--small' : ''}`;
+  if (!small) {
+    const text = document.createElement('div');
+    text.className = 'cover-error__text';
+    text.setAttribute('aria-hidden', 'true');
+    const t = document.createElement('span');
+    t.className = 'cover-error__title';
+    t.textContent = title;
+    const msg = document.createElement('span');
+    msg.className = 'cover-error__msg';
+    msg.textContent = coverErrorMessage(img.dataset.coverKey);
+    text.append(t, msg);
+    text.insertAdjacentHTML('beforeend', COVER_ERROR_ART);
+    error.append(text);
+    box.classList.add('has-cover-error');
+  }
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'cover-error__retry';
+  btn.title = 'Ricarica la copertina';
+  btn.setAttribute(
+    'aria-label',
+    title ? `Ricarica la copertina di «${title}»` : 'Ricarica la copertina'
+  );
+  btn.innerHTML = RETRY_ICON;
+  error.append(btn);
+  box.append(error);
+  if (wasFocused) btn.focus();
+}
+
+/** Lo stesso indirizzo con un parametro nuovo, per non riusare l'errore in cache */
+function withRetryParam(url, n) {
+  try {
+    const u = new URL(url, location.href);
+    u.searchParams.set('r', String(n));
+    return u.href;
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * Bottone «Ricarica la copertina»: toglie frase e bottone, mostra il
+ * caricamento e riprova tutte le fonti dall'inizio.
+ * @param {HTMLButtonElement} btn
+ */
+export function retryCover(btn) {
+  const box = btn.closest('.cover-error')?.parentElement;
+  const img = box?.querySelector(':scope > img.book-card__cover-img');
+  if (!img) return;
+  const sources = (img.dataset.sources || '').split(' ').filter(Boolean);
+  if (!sources.length) return;
+  const n = Number(img.dataset.retry || 0) + 1;
+  img.dataset.retry = String(n);
+  const [first, ...rest] = sources.map((u) => withRetryParam(u, n));
+  if (box.contains(document.activeElement)) box.classList.add('has-cover-refocus');
+  box.querySelector(':scope > .cover-error')?.remove();
+  box.classList.remove('has-cover-error');
+  box.classList.add('has-cover-retrying');
+  img.classList.remove('is-loaded');
+  img.removeAttribute('srcset');
+  img.removeAttribute('loading');
+  img.style.display = '';
+  img.dataset.fallback = rest.join(' ');
+  img.src = first;
+}
+
+// Il bottone sta dentro la scheda, che e' un link: il clic riprova e non apre il volume
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'click',
+    (event) => {
+      const btn = event.target.closest?.('.cover-error__retry');
+      if (!btn) return;
+      event.preventDefault();
+      event.stopPropagation();
+      retryCover(btn);
+    },
+    true
+  );
 }

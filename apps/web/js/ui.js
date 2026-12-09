@@ -781,29 +781,30 @@ export const UI = {
    * dal proprietario (miniatura 160×240 e immagine media 480×720, WebP),
    * altrimenti quella trovata con l'ISBN su Open Library e, se manca, su
    * Google Books (LB_UI.externalCoverUrls). Resta invisibile finche' non
-   * arriva; se non arriva da nessuna fonte resta il fondo colorato con il
-   * titolo (LB_UI.coverLoaded / coverFailed).
-   * @param {object} book BookDto (coverUrl, coverThumbUrl, isbn)
+   * arriva; se non arriva da nessuna fonte, sopra il fondo colorato compaiono
+   * il titolo, una frase e il bottone per riprovare (LB_UI.coverLoaded /
+   * coverFailed / retryCover).
+   * @param {object} book BookDto (id, title, coverUrl, coverThumbUrl, isbn)
    * @param {{ size?: 'thumb'|'medium', sizes?: string, lazy?: boolean }} [opts]
    *   sizes: larghezza mostrata, per scegliere fra miniatura e media
    */
   bookCoverImg(book, { size = 'thumb', sizes = '', lazy = true } = {}) {
     const esc = (v) => this._escapeHtml(v);
-    let src;
+    let urls;
     let srcset = '';
-    let fallback = '';
     if (book?.coverThumbUrl && book?.coverUrl) {
-      src = size === 'thumb' ? book.coverThumbUrl : book.coverUrl;
+      urls = [size === 'thumb' ? book.coverThumbUrl : book.coverUrl];
       if (size === 'thumb' && sizes) {
         srcset = ` srcset="${esc(book.coverThumbUrl)} 160w, ${esc(book.coverUrl)} 480w" sizes="${esc(sizes)}"`;
       }
     } else {
-      const urls = window.LB_UI.externalCoverUrls(book?.isbn, size);
+      urls = window.LB_UI.externalCoverUrls(book?.isbn, size);
       if (!urls.length) return '';
-      [src] = urls;
-      fallback = ` data-fallback="${esc(urls[1])}"`;
     }
+    const [src, ...rest] = urls;
+    const fallback = rest.length ? ` data-fallback="${esc(rest.join(' '))}"` : '';
     return `<img class="book-card__cover-img"${lazy ? ' loading="lazy"' : ''} alt="" src="${esc(src)}"${srcset}${fallback}
+                 data-sources="${esc(urls.join(' '))}" data-title="${esc(book?.title || '')}" data-cover-key="${esc(book?.id ?? '')}"
                  onload="window.LB_UI.coverLoaded(this)" onerror="window.LB_UI.coverFailed(this)" />`;
   },
 

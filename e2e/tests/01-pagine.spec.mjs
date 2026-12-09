@@ -102,13 +102,20 @@ test.describe('pagine da ospite', () => {
   test("copertina: se Open Library non l'ha, Google Books; mai il segnaposto di Google", async ({
     page,
   }) => {
-    // Risposte simulate: Open Library senza copertina; Google con la copertina
-    // solo per Noi del rione Sanità, per gli altri il suo «image not available»
+    // Risposte simulate: Open Library senza copertina. Google, per Noi del
+    // rione Sanità, con lo zoom 2 manda il suo «image not available» a
+    // 300×391 e con lo zoom 1 la copertina; per Ossi di seppia solo una
+    // striscia piu' larga che alta; per gli altri sempre il segnaposto
     await page.route('https://covers.openlibrary.org/**', (route) =>
       route.fulfill({ status: 404 })
     );
     await page.route('https://books.google.com/**', (route) => {
-      const [w, h] = route.request().url().includes('ISBN9788804630715') ? [300, 391] : [575, 750];
+      const url = route.request().url();
+      let size = url.includes('zoom=1') ? [128, 170] : [575, 750];
+      if (url.includes('ISBN9788804630715'))
+        size = url.includes('zoom=1') ? [128, 201] : [300, 391];
+      if (url.includes('ISBN9788804343592')) size = [300, 48];
+      const [w, h] = size;
       return route.fulfill({
         contentType: 'image/svg+xml',
         body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"/>`,
@@ -119,11 +126,15 @@ test.describe('pagine da ospite', () => {
     await expect(cover).toHaveClass(/is-loaded/);
     await expect(cover).toHaveAttribute(
       'src',
-      /books\.google\.com\/books\/content\?vid=ISBN9788804630715/
+      /books\.google\.com\/books\/content\?vid=ISBN9788804630715.*zoom=1/
     );
-    await page.goto('/book-detail.html?id=12');
-    await expect(page.locator('.book-detail__cover img')).toBeHidden();
-    await expect(page.locator('.book-detail__cover img')).not.toHaveClass(/is-loaded/);
+    await expect(page.locator('.book-detail__cover .cover-error')).toHaveCount(0);
+    for (const id of [11, 12]) {
+      await page.goto(`/book-detail.html?id=${id}`);
+      await expect(page.locator('.book-detail__cover img')).toBeHidden();
+      await expect(page.locator('.book-detail__cover img')).not.toHaveClass(/is-loaded/);
+      await expect(page.locator('.book-detail__cover .cover-error__retry')).toBeVisible();
+    }
     // Codici con la cifra di controllo sbagliata non vengono chiesti a nessuno
     const valid = await page.evaluate(() =>
       ['9788804630715', '9788804630716', '880439594X', '8804395948', '123'].map((v) =>
@@ -131,6 +142,56 @@ test.describe('pagine da ospite', () => {
       )
     );
     expect(valid).toEqual([true, false, true, false, false]);
+  });
+
+  test('copertina che non arriva: frase, disegno e bottone per riprovare', async ({ page }) => {
+    // Prima nessuna fonte risponde; dopo il clic Open Library manda la
+    // copertina, ma solo quando la prova lo decide (per vedere il caricamento)
+    let coversOk = false;
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    await page.route('https://covers.openlibrary.org/**', async (route) => {
+      if (!coversOk) return route.fulfill({ status: 404 });
+      await gate;
+      return route.fulfill({ contentType: 'image/jpeg', body: COVER_JPEG.buffer });
+    });
+    await page.route('https://books.google.com/**', (route) => route.fulfill({ status: 404 }));
+
+    await page.goto('/index.html');
+    const cards = page.locator('#featured-books .book-card');
+    await expect(cards).toHaveCount(4);
+    await expect(cards.locator('.cover-error__retry')).toHaveCount(4);
+    const first = cards.first();
+    const title = (await first.locator('.book-card__title').innerText()).trim();
+    // Al posto della scritta di Google: titolo, una delle frasi, il disegno
+    await expect(first.locator('.cover-error__title')).toHaveText(title);
+    const msg = (await first.locator('.cover-error__msg').innerText()).trim();
+    const messages = await page.evaluate(() => globalThis.LB_UI.COVER_ERROR_MESSAGES);
+    expect(messages).toContain(msg);
+    await expect(first.locator('.cover-error__art')).toBeVisible();
+    await expect(first.locator('.cover-error__retry')).toHaveAttribute(
+      'aria-label',
+      `Ricarica la copertina di «${title}»`
+    );
+    // Lo stesso volume ha sempre la stessa frase
+    await page.reload();
+    await expect(first.locator('.cover-error__msg')).toHaveText(msg);
+
+    // Il clic riprova senza aprire il volume; mentre carica il bottone non c'e'
+    coversOk = true;
+    await first.locator('.cover-error__retry').click();
+    await expect(page).toHaveURL(/\/index\.html$/);
+    await expect(first.locator('.cover-error')).toHaveCount(0);
+    await expect(first.locator('.book-card__cover')).toHaveClass(/has-cover-retrying/);
+    release();
+    await expect(first.locator('img.book-card__cover-img')).toHaveClass(/is-loaded/);
+    await expect(first.locator('img.book-card__cover-img')).toHaveAttribute('src', /[?&]r=1/);
+    await expect(first.locator('.cover-error')).toHaveCount(0);
+    await expect(first.locator('.book-card__cover')).not.toHaveClass(
+      /has-cover-retrying|has-cover-error/
+    );
+    // Le altre schede restano con il loro bottone
+    await expect(cards.locator('.cover-error__retry')).toHaveCount(3);
   });
 
   test('iscrizione: persona o ente, campi allineati, si completa anche senza volumi', async ({

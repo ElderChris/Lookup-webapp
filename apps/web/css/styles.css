@@ -3892,6 +3892,59 @@ a:hover { color: var(--color-burgundy-dk); }
 .books-list__cover .book-card__cover-img.is-loaded ~ span,
 .loan-card__cover .book-card__cover-img.is-loaded ~ span { opacity: 0; }
 
+/* Copertina che non arriva da nessuna fonte: titolo, frase e disegno di
+   un'immagine spezzata sopra il fondo colorato, bottone per riprovare
+   nell'angolo. Nelle miniature resta il titolo e c'e' solo il bottone. */
+.cover-error {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--sp-4);
+  pointer-events: none;
+}
+.cover-error__text {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  text-align: center; color: rgba(244, 239, 230, 0.95);
+  font-family: var(--font-display); font-style: normal;
+}
+/* doppia classe: vince sugli stili dei titoli dei contenitori (es. Esplora) */
+.cover-error .cover-error__title { font-style: normal; font-size: 0.95rem; line-height: 1.2; }
+.cover-error .cover-error__msg { font-style: italic; font-size: 0.85rem; line-height: 1.25; opacity: 0.88; max-width: 14ch; }
+.cover-error__art { width: 66px; height: 46px; color: rgba(244, 239, 230, 0.8); }
+.book-detail__cover .cover-error .cover-error__title { font-size: 1.15rem; }
+.book-detail__cover .cover-error .cover-error__msg { font-size: 1rem; max-width: 18ch; }
+.book-detail__cover .cover-error__art { width: 88px; height: 61px; }
+.has-cover-error > :not(.cover-error):not(img) { visibility: hidden; }
+.cover-error__retry {
+  pointer-events: auto;
+  position: absolute; right: 10px; bottom: 10px;
+  width: 34px; height: 34px; padding: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%;
+  background: rgba(244, 239, 230, 0.92); color: var(--color-ink);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.cover-error__retry svg { width: 17px; height: 17px; }
+.cover-error__retry:hover { background: #fff; }
+.cover-error__retry:focus-visible { outline: 2px solid var(--color-paper); outline-offset: 2px; box-shadow: 0 0 0 5px var(--color-ink); }
+.cover-error--small { padding: 0; }
+.cover-error--small .cover-error__retry {
+  right: auto; left: 50%; bottom: 6px; transform: translateX(-50%);
+  width: 24px; height: 24px;
+}
+.cover-error--small .cover-error__retry svg { width: 13px; height: 13px; }
+/* Mentre si riprova: un luccichio sul fondo, nessun bottone */
+.has-cover-retrying > .book-card__cover-img {
+  opacity: 1;
+  background: linear-gradient(100deg, transparent 30%, rgba(244, 239, 230, 0.2) 50%, transparent 70%) 0 0 / 250% 100%;
+  animation: cover-retrying 1.2s linear infinite;
+}
+@keyframes cover-retrying { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .has-cover-retrying > .book-card__cover-img { animation: none; background: rgba(244, 239, 230, 0.12); }
+}
+
 /* ---- Stato "non disponibile" per le card libro -----------
    Quando un volume è attualmente in prestito (book.available = false)
    la card è visivamente smorzata e non risponde al click — l'utente
