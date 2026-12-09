@@ -36,7 +36,7 @@ import {
 // Helper: trasforma il record Prisma "raw" nel DTO che esponiamo via API
 // -----------------------------------------------------------------------------
 
-function toDto(book) {
+export function toDto(book) {
   // Prisma ritorna `categories` come array di BookCategory con `category` nested.
   // Lo appiattiamo in [{id, name, slug, isPrimary}]
   const categories = (book.categories || []).map((bc) => ({
