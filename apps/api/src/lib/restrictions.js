@@ -6,7 +6,7 @@
 // post eliminato) porta una motivazione: la regola dei termini violata e i
 // fatti, scritti da chi decide. L'interessato la riceve per email (e
 // nell'app, quando puo' ancora entrare), con il modo per contestarla
-// (Regolamento UE 2022/2065, art. 17; BUG-118).
+// (Regolamento UE 2022/2065, art. 17).
 // =============================================================================
 
 import { sendEmail } from './mailer.js';

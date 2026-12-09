@@ -1,8 +1,8 @@
 // =============================================================================
 // src/lib/profileIcons.js — Icone del profilo
 // =============================================================================
-// Dieci icone per le persone e dieci per gli enti (stile «Tratto», scelto da
-// Chris a dic 2026). I disegni sono nel sito (apps/web/js/profileIcons.js);
+// Dieci icone per le persone e dieci per gli enti (stile «Tratto»). I
+// disegni sono nel sito (apps/web/js/profileIcons.js);
 // qui solo le chiavi, per validare la scelta. Senza icona si vede l'iniziale.
 // =============================================================================
 

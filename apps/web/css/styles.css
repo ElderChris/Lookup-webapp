@@ -572,8 +572,8 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 
 /* Scheda del volume: cornice sottile; al passaggio la copertina ruota un
-   poco come un libro sfilato dallo scaffale (prototipo B scelto da Chris,
-   dic 2026). Il segnalibro bordeaux segna i volumi salvati col cuore. */
+   poco come un libro sfilato dallo scaffale. Il segnalibro bordeaux segna i
+   volumi salvati col cuore. */
 .book-card {
   display: flex;
   flex-direction: column;
@@ -2622,7 +2622,7 @@ a:hover { color: var(--color-burgundy-dk); }
 .org-fields.is-visible { display: block; }
 
 /* Passo «I tuoi primi libri»: pulsante grande, campi che si aprono sotto,
-   elenco dei libri aggiunti (scelta V1 di Chris, dic 2026) */
+   elenco dei libri aggiunti */
 .first-books { display: grid; gap: var(--sp-3); }
 .first-books__count {
   margin: 0;
@@ -2996,7 +2996,6 @@ a:hover { color: var(--color-burgundy-dk); }
 
 /* =====================================================================
    27. Esplora: intestazione, filtri a lato e griglia dei risultati
-   (impaginazione R2 scelta da Chris, dic 2026)
    ===================================================================== */
 .explore-head { padding-top: var(--sp-10); padding-bottom: var(--sp-4); }
 .explore-head__title { font-size: var(--fs-2xl); line-height: 1.1; margin-bottom: var(--sp-2); }
@@ -3136,7 +3135,7 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 
 /* =====================================================================
-   28. flusso "Lettore" (borrower)
+   28. Iscrizione da una richiesta di prestito
    ===================================================================== */
 
 
@@ -3182,8 +3181,9 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 @media (prefers-reduced-motion: reduce) { .intent-banner { animation: none; } }
 
-/* Indicatore di step "saltato" (lo step "Primi volumi" per i lettori):
-   barrato e attenuato, così l'utente capisce che non lo dovrà compilare. */
+/* Indicatore di passo "saltato" (iscrizione da una richiesta di prestito:
+   restano solo i dati di accesso): barrato e attenuato, così l'utente
+   capisce che non lo dovrà compilare. */
 .wizard-step.is-skipped { opacity: 0.45; }
 .wizard-step.is-skipped .wizard-step__label { text-decoration: line-through; }
 .wizard-step.is-skipped .wizard-step__num {
@@ -3891,6 +3891,59 @@ a:hover { color: var(--color-burgundy-dk); }
 .books-list__cover { position: relative; overflow: hidden; }
 .books-list__cover .book-card__cover-img.is-loaded ~ span,
 .loan-card__cover .book-card__cover-img.is-loaded ~ span { opacity: 0; }
+
+/* Copertina che non arriva da nessuna fonte: titolo, frase e disegno di
+   un'immagine spezzata sopra il fondo colorato, bottone per riprovare
+   nell'angolo. Nelle miniature resta il titolo e c'e' solo il bottone. */
+.cover-error {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: center;
+  padding: var(--sp-4);
+  pointer-events: none;
+}
+.cover-error__text {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  text-align: center; color: rgba(244, 239, 230, 0.95);
+  font-family: var(--font-display); font-style: normal;
+}
+/* doppia classe: vince sugli stili dei titoli dei contenitori (es. Esplora) */
+.cover-error .cover-error__title { font-style: normal; font-size: 0.95rem; line-height: 1.2; }
+.cover-error .cover-error__msg { font-style: italic; font-size: 0.85rem; line-height: 1.25; opacity: 0.88; max-width: 14ch; }
+.cover-error__art { width: 66px; height: 46px; color: rgba(244, 239, 230, 0.8); }
+.book-detail__cover .cover-error .cover-error__title { font-size: 1.15rem; }
+.book-detail__cover .cover-error .cover-error__msg { font-size: 1rem; max-width: 18ch; }
+.book-detail__cover .cover-error__art { width: 88px; height: 61px; }
+.has-cover-error > :not(.cover-error):not(img) { visibility: hidden; }
+.cover-error__retry {
+  pointer-events: auto;
+  position: absolute; right: 10px; bottom: 10px;
+  width: 34px; height: 34px; padding: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%;
+  background: rgba(244, 239, 230, 0.92); color: var(--color-ink);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.cover-error__retry svg { width: 17px; height: 17px; }
+.cover-error__retry:hover { background: #fff; }
+.cover-error__retry:focus-visible { outline: 2px solid var(--color-paper); outline-offset: 2px; box-shadow: 0 0 0 5px var(--color-ink); }
+.cover-error--small { padding: 0; }
+.cover-error--small .cover-error__retry {
+  right: auto; left: 50%; bottom: 6px; transform: translateX(-50%);
+  width: 24px; height: 24px;
+}
+.cover-error--small .cover-error__retry svg { width: 13px; height: 13px; }
+/* Mentre si riprova: un luccichio sul fondo, nessun bottone */
+.has-cover-retrying > .book-card__cover-img {
+  opacity: 1;
+  background: linear-gradient(100deg, transparent 30%, rgba(244, 239, 230, 0.2) 50%, transparent 70%) 0 0 / 250% 100%;
+  animation: cover-retrying 1.2s linear infinite;
+}
+@keyframes cover-retrying { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .has-cover-retrying > .book-card__cover-img { animation: none; background: rgba(244, 239, 230, 0.12); }
+}
 
 /* ---- Stato "non disponibile" per le card libro -----------
    Quando un volume è attualmente in prestito (book.available = false)
@@ -7992,8 +8045,8 @@ body.is-offline .offline-badge {
 }
 
 /* ---- Ricerca nella barra in alto (in tutte le pagine) -------------
-   Campo largo fra logo e icone con «Generi» a sinistra (prototipo S1,
-   scelta di Chris, dic 2026). Sotto i 960 px scende in una seconda riga. */
+   Campo largo fra logo e icone con «Generi» a sinistra. Sotto i 960 px
+   scende in una seconda riga. */
 .site-header__inner { gap: var(--sp-5); }
 .site-search {
   flex: 1 1 auto;

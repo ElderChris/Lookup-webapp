@@ -271,7 +271,7 @@ test("l'amministratore sospende il lettore, che non può più entrare, poi lo ri
   const row = admin.locator('#users-tbody tr', { hasText: borrower.username });
   await expect(row).toHaveCount(1);
   await row.getByRole('button', { name: /^Sospendi/ }).click();
-  // Senza regola e fatti la sospensione non parte (BUG-118)
+  // Senza regola e fatti la sospensione non parte
   const ok = admin.locator('#confirm-ok');
   await expect(ok).toBeDisabled();
   await admin.selectOption('#confirm-rule', 'comportamenti');

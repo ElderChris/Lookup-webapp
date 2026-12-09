@@ -73,7 +73,7 @@
 
       <form class="form" id="book-form" novalidate>
 
-        <!-- ISBN in cima (scelta I1 di Chris, dic 2026): letto con la
+        <!-- ISBN in cima: letto con la
              fotocamera o incollato, riempie i campi qui sotto -->
         <div class="isbn-lookup" id="isbn-lookup">
           <div class="isbn-lookup__bar">
@@ -340,7 +340,8 @@
          su Open Library o Google Books (UI.bookCoverImg): l'anteprima mostra
          quella, se esiste, cosi' corrisponde a scheda ed elenchi */
       const isbnInput = document.getElementById('isbn');
-      const COVER_SOURCES = ['Open Library', 'Google Books'];
+      // L'immagine media di Google si prova due volte (grande, poi miniatura)
+      const COVER_SOURCES = ['Open Library', 'Google Books', 'Google Books'];
       function showFallbackCover() {
         const urls = window.LB_UI.externalCoverUrls(isbnInput.value, 'medium');
         const tryFrom = (i) => {

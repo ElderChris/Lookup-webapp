@@ -75,7 +75,7 @@ const TRANSITIONS = {
   },
 };
 
-// Debug (fase di prova, scelta di Chris dic 2026): il passo successivo di un
+// Debug (fase di prova): il passo successivo di un
 // prestito in corso, eseguito al posto di chi dovrebbe farlo, con la stessa
 // logica (notifiche, email, disponibilita' del volume, scadenza). Attivo
 // finche' LOAN_DEBUG non vale 'false'.

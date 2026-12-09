@@ -61,8 +61,7 @@
 
     <!-- ============ INTESTAZIONE ============
          Prima della ricerca: titolo della pagina e invito; dopo: cosa si e'
-         cercato, quanti volumi e librerie, filtri attivi e ordinamento
-         (impaginazione R2 scelta da Chris, dic 2026) -->
+         cercato, quanti volumi e librerie, filtri attivi e ordinamento -->
     <section class="container explore-head">
       <span class="eyebrow">Ricerca</span>
       <h1 class="explore-head__title" id="results-title" tabindex="-1">Esplora il <em>patrimonio diffuso</em></h1>
@@ -279,9 +278,9 @@
         onChange: () => scheduleSearch()
       });
 
-      /* ----- Raggio: richiede un punto di riferimento (scelta di Chris,
-         22 nov 2026): la propria posizione o quella del browser su
-         richiesta. Senza, il raggio resta disattivato. ----- */
+      /* ----- Raggio: richiede un punto di riferimento: la propria
+         posizione o quella del browser su richiesta. Senza, il raggio
+         resta disattivato. ----- */
       const radiusEl = document.getElementById('search-radius');
       const radiusLabel = document.getElementById('radius-label');
       const radiusRef = document.getElementById('radius-ref');
@@ -405,8 +404,8 @@
       // Invio premuto durante il caricamento inviava il modulo al browser e
       // la ricerca andava persa). La sezione risultati compare solo dopo una
       // ricerca esplicita o un link con ?q= / ?cat=.
-      // Il testo si scrive nel campo della barra in alto (un campo solo,
-      // scelta di Chris, dic 2026); il modulo della pagina tiene i filtri.
+      // Il testo si scrive nel campo della barra in alto (un campo solo); il
+      // modulo della pagina tiene i filtri.
       // Inviare l'uno o l'altro avvia la stessa ricerca, senza ricaricare.
       const form = document.getElementById('search-form');
       const headerForm = document.querySelector('.site-search');

@@ -2,7 +2,7 @@
    profileIcons.js — Icone del profilo
    =============================================================================
    Dieci icone per le persone e dieci per gli enti, scelte in Personalizza
-   (stile «Tratto», prototipo A scelto da Chris, dic 2026). Linee color
+   (stile «Tratto»). Linee color
    currentColor su viewBox 48x48, senza riempimento: prendono il colore del
    cerchio o della copertina su cui stanno. Le chiavi sono le stesse di
    apps/api/src/lib/profileIcons.js (validazione sul server).

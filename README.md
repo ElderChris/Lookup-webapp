@@ -63,7 +63,8 @@ Il primo comando crea le tabelle, il secondo carica i dati di prova
 (utenti, libri, categorie).
 
 > Il comando `db:seed` **azzera** i dati esistenti prima di ricaricare
-> quelli di prova. Va eseguito solo al primo avvio o dopo un reset.
+> quelli di prova. Va eseguito solo al primo avvio o dopo un reset, e mai in
+> produzione: crea account di prova con una password nota.
 
 #### Script SQL del database
 
@@ -125,10 +126,10 @@ Tutti gli account hanno la stessa password: **`Lookup2026!`**
 | `l.esposito@mail.it` | Persona |
 | `g.ferrari@mail.it` | Persona |
 | `r.mazzone@mail.it` | Persona |
-| `info@bibliosanita.org` | Organizzazione |
-| `contatti@lettorierranti.it` | Organizzazione |
-| `ciao@libreriaspaccanapoli.it` | Organizzazione |
-| `info@centromezzogiorno.it` | Organizzazione |
+| `info@bibliosanita.org` | Ente |
+| `contatti@lettorierranti.it` | Ente |
+| `ciao@libreriaspaccanapoli.it` | Ente |
+| `info@centromezzogiorno.it` | Ente |
 
 ---
 
@@ -280,6 +281,12 @@ spegne il pulsante di debug che, nella pagina dei prestiti, fa avanzare un
 prestito di un passo anche al posto dell'altra persona. Serve solo per le
 prove.
 
+La ricerca dei dati di un volume dall'ISBN usa Open Library e, se servono,
+Google Books. Senza chiave Google Books ha una quota condivisa spesso
+esaurita: una chiave gratuita della «Books API» va in
+`GOOGLE_BOOKS_API_KEY` (facoltativa). La lettura del codice a barre con la
+fotocamera funziona solo su `localhost` o in https.
+
 ---
 
 ## Problemi comuni
@@ -313,3 +320,11 @@ rispettive licenze, incluse nelle loro cartelle.
   [Open Library](https://openlibrary.org) (immagini sui server dell'Internet
   Archive) e, se lì mancano, su [Google Books](https://books.google.it). Le
   carica il browser di chi guarda: Lookup non le conserva.
+- **Dati dei volumi dall'ISBN** (titolo, autore, anno, pagine, lingua),
+  proposti a chi pubblica: [Open Library](https://openlibrary.org) (dati CC0)
+  e [Google Books](https://books.google.it), chiesti dal server di Lookup e
+  conservati in cache per qualche giorno.
+- **Lettore dei codici a barre**: [barcode-detector](https://github.com/Sec-ant/barcode-detector)
+  e [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT), build in
+  WebAssembly di [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp)
+  (Apache 2.0), in `apps/web/vendor`.

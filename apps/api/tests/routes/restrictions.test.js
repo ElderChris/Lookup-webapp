@@ -4,7 +4,7 @@
 // Sospensione ed eliminazione dell'account, volume nascosto o eliminato,
 // post eliminato: senza regola e fatti 400 REASON_REQUIRED; con la
 // motivazione l'interessato la riceve per email (e nell'app, se puo'
-// entrare); chi ha segnalato un post riceve l'esito (BUG-118, DSA art. 17).
+// entrare); chi ha segnalato un post riceve l'esito (DSA art. 17).
 // =============================================================================
 
 import { describe, it, expect, afterAll, beforeAll, beforeEach, vi } from 'vitest';
