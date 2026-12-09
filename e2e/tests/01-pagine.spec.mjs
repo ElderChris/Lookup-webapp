@@ -31,6 +31,7 @@ const PUBLIC_PAGES = [
 ];
 const PRIVATE_PAGES = [
   'index.html',
+  'preferiti.html',
   'library.html?id=usr_chiara',
   'profile.html',
   'profile-setup.html',
@@ -994,7 +995,7 @@ test.describe('pagine da amministratore', () => {
     page,
   }) => {
     await page.goto('/index.html');
-    const card = page.locator('#featured-books .book-card').first();
+    const card = page.locator('#for-you .book-card').first();
     const chip = card.locator('.like-chip');
     const wasLiked = (await chip.getAttribute('aria-pressed')) === 'true';
     await expect(card).toHaveClass(wasLiked ? /book-card--liked/ : /^(?!.*book-card--liked)/);
@@ -1002,6 +1003,126 @@ test.describe('pagine da amministratore', () => {
     await expect(card).toHaveClass(wasLiked ? /^(?!.*book-card--liked)/ : /book-card--liked/);
     await chip.click();
     await expect(card).toHaveClass(wasLiked ? /book-card--liked/ : /^(?!.*book-card--liked)/);
+  });
+
+  test('home: storie delle librerie vicine; la storia si apre, invita alla libreria e torna grigia', async ({
+    page,
+  }) => {
+    // Le novita' dipendono dalle date dei dati: la prima storia ne riceve una
+    // sicura (un suo volume, «aggiunto» un'ora fa) sulla risposta vera del server
+    const seen = [];
+    await page.route(
+      (url) => url.pathname === '/api/stories',
+      async (route) => {
+        const res = await route.fetch();
+        const body = await res.json();
+        const first = body.data.find((s) => s.preview.length);
+        first.news = [
+          {
+            kind: 'new',
+            at: new Date(Date.now() - 3_600_000).toISOString(),
+            book: first.preview[0],
+          },
+        ];
+        body.data = [
+          first,
+          ...body.data.filter((s) => s !== first).map((s) => ({ ...s, news: [] })),
+        ];
+        await route.fulfill({ response: res, json: body });
+      }
+    );
+    await page.route('**/api/stories/*/seen', (route) => {
+      seen.push(route.request().url());
+      return route.fulfill({ json: { seenAt: new Date().toISOString() } });
+    });
+    await page.goto('/index.html');
+    const stories = page.locator('#stories .story__btn');
+    await expect(stories.first()).toBeVisible();
+    await expect(page.locator('#stories .story__ring--news')).toHaveCount(1);
+    const first = stories.first();
+    await expect(first).toHaveAccessibleName(/^.+, 1 novità, apri la storia$/);
+    await expect(first.locator('.story__badge')).toHaveText('nuovo');
+
+    await first.click();
+    const viewer = page.locator('dialog.story-viewer');
+    await expect(viewer).toBeVisible();
+    await expect(viewer.locator('.story-slide__kind')).toHaveText('Nuovo arrivo');
+    await expect(viewer.locator('.story-bars__bar')).toHaveCount(2);
+    await expect(viewer.locator('.story-arrow--next')).toBeFocused();
+    await expect.poll(() => seen.length).toBe(1);
+    // Con «riduci il movimento» (impostazione dei test) non avanza da sola:
+    // niente pausa da offrire
+    await expect(viewer.locator('[data-act="pause"]')).toHaveCount(0);
+    await page.keyboard.press('ArrowRight');
+    await expect(viewer.locator('.story-slide__invite')).toHaveText(
+      "Dai un'occhiata a tutta la libreria"
+    );
+    await expect(viewer.getByRole('link', { name: 'Sfoglia la libreria' })).toHaveAttribute(
+      'href',
+      /^library\.html\?id=/
+    );
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await expect(page.locator('#stories .story__ring--news')).toHaveCount(0);
+    await expect(first).toBeFocused();
+  });
+
+  test('home: selezione per te con la distanza e la scheda di una libreria vicina', async ({
+    page,
+  }) => {
+    await page.goto('/index.html');
+    const feed = page.locator('#for-you');
+    await expect(feed).not.toHaveAttribute('aria-busy', 'true');
+    const cards = feed.locator('.book-card');
+    await expect(cards.first()).toBeVisible();
+    const res = await page.request.get('/api/books/for-you?limit=60');
+    const { total } = (await res.json()).pagination;
+    await expect(cards).toHaveCount(Math.min(24, total));
+    // Una scheda di libreria dopo i primi 6 volumi, poi ogni 8
+    if (total >= 6) {
+      await expect(feed.locator('.library-spot').first()).toBeVisible();
+      expect(await feed.locator('.library-spot').count()).toBeLessThanOrEqual(
+        Math.floor((Math.min(24, total) - 6) / 8) + 1
+      );
+    }
+    await expect(feed.locator('.library-spot').first()).toHaveAttribute(
+      'href',
+      /^library\.html\?id=/
+    );
+    await expect(page.locator('#for-you-more')).toBeHidden();
+    // Per chi ha fatto l'accesso niente «Libri in evidenza» e niente schede delle librerie
+    await expect(page.locator('#featured-books')).toBeHidden();
+    await expect(page.locator('#nearby-libraries')).toBeHidden();
+  });
+
+  test('preferiti: icona libro-cuore nella barra, volumi con il cuore; statistiche nelle Impostazioni', async ({
+    page,
+  }) => {
+    await page.goto('/index.html');
+    const icon = page.locator('.site-nav a.nav-icon[href="preferiti.html"]');
+    await expect(icon).toHaveAttribute('aria-label', 'I tuoi preferiti');
+    await expect(page.locator('.site-nav a[href="stats.html"]')).toHaveCount(0);
+    await page.request.post('/api/books/2/like');
+    try {
+      await icon.click();
+      await expect(page).toHaveURL(/\/preferiti\.html$/);
+      await expect(page.locator('.site-nav a[href="preferiti.html"]')).toHaveAttribute(
+        'aria-current',
+        'page'
+      );
+      await expect(
+        page.locator('#liked-books .book-card[href="book-detail.html?id=2"]')
+      ).toHaveCount(1);
+      await expect(page.locator('#likes-count')).toHaveText(/N° 01 — \d+ volum/);
+      await expect(page.locator('#follow-feed')).not.toHaveAttribute('aria-busy', 'true');
+      await expect(page.locator('#recent-updates-feed')).not.toHaveAttribute('aria-busy', 'true');
+    } finally {
+      await page.request.delete('/api/books/2/like');
+    }
+    await page.goto('/profile.html#panel-settings');
+    await expect(
+      page.locator('#panel-settings').getByRole('link', { name: 'Statistiche di Lookup' })
+    ).toHaveAttribute('href', 'stats.html');
   });
 
   test("il service worker non salva le risposte dell'API (dati personali)", async ({ page }) => {

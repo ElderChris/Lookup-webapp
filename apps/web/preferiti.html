@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- PWA meta tags -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#7a1e2b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lookup" />
+  <link rel="apple-touch-icon" href="/img/icon-180.png" />
+
+  <meta name="description" content="I volumi a cui hai messo «mi piace», le novità delle librerie che segui e i loro aggiornamenti." />
+  <title>I tuoi preferiti — Lookup</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/auth-hint.js"></script>
+  <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%237a1e2b' stroke-width='2'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%237a1e2b'/%3E%3C/svg%3E" />
+</head>
+<body>
+
+  <a href="#main" class="skip-link">Vai al contenuto principale</a>
+
+  <header class="site-header" role="banner">
+    <div class="site-header__inner">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
+        <span class="site-logo__mark" aria-hidden="true"></span>
+        <span class="site-logo__text">Lookup</span>
+      </a>
+      <!-- Ricerca nel catalogo (in tutte le pagine): porta a Esplora con
+           ?q=; «Generi» apre le macro-aree (UI.initSiteSearch) -->
+      <form class="site-search" role="search" action="explore.html" method="get" aria-label="Cerca nel catalogo">
+        <div class="site-search__genres">
+          <button type="button" class="site-search__genres-btn" aria-expanded="false" aria-controls="site-search-genres">Generi</button>
+          <div class="site-search__menu" id="site-search-genres" hidden></div>
+        </div>
+        <label class="site-search__field">
+          <svg class="site-search__lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/></svg>
+          <span class="sr-only">Cerca titolo, autore, ISBN o comune</span>
+          <input type="search" name="q" id="site-search-q" placeholder="Cerca titolo, autore, ISBN o comune"
+                 autocomplete="off" enterkeyhint="search" maxlength="200" />
+        </label>
+        <button type="submit" class="site-search__go">Cerca</button>
+      </form>
+      <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="preferiti.html" class="nav-icon" aria-label="I tuoi preferiti" aria-current="page"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Pagina dei preferiti: prima i volumi con il «mi piace» (disponibili,
+         poi in prestito), poi le novita' delle librerie seguite, poi i post
+         dei profili seguiti. Si apre dall'icona libro-cuore della barra. -->
+    <section class="section container" aria-labelledby="page-title">
+      <span class="eyebrow">i tuoi preferiti</span>
+      <h1 id="page-title" style="font-size: 2.4rem; margin: 0.4rem 0 0.5rem;">
+        I volumi che <em style="color: var(--color-burgundy);">ami</em>, e chi segui
+      </h1>
+      <p style="color: var(--color-ink-soft); max-width: 70ch;">
+        I volumi a cui hai messo «mi piace», le novità delle librerie che segui e i
+        loro aggiornamenti.
+      </p>
+    </section>
+
+    <section class="section container" aria-labelledby="likes-title">
+      <div class="section-header">
+        <h2 id="likes-title">I tuoi preferiti</h2>
+        <span class="section-meta" id="likes-count">N° 01 — volumi con «mi piace»</span>
+      </div>
+      <div id="liked-books" aria-busy="true">
+        <h3 class="favorites-sub" id="liked-available-title" hidden>Disponibili ora</h3>
+        <div id="liked-available" class="books-grid"></div>
+        <h3 class="favorites-sub favorites-sub--loan" id="liked-loan-title" hidden>
+          In prestito · ti avvisiamo quando tornano disponibili
+        </h3>
+        <div id="liked-loan" class="books-grid"></div>
+      </div>
+    </section>
+
+    <section class="section container" aria-labelledby="feed-title">
+      <div class="section-header">
+        <h2 id="feed-title">Novità da chi segui</h2>
+        <span class="section-meta">N° 02 — volumi aggiunti di recente</span>
+      </div>
+      <div id="follow-feed" class="books-grid" aria-busy="true"></div>
+    </section>
+
+    <section class="section container" aria-labelledby="updates-title">
+      <div class="section-header">
+        <h2 id="updates-title">Aggiornamenti</h2>
+        <span class="section-meta">N° 03 — dai profili che segui</span>
+      </div>
+      <div id="recent-updates-feed" aria-busy="true"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <div>
+        <h4>Lookup</h4>
+        <p style="color: rgba(244,239,230,.7); font-size: .9rem;">
+          Condivisione dei libri privati e delle biblioteche di comunità, fra vicini.
+        </p>
+      </div>
+      <div>
+        <h4>Esplora</h4>
+        <a href="explore.html">Mappa dei libri</a>
+        <a href="stats.html">Statistiche</a>
+        <a href="preferiti.html" class="auth-only">I tuoi preferiti</a>
+        <a href="loans.html" class="auth-only">I miei prestiti</a>
+      </div>
+      <div>
+        <h4>Partecipa</h4>
+        <a href="add-book.html" class="auth-only">Pubblica un libro</a>
+        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="register.html" class="guest-only">Iscriviti</a>
+        <a href="login.html" class="guest-only">Accedi</a>
+      </div>
+      <div>
+        <h4>Informazioni</h4>
+        <a href="privacy.html">Informativa sulla privacy</a>
+        <a href="terms.html">Termini di utilizzo</a>
+      </div>
+      <div class="site-footer__colophon">
+        <span>© 2026 Lookup</span>
+        <span>Codice con licenza GPL-3.0<span data-app-version></span></span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/api-bootstrap.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const me = await window.LB_UI.requireUser('login.html');
+      if (!me) return;
+      const offline = `<p style="color:var(--color-ink-soft);font-style:italic;">
+        Server non raggiungibile: riprova tra poco.</p>`;
+
+      /* ----- I tuoi preferiti: disponibili prima, poi quelli in prestito ----- */
+      async function renderLiked() {
+        const box = document.getElementById('liked-books');
+        const availBox = document.getElementById('liked-available');
+        const loanBox = document.getElementById('liked-loan');
+        const availTitle = document.getElementById('liked-available-title');
+        const loanTitle = document.getElementById('liked-loan-title');
+        let books;
+        try {
+          const res = await window.LB_API.books.list({ liked: true, limit: 100, sort: 'recent' });
+          books = res.data;
+        } catch (_err) {
+          box.removeAttribute('aria-busy');
+          availBox.innerHTML = offline;
+          return;
+        }
+        box.removeAttribute('aria-busy');
+        const count = books.length;
+        if (count) {
+          document.getElementById('likes-count').textContent =
+            count === 1 ? 'N° 01 — 1 volume' : `N° 01 — ${count} volumi`;
+        }
+        if (!count) {
+          availBox.innerHTML = `<div class="empty-feed">
+            <p>Non hai ancora preferiti. Premi il <strong>cuore</strong> su un volume
+            per salvarlo: se è in prestito, quando torna disponibile ricevi un avviso nell'app e via email.</p>
+            <a href="index.html" class="btn btn--ghost">Scopri i volumi vicini</a>
+          </div>`;
+          return;
+        }
+        const available = books.filter((b) => b.available);
+        const onLoan = books.filter((b) => !b.available);
+        // I sottotitoli servono solo se ci sono entrambi i gruppi
+        const both = available.length > 0 && onLoan.length > 0;
+        availTitle.hidden = !both;
+        loanTitle.hidden = !onLoan.length;
+        if (available.length) UI.renderBooksGrid(availBox, available);
+        else availBox.innerHTML = '';
+        if (onLoan.length) UI.renderBooksGrid(loanBox, onLoan);
+        else loanBox.innerHTML = '';
+      }
+
+      /* ----- Novità da chi segui: volumi recenti delle librerie seguite ----- */
+      async function renderFollowFeed() {
+        const feed = document.getElementById('follow-feed');
+        try {
+          const res = await window.LB_API.books.list({ following: true, limit: 8, sort: 'recent' });
+          feed.removeAttribute('aria-busy');
+          if (res.data.length) {
+            UI.renderBooksGrid(feed, res.data, { highlightRecent: true });
+          } else {
+            feed.innerHTML = `<div class="empty-feed">
+              <p>Qui compaiono i nuovi volumi delle librerie che segui. Visita una libreria
+              e premi <strong>«Segui»</strong> per vederli.</p>
+              <a href="explore.html" class="btn btn--ghost">Esplora le librerie</a>
+            </div>`;
+          }
+        } catch (_err) {
+          feed.removeAttribute('aria-busy');
+          feed.innerHTML = offline;
+        }
+      }
+
+      /* ----- Aggiornamenti: post di chi segui e propri ----- */
+      async function renderUpdates() {
+        const feed = document.getElementById('recent-updates-feed');
+        let posts;
+        try {
+          const res = await window.LB_API.posts.feed({ limit: 10 });
+          posts = res.data;
+        } catch (_err) {
+          feed.removeAttribute('aria-busy');
+          feed.innerHTML = `<p class="recent-updates__empty">
+            Server non raggiungibile: aggiornamenti non disponibili.</p>`;
+          return;
+        }
+        feed.removeAttribute('aria-busy');
+        if (!posts.length) {
+          feed.innerHTML = `<p class="recent-updates__empty">
+            Quando un profilo che segui pubblicherà un post, lo vedrai qui.
+            Esplora i profili nella <a href="explore.html">mappa</a> per iniziare
+            a seguirne qualcuno.</p>`;
+        } else {
+          UI.renderPostsFeed(feed, posts, { showAuthor: true, onChange: renderUpdates });
+        }
+      }
+
+      renderLiked();
+      renderFollowFeed();
+      renderUpdates();
+    });
+  </script>
+</body>
+</html>

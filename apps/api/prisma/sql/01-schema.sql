@@ -2,7 +2,7 @@
 -- Lookup — struttura del database (PostgreSQL 16 + PostGIS)
 -- =============================================================================
 -- Generato da apps/api/scripts/export-sql.mjs a partire dalle migrazioni in
--- apps/api/prisma/migrations (22, fino a 20261209110000_drop_library_role). Non modificare a mano:
+-- apps/api/prisma/migrations (23, fino a 20261210100000_library_story_views). Non modificare a mano:
 -- si rigenera con lo script.
 --
 -- Contiene estensioni (postgis, pg_trgm, citext), tabelle, campi geografici
@@ -345,6 +345,16 @@ CREATE SEQUENCE public.library_reports_id_seq
 --
 
 ALTER SEQUENCE public.library_reports_id_seq OWNED BY public.library_reports.id;
+
+--
+-- Name: library_story_views; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.library_story_views (
+    user_id text NOT NULL,
+    library_id text NOT NULL,
+    seen_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
 
 --
 -- Name: loan_messages; Type: TABLE; Schema: public; Owner: -
@@ -892,6 +902,13 @@ ALTER TABLE ONLY public.jurors
 
 ALTER TABLE ONLY public.library_reports
     ADD CONSTRAINT library_reports_pkey PRIMARY KEY (id);
+
+--
+-- Name: library_story_views library_story_views_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.library_story_views
+    ADD CONSTRAINT library_story_views_pkey PRIMARY KEY (user_id, library_id);
 
 --
 -- Name: loan_messages loan_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -1445,6 +1462,20 @@ ALTER TABLE ONLY public.library_reports
 
 ALTER TABLE ONLY public.library_reports
     ADD CONSTRAINT library_reports_reporter_id_fkey FOREIGN KEY (reporter_id) REFERENCES public.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- Name: library_story_views library_story_views_library_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.library_story_views
+    ADD CONSTRAINT library_story_views_library_id_fkey FOREIGN KEY (library_id) REFERENCES public.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- Name: library_story_views library_story_views_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.library_story_views
+    ADD CONSTRAINT library_story_views_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
 
 --
 -- Name: loan_messages loan_messages_loan_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

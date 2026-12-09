@@ -113,6 +113,8 @@ model User {
   reviewsReceived     Review[]          @relation("ReviewTarget")
   follows             Follow[]          @relation("FollowFollower")
   followedBy          Follow[]          @relation("FollowFollowed")
+  storyViews          LibraryStoryView[] @relation("StoryViewer")
+  storyViewedBy       LibraryStoryView[] @relation("StoryLibrary")
   likes               Like[]
   notifications       Notification[]    @relation("NotificationRecipient")
   notificationsActor  Notification[]    @relation("NotificationActor")
@@ -382,6 +384,20 @@ model Follow {
   @@id([followerId, followedId])
   @@index([followedId])
   @@map("user_follows")
+}
+
+// Storie delle librerie nella Home: ultima volta che l'utente ha guardato le
+// novita' di una libreria (anello colorato se dopo ci sono novita')
+model LibraryStoryView {
+  userId     String   @map("user_id")
+  libraryId  String   @map("library_id")
+  seenAt     DateTime @default(now()) @map("seen_at") @db.Timestamptz
+
+  user       User     @relation("StoryViewer", fields: [userId], references: [id], onDelete: Cascade)
+  library    User     @relation("StoryLibrary", fields: [libraryId], references: [id], onDelete: Cascade)
+
+  @@id([userId, libraryId])
+  @@map("library_story_views")
 }
 
 // Visualizzazioni per giorno (anonime: nessun riferimento a chi ha guardato).

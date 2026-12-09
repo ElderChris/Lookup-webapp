@@ -21,6 +21,7 @@ import categoriesRoutes from './categories.js';
 import prefsRoutes from './prefs.js';
 import orgProfileRoutes from './orgProfile.js';
 import libraryRoutes from './library.js';
+import homeRoutes from './home.js';
 import libraryCatalogRoutes from './libraryCatalog.js';
 import dataExportRoutes from './dataExport.js';
 // Amministrazione
@@ -53,6 +54,7 @@ export default async function routes(fastify) {
   await fastify.register(prefsRoutes);
   await fastify.register(orgProfileRoutes);
   await fastify.register(libraryRoutes);
+  await fastify.register(homeRoutes);
   await fastify.register(libraryCatalogRoutes);
   await fastify.register(dataExportRoutes);
   await fastify.register(adminRoutes);

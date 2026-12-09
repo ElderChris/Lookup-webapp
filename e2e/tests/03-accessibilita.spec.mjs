@@ -35,6 +35,7 @@ const PUBLIC_PAGES = [
 ];
 const ADMIN_PAGES = [
   'index.html',
+  'preferiti.html',
   'profile.html',
   'profile.html#panel-stats',
   'profile.html#panel-jury',
@@ -108,6 +109,38 @@ test('il primo Tab porta al link «Vai al contenuto principale», visibile e leg
 
 test.describe('accessibilità degli stati aperti', () => {
   test.use({ storageState: ADMIN_STATE });
+
+  test('storia di una libreria vicina, aperta: nuovo arrivo, di nuovo disponibile, invito', async ({
+    page,
+  }) => {
+    // Le due novita' possibili sulla prima storia, qualunque siano le date dei dati
+    await page.route(
+      (url) => url.pathname === '/api/stories',
+      async (route) => {
+        const res = await route.fetch();
+        const body = await res.json();
+        const first = body.data.find((s) => s.preview.length);
+        const at = new Date().toISOString();
+        first.news = [
+          { kind: 'new', at, book: first.preview[0] },
+          { kind: 'back', at, book: first.preview.at(-1) },
+        ];
+        body.data = [first, ...body.data.filter((s) => s !== first)];
+        await route.fulfill({ response: res, json: body });
+      }
+    );
+    await page.route('**/api/stories/*/seen', (route) => route.fulfill({ json: { seenAt: null } }));
+    await open(page, 'index.html');
+    await page.locator('#stories .story__btn').first().click();
+    const viewer = page.locator('dialog.story-viewer');
+    for (const label of ['nuovo arrivo', 'di nuovo disponibile', 'invito']) {
+      await viewer.locator('.story-slide').waitFor();
+      // Le copertine finiscono di caricarsi (o mostrano l'errore)
+      await page.waitForLoadState('networkidle');
+      await expectAccessible(page, `storia aperta: ${label}`, 'dialog.story-viewer');
+      await page.keyboard.press('ArrowRight');
+    }
+  });
 
   test('finestra della richiesta di prestito', async ({ page }) => {
     await open(page, 'book-detail.html?id=1');

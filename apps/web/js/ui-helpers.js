@@ -598,6 +598,9 @@ export function showCoverError(img) {
   box.querySelector(':scope > .cover-error')?.remove();
   const title = img.dataset.title || '';
   const small = box.clientWidth > 0 && box.clientWidth < COVER_ERROR_MIN_WIDTH;
+  // Copertina decorativa dentro una parte nascosta ai lettori di schermo
+  // (anteprime nelle schede delle librerie): niente bottone, resta il titolo
+  if (box.parentElement?.closest('[aria-hidden="true"]')) return;
   // Il riquadro nascosto ai lettori di schermo (titolo gia' nella scheda)
   // non puo' contenere un bottone: lo nasconde il testo, non il riquadro
   if (box.getAttribute('aria-hidden') === 'true') {

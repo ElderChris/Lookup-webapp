@@ -78,6 +78,7 @@ export async function resetDynamicTables(prisma) {
   await prisma.post.deleteMany();
   await prisma.like.deleteMany();
   await prisma.follow.deleteMany();
+  await prisma.libraryStoryView.deleteMany();
   await prisma.review.deleteMany();
   await prisma.loanMessage.deleteMany();
   await prisma.loanRequest.deleteMany();

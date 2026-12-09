@@ -873,6 +873,14 @@ export const UI = {
       ? '<span class="book-card__recent-badge" aria-label="Aggiunto di recente">✦ Novità</span>'
       : '';
     const yearPart = book.year ? `, ${book.year}` : '';
+    // Selezione «per te» (solo volumi disponibili): la distanza al posto
+    // della disponibilita', se c'e'
+    const showDistance = options.distance && book.distanceMeters != null;
+    const status = showDistance
+      ? this.formatDistance(book.distanceMeters)
+      : book.available
+        ? 'Disponibile'
+        : 'In prestito';
     return `
       <a href="book-detail.html?id=${book.id}" class="${cardClasses.join(' ')}">
         ${recentBadge}
@@ -886,7 +894,7 @@ export const UI = {
         <p class="book-card__author">${esc(book.author)}${yearPart}</p>
         <div class="book-card__meta">
           <span>${esc(book.owner?.city || '')}</span>
-          <span>${book.available ? 'Disponibile' : 'In prestito'}</span>
+          <span${showDistance ? ' class="book-card__distance"' : ''}>${esc(status)}</span>
         </div>
       </a>`;
   },
