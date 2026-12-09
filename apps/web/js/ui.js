@@ -1831,7 +1831,7 @@ export const UI = {
   /**
    * Animazione del logo: a ogni passaggio del mouse (o focus da tastiera)
    * una delle quattro animazioni a tema libro, scelta a caso e diversa
-   * dalla precedente (scelta di Chris, dic 2026). Le animazioni sono in CSS
+   * dalla precedente. Le animazioni sono in CSS
    * (classi logo-anim--open, --flip, --shelf, --ribbon).
    */
   initLogoAnimation() {

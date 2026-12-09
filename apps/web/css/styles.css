@@ -572,7 +572,8 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 
 /* Scheda del volume: cornice sottile; al passaggio la copertina ruota un
-   poco come un libro sfilato dallo scaffale (scelta di Chris, dic 2026). Il segnalibro bordeaux segna i volumi salvati col cuore. */
+   poco come un libro sfilato dallo scaffale. Il segnalibro bordeaux segna i
+   volumi salvati col cuore. */
 .book-card {
   display: flex;
   flex-direction: column;
@@ -2621,7 +2622,7 @@ a:hover { color: var(--color-burgundy-dk); }
 .org-fields.is-visible { display: block; }
 
 /* Passo «I tuoi primi libri»: pulsante grande, campi che si aprono sotto,
-   elenco dei libri aggiunti (scelta di Chris, dic 2026) */
+   elenco dei libri aggiunti */
 .first-books { display: grid; gap: var(--sp-3); }
 .first-books__count {
   margin: 0;
@@ -2995,7 +2996,6 @@ a:hover { color: var(--color-burgundy-dk); }
 
 /* =====================================================================
    27. Esplora: intestazione, filtri a lato e griglia dei risultati
-   (impaginazione scelta da Chris, dic 2026)
    ===================================================================== */
 .explore-head { padding-top: var(--sp-10); padding-bottom: var(--sp-4); }
 .explore-head__title { font-size: var(--fs-2xl); line-height: 1.1; margin-bottom: var(--sp-2); }
@@ -7992,8 +7992,8 @@ body.is-offline .offline-badge {
 }
 
 /* ---- Ricerca nella barra in alto (in tutte le pagine) -------------
-   Campo largo fra logo e icone con «Generi» a sinistra (scelta di Chris,
-   dic 2026). Sotto i 960 px scende in una seconda riga. */
+   Campo largo fra logo e icone con «Generi» a sinistra. Sotto i 960 px
+   scende in una seconda riga. */
 .site-header__inner { gap: var(--sp-5); }
 .site-search {
   flex: 1 1 auto;

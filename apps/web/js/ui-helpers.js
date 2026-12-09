@@ -319,11 +319,11 @@ export async function refreshCurrentUser() {
 // -----------------------------------------------------------------------------
 // Punto di riferimento per le distanze (home "Librerie vicino a te", Esplora)
 // -----------------------------------------------------------------------------
-// Scelte di Chris: la posizione del browser solo quando l'utente la chiede
-// (mai in automatico, 22 nov 2026); se l'ha chiesta vale quella, altrimenti la
-// posizione del profilo (25 nov 2026: "Usa la mia posizione" anche con una
-// posizione nel profilo). Quella del browser resta per la sessione della
-// scheda (sessionStorage) e non viene salvata nel profilo.
+// La posizione del browser solo quando l'utente la chiede (mai in
+// automatico); se l'ha chiesta vale quella, altrimenti la posizione del
+// profilo ("Usa la mia posizione" anche con una posizione nel profilo).
+// Quella del browser resta per la sessione della scheda (sessionStorage) e
+// non viene salvata nel profilo.
 
 const REF_KEY = 'lb_ref_position';
 
