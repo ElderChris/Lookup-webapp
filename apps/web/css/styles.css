@@ -572,8 +572,7 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 
 /* Scheda del volume: cornice sottile; al passaggio la copertina ruota un
-   poco come un libro sfilato dallo scaffale (prototipo B scelto da Chris,
-   dic 2026). Il segnalibro bordeaux segna i volumi salvati col cuore. */
+   poco come un libro sfilato dallo scaffale (scelta di Chris, dic 2026). Il segnalibro bordeaux segna i volumi salvati col cuore. */
 .book-card {
   display: flex;
   flex-direction: column;
@@ -2622,7 +2621,7 @@ a:hover { color: var(--color-burgundy-dk); }
 .org-fields.is-visible { display: block; }
 
 /* Passo «I tuoi primi libri»: pulsante grande, campi che si aprono sotto,
-   elenco dei libri aggiunti (scelta V1 di Chris, dic 2026) */
+   elenco dei libri aggiunti (scelta di Chris, dic 2026) */
 .first-books { display: grid; gap: var(--sp-3); }
 .first-books__count {
   margin: 0;
@@ -2996,7 +2995,7 @@ a:hover { color: var(--color-burgundy-dk); }
 
 /* =====================================================================
    27. Esplora: intestazione, filtri a lato e griglia dei risultati
-   (impaginazione R2 scelta da Chris, dic 2026)
+   (impaginazione scelta da Chris, dic 2026)
    ===================================================================== */
 .explore-head { padding-top: var(--sp-10); padding-bottom: var(--sp-4); }
 .explore-head__title { font-size: var(--fs-2xl); line-height: 1.1; margin-bottom: var(--sp-2); }
@@ -3136,7 +3135,7 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 
 /* =====================================================================
-   28. flusso "Lettore" (borrower)
+   28. Iscrizione da una richiesta di prestito
    ===================================================================== */
 
 
@@ -3182,8 +3181,9 @@ a:hover { color: var(--color-burgundy-dk); }
 }
 @media (prefers-reduced-motion: reduce) { .intent-banner { animation: none; } }
 
-/* Indicatore di step "saltato" (lo step "Primi volumi" per i lettori):
-   barrato e attenuato, così l'utente capisce che non lo dovrà compilare. */
+/* Indicatore di passo "saltato" (iscrizione da una richiesta di prestito:
+   restano solo i dati di accesso): barrato e attenuato, così l'utente
+   capisce che non lo dovrà compilare. */
 .wizard-step.is-skipped { opacity: 0.45; }
 .wizard-step.is-skipped .wizard-step__label { text-decoration: line-through; }
 .wizard-step.is-skipped .wizard-step__num {
@@ -7992,8 +7992,8 @@ body.is-offline .offline-badge {
 }
 
 /* ---- Ricerca nella barra in alto (in tutte le pagine) -------------
-   Campo largo fra logo e icone con «Generi» a sinistra (prototipo S1,
-   scelta di Chris, dic 2026). Sotto i 960 px scende in una seconda riga. */
+   Campo largo fra logo e icone con «Generi» a sinistra (scelta di Chris,
+   dic 2026). Sotto i 960 px scende in una seconda riga. */
 .site-header__inner { gap: var(--sp-5); }
 .site-search {
   flex: 1 1 auto;

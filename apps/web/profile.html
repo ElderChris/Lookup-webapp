@@ -436,7 +436,7 @@
       const headerActions = document.getElementById('library-header-actions');
 
       if (books.length === 0) {
-        // (b) Curatore senza libri: tecnicamente aperta ma "vuota"
+        // (b) Senza libri: libreria aperta ma "vuota"
         pill.hidden = false;
         pill.className = 'visibility-pill visibility-pill--empty';
         pill.innerHTML = '<span aria-hidden="true">◐</span> in attesa del primo volume';
@@ -466,7 +466,7 @@
           </div>`;
         headerActions.hidden = false;
       } else {
-        // (c) Curatore con almeno un libro: tutto pubblico
+        // (c) Almeno un libro: tutto pubblico
         pill.hidden = true;
         banner.hidden = true;
         headerActions.hidden = false;
