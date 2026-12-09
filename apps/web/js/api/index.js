@@ -25,6 +25,7 @@ export { loans, LOAN_STATUS, LOAN_TERMINAL_STATUS } from './endpoints/loans.js';
 export { posts, REPORT_REASON } from './endpoints/posts.js';
 export { notifications, NOTIFICATION_TYPE } from './endpoints/notifications.js';
 export { stats } from './endpoints/stats.js';
+export { home } from './endpoints/home.js';
 
 export * as prefs from './endpoints/prefs.js';
 export * as orgProfile from './endpoints/orgProfile.js';

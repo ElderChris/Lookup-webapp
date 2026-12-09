@@ -8188,3 +8188,209 @@ body.is-offline .offline-badge {
   box-shadow: 0 0 0 1px var(--color-burgundy);
 }
 .icon-picker__opt input:focus-visible + label { outline: 2px solid var(--color-burgundy); outline-offset: 2px; }
+
+/* =====================================================================
+   54. Home da autenticati: storie delle librerie vicine, visore delle
+       storie, selezione «per te» con le schede delle librerie
+   ===================================================================== */
+
+/* ---- Fila delle storie ---- */
+.stories {
+  list-style: none; margin: 0; padding: 6px 2px 12px;
+  display: flex; gap: var(--sp-5);
+  overflow-x: auto; scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.story { flex: none; scroll-snap-align: start; }
+.story__btn {
+  position: relative; /* tiene dentro la fila il testo per i lettori di schermo */
+  display: flex; flex-direction: column; align-items: center;
+  width: 116px; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: center; cursor: pointer;
+}
+.story__ring {
+  display: block; width: 104px; height: 104px; border-radius: 50%;
+  padding: 2px; background: var(--color-line);
+  transition: transform 0.2s ease;
+}
+.story__ring--news {
+  padding: 4px;
+  background: conic-gradient(from 210deg, var(--color-burgundy), var(--color-gold), var(--color-burgundy));
+}
+.story__btn:hover .story__ring { transform: scale(1.04); }
+.story__btn:focus-visible { outline: none; }
+.story__btn:focus-visible .story__ring { box-shadow: 0 0 0 3px var(--color-paper), 0 0 0 5px var(--color-ink); }
+.story-art { display: block; overflow: hidden; color: rgba(244, 239, 230, 0.92); }
+.story-art svg { display: block; width: 100%; height: 100%; }
+.story__ring .story-art { width: 100%; height: 100%; border-radius: 50%; border: 3px solid var(--color-paper); }
+.story__ring .story-art svg { width: 175%; height: 175%; margin: -24% 0 0 -37.5%; }
+.story__badge {
+  position: relative; margin-top: -11px;
+  font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.04em;
+  background: var(--color-burgundy); color: var(--color-paper);
+  border-radius: 999px; padding: 1px 8px;
+}
+.story__badge--back { background: var(--color-sage-text); }
+.story__name {
+  margin-top: 6px; font-size: 0.82rem; line-height: 1.2;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.story__dist { font-family: var(--font-mono); font-size: 0.68rem; color: var(--color-burgundy); }
+.stories__legend { display: flex; gap: var(--sp-4); flex-wrap: wrap; font-size: var(--fs-xs); color: var(--color-ink-soft); margin: 0 0 var(--sp-2); }
+.stories__legend i {
+  display: inline-block; width: 13px; height: 13px; border-radius: 50%; vertical-align: -2px; margin-right: 5px;
+  background: conic-gradient(var(--color-burgundy), var(--color-gold), var(--color-burgundy));
+}
+.stories__legend i.is-quiet { background: var(--color-line); }
+@media (max-width: 640px) {
+  .stories { gap: var(--sp-3); }
+  .story__btn { width: 92px; }
+  .story__ring { width: 84px; height: 84px; }
+}
+
+/* ---- Visore della storia (dialog nativo) ---- */
+.story-viewer {
+  width: 100vw; height: 100vh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent;
+  display: none; place-items: center;
+}
+.story-viewer[open] { display: grid; }
+.story-viewer::backdrop { background: rgba(15, 12, 10, 0.92); }
+.story-frame {
+  position: relative; overflow: hidden;
+  width: min(420px, 94vw); height: min(760px, 92vh);
+  border-radius: 14px; color: var(--color-paper);
+  display: flex; flex-direction: column;
+  background: var(--color-ink);
+}
+.story-frame__bg { position: absolute; inset: 0; }
+.story-frame__bg .story-art { width: 100%; height: 100%; }
+.story-frame__bg .story-art svg { opacity: 0.08; }
+.story-frame__bg::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, transparent 22%, transparent 55%, rgba(0, 0, 0, 0.7) 100%);
+}
+.story-bars { position: relative; z-index: 3; display: flex; gap: 4px; padding: 12px 12px 0; }
+.story-bars__bar { flex: 1; height: 3px; border-radius: 2px; background: rgba(244, 239, 230, 0.35); overflow: hidden; }
+.story-bars__bar i { display: block; height: 100%; width: 0; background: var(--color-paper); }
+.story-bars__bar.is-done i { width: 100%; }
+.story-bars__bar.is-now i { animation: story-bar linear forwards; }
+.story-frame.is-paused .story-bars__bar i,
+.story-frame.is-held .story-bars__bar i { animation-play-state: paused; }
+@keyframes story-bar { from { width: 0; } to { width: 100%; } }
+.story-head { position: relative; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.story-head__art { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 2px solid var(--color-paper); }
+.story-head__art svg { width: 175%; height: 175%; margin: -24% 0 0 -37.5%; }
+.story-head__text { display: flex; flex-direction: column; min-width: 0; }
+.story-head__name { font-size: 0.92rem; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.story-head__meta { font-family: var(--font-mono); font-size: 0.66rem; opacity: 0.85; }
+.story-head__btn {
+  margin-left: auto; flex: none; width: 36px; height: 36px; border-radius: 50%;
+  border: 0; background: rgba(26, 21, 18, 0.35); color: var(--color-paper);
+  font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+.story-head__btn + .story-head__btn { margin-left: 4px; }
+.story-head__btn[data-act="close"] { font-size: 1.5rem; }
+.story-head__btn:focus-visible, .story-action:focus-visible, .story-arrow:focus-visible, .story-tap:focus-visible {
+  outline: 2px solid var(--color-paper); outline-offset: 2px;
+}
+.story-tap {
+  position: absolute; z-index: 2; top: 80px; bottom: 150px; width: 34%;
+  border: 0; background: none; cursor: pointer; padding: 0;
+}
+.story-tap--prev { left: 0; }
+.story-tap--next { right: 0; }
+.story-tap:disabled { cursor: default; }
+.story-arrow {
+  position: fixed; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; border-radius: 50%; border: 0;
+  background: rgba(244, 239, 230, 0.92); color: var(--color-ink);
+  font-size: 1.5rem; line-height: 1; cursor: pointer;
+}
+.story-arrow:disabled { opacity: 0.35; cursor: default; }
+.story-arrow--prev { left: calc(50% - 270px); }
+.story-arrow--next { right: calc(50% - 270px); }
+.story-slide {
+  position: relative; z-index: 3; flex: 1; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 8px 28px 26px; text-align: center; pointer-events: none;
+}
+.story-slide a, .story-slide button { pointer-events: auto; }
+.story-slide__kind {
+  font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+  background: var(--color-gold); color: var(--color-ink); padding: 3px 9px; margin-bottom: 14px;
+}
+.story-slide__kind--back { background: var(--color-sage-text); color: var(--color-paper); }
+.story-slide__cover { display: block; width: 52%; }
+.story-slide__cover .book-card__cover { box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5); }
+.story-slide__title { font-family: var(--font-display); font-weight: 400; font-size: 1.9rem; line-height: 1.1; margin: 16px 0 2px; color: var(--color-paper); }
+.story-slide__author { font-style: italic; font-size: 0.92rem; opacity: 0.88; margin: 0; }
+.story-slide__when { font-family: var(--font-mono); font-size: 0.7rem; opacity: 0.8; margin: 6px 0 0; }
+.story-slide__invite { font-family: var(--font-display); font-weight: 400; font-size: 2rem; line-height: 1.1; margin: 0 0 8px; color: var(--color-paper); }
+.story-slide__bio { margin: 0 0 4px; font-size: 0.9rem; opacity: 0.92; max-width: 34ch; }
+.story-slide__count { margin: 0 0 16px; font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.85; }
+.story-slide__shelf { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.story-slide__shelf a { display: block; }
+.story-slide__shelf .book-card__cover-title { font-size: 0.66rem; padding: 2px 4px; }
+.story-slide__actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+.story-action {
+  font: inherit; font-size: 0.88rem; text-decoration: none;
+  border: 1px solid var(--color-paper); background: rgba(26, 21, 18, 0.25); color: var(--color-paper);
+  padding: 8px 16px; border-radius: 999px; cursor: pointer;
+}
+.story-action--main { background: var(--color-paper); color: var(--color-ink); }
+.story-action[aria-pressed="true"] { background: rgba(244, 239, 230, 0.18); }
+@media (max-width: 600px) {
+  .story-frame { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; }
+  .story-arrow { width: 34px; height: 34px; font-size: 1.2rem; background: rgba(244, 239, 230, 0.7); }
+  .story-arrow--prev { left: 6px; }
+  .story-arrow--next { right: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story__ring { transition: none; }
+  .story__btn:hover .story__ring { transform: none; }
+}
+
+/* ---- Selezione «per te»: griglia piu' fitta, due colonne sul telefono ---- */
+.books-grid--feed { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--sp-7) var(--sp-5); }
+@media (max-width: 640px) {
+  .books-grid--feed { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5) var(--sp-3); }
+  .books-grid--feed .book-card { padding: var(--sp-2); }
+  .books-grid--feed .book-card__title { font-size: var(--fs-md); }
+  .books-grid--feed .book-card__meta { flex-direction: column; gap: 2px; font-size: 0.62rem; }
+  .books-grid--feed .book-card__category { display: none; }
+}
+.book-card__distance { color: var(--color-burgundy); white-space: nowrap; }
+.feed-more { display: block; margin: var(--sp-8) auto 0; }
+.feed-end { text-align: center; color: var(--color-ink-soft); font-style: italic; margin-top: var(--sp-6); }
+
+/* ---- Scheda di una libreria vicina dentro la selezione ---- */
+.library-spot {
+  grid-column: span 2;
+  display: grid; grid-template-columns: 1fr 1.2fr;
+  background: var(--color-paper); border: 1px solid var(--color-line); border-radius: var(--radius-md);
+  overflow: hidden; color: inherit; text-decoration: none;
+}
+.library-spot__art { position: relative; min-height: 220px; color: rgba(244, 239, 230, 0.92); }
+.library-spot__art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.library-spot__body { padding: var(--sp-4); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.library-spot__name { font-family: var(--font-display); font-size: 1.4rem; font-weight: 500; line-height: 1.1; margin: 0; }
+.library-spot__bio { margin: 0; font-size: var(--fs-sm); color: var(--color-ink-soft); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.library-spot__books { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+.library-spot__books .book-card__cover { width: 54px; }
+.library-spot__books .book-card__cover-title { font-size: 0.5rem; padding: 2px; }
+.library-spot__cta { align-self: flex-start; font-size: var(--fs-sm); color: var(--color-burgundy); border-bottom: 1px solid currentColor; }
+.library-spot:hover .library-spot__cta { color: var(--color-burgundy-dk); }
+.library-spot:focus-visible { outline: 2px solid var(--color-burgundy); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .library-spot { grid-template-columns: 1fr; }
+  .library-spot__art { min-height: 110px; }
+}
+
+/* ---- Pagina «I tuoi preferiti»: disponibili e in prestito ---- */
+.favorites-sub {
+  font-family: var(--font-mono); font-weight: 400; font-size: 0.7rem;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--color-sage-text); margin: 0 0 var(--sp-3);
+}
+.favorites-sub--loan { color: var(--color-ink-soft); margin-top: var(--sp-8); }
