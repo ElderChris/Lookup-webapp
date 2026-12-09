@@ -289,33 +289,6 @@
                      placeholder="Napoli, Vomero" autocomplete="off" />
             </div>
 
-            <div class="form__group">
-              <span class="form__label">Tema cromatico della libreria</span>
-              <div class="theme-swatches" role="radiogroup" aria-label="Tema cromatico">
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #7a1e2b, #b08840);">
-                  <input type="radio" name="theme" value="classic" checked />
-                  <span class="theme-swatch__name">Classico</span>
-                  <span class="theme-swatch__desc">bordeaux e oro</span>
-                </label>
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #5a141f, #3d342e);">
-                  <input type="radio" name="theme" value="bordeaux" />
-                  <span class="theme-swatch__name">Bordeaux</span>
-                  <span class="theme-swatch__desc">rosso profondo</span>
-                </label>
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #6e7a5a, #b08840);">
-                  <input type="radio" name="theme" value="sage" />
-                  <span class="theme-swatch__name">Salvia</span>
-                  <span class="theme-swatch__desc">verde e oro</span>
-                </label>
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #1a1512, #6e7a5a);">
-                  <input type="radio" name="theme" value="midnight" />
-                  <span class="theme-swatch__name">Notturno</span>
-                  <span class="theme-swatch__desc">scuro</span>
-                </label>
-              </div>
-              <span class="form__help">Determina la copertina generata della tua libreria. Modificabile in seguito.</span>
-            </div>
-
             <fieldset id="consent-block" class="register-consents">
               <legend>Consensi</legend>
               <div class="form__check">
@@ -958,7 +931,6 @@
           Object.assign(body, {
             bio: text('bio'),
             city: text('city'),
-            theme: form.theme.value,
           });
         }
         if (isOrg) {

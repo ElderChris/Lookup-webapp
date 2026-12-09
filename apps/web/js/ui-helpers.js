@@ -74,6 +74,28 @@ export function libraryCoverType(user, orgCategory) {
 }
 
 /**
+ * Sfondi della pagina della libreria e colore della copertina che ciascuno
+ * porta (classe cover--<tema>): il colore non si sceglie a parte, cosi'
+ * resta sempre nella palette di Lookup. Stessi valori del server
+ * (apps/api/src/lib/appearance.js).
+ */
+export const THEME_OF_BACKGROUND = Object.freeze({
+  carta: 'classic',
+  quaderno: 'classic',
+  legno: 'bordeaux',
+  damasco: 'bordeaux',
+  mappa: 'sage',
+  lino: 'sage',
+  notte: 'midnight',
+});
+export const LIBRARY_BACKGROUNDS = Object.freeze(Object.keys(THEME_OF_BACKGROUND));
+
+/** @param {string} background */
+export function themeOfBackground(background) {
+  return THEME_OF_BACKGROUND[background] || 'classic';
+}
+
+/**
  * Dati grafici della copertina della libreria: classe del tema (colore di
  * fondo scelto dall'utente), iniziale e disegno del tipo di libreria.
  * @param {object} user - il proprietario ({ displayName, username, accountType, orgCategory? })
@@ -600,7 +622,9 @@ export function showCoverError(img) {
   const small = box.clientWidth > 0 && box.clientWidth < COVER_ERROR_MIN_WIDTH;
   // Copertina decorativa dentro una parte nascosta ai lettori di schermo
   // (anteprime nelle schede delle librerie): niente bottone, resta il titolo
-  if (box.parentElement?.closest('[aria-hidden="true"]')) return;
+  if (box.parentElement?.closest('[aria-hidden="true"]') || box.matches('a[aria-hidden="true"]')) {
+    return;
+  }
   // Il riquadro nascosto ai lettori di schermo (titolo gia' nella scheda)
   // non puo' contenere un bottone: lo nasconde il testo, non il riquadro
   if (box.getAttribute('aria-hidden') === 'true') {

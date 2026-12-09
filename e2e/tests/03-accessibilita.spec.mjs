@@ -142,6 +142,43 @@ test.describe('accessibilità degli stati aperti', () => {
     }
   });
 
+  test('libreria con sfondo Notte, vetrina e consigliati; poi Quaderno e scaffale', async ({
+    page,
+  }) => {
+    // Aspetto e consigliati simulati sulla risposta vera del server
+    let look = { background: 'notte', viewMode: 'showcase' };
+    await page.route('**/api/users/usr_chiara/library', async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      const books = await (await page.request.get('/api/books?ownerId=usr_chiara')).json();
+      body.prefs = {
+        ...body.prefs,
+        ...look,
+        theme: look.background === 'notte' ? 'midnight' : 'classic',
+      };
+      body.picks = books.data.slice(0, 2).map((book, i) => ({
+        position: i + 1,
+        note: i ? null : 'Il romanzo che rileggo ogni inverno.',
+        book,
+      }));
+      await route.fulfill({ response: res, json: body });
+    });
+    await open(page, 'library.html?id=usr_chiara');
+    await expect(page.locator('main#main')).toHaveClass(/lib-bg--notte/);
+    await expectAccessible(page, 'libreria: Notte e vetrina');
+    look = { background: 'quaderno', viewMode: 'shelf' };
+    await open(page, 'library.html?id=usr_chiara');
+    await expect(page.locator('.shelf-spine').first()).toBeVisible();
+    await expectAccessible(page, 'libreria: Quaderno e scaffale');
+  });
+
+  test('pannello «Personalizza» della propria libreria, aperto', async ({ page }) => {
+    const me = await (await page.request.get('/api/users/me')).json();
+    await open(page, `library.html?id=${me.id}&personalizza=1`);
+    await expect(page.locator('dialog.customize')).toBeVisible();
+    await expectAccessible(page, 'pannello Personalizza', 'dialog.customize');
+  });
+
   test('finestra della richiesta di prestito', async ({ page }) => {
     await open(page, 'book-detail.html?id=1');
     await page.click('#request-loan-btn');

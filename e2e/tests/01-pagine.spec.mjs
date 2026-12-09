@@ -956,27 +956,28 @@ test.describe('pagine da amministratore', () => {
     expect(book.available).toBe(true);
   });
 
-  test('icona del profilo: scelta in Personalizza, compare nella barra e sulla copertina', async ({
+  test('icona del profilo: scelta in «Personalizza» sulla libreria, compare nella barra e nel profilo', async ({
     page,
   }) => {
+    // Le impostazioni del profilo non hanno piu' colori ne' icone: rimandano al pannello
     await page.goto('/profile-setup.html');
-    const options = page.locator('#icon-picker input[name="avatar_icon"]');
-    await expect(options).toHaveCount(11); // iniziale + dieci icone delle persone
-    await page.check('#icon-luna');
-    await expect(page.locator('#preview-avatar svg.profile-icon')).toHaveCount(1);
-    await page.click('#save-btn');
-    await expect(page.locator('.toast')).toContainText('Profilo salvato');
+    await expect(page.locator('input[name="theme"], input[name="view_mode"]')).toHaveCount(0);
+    await page.click('#customize-link');
+    await expect(page).toHaveURL(/\/library\.html\?id=.+&personalizza=1$/);
+    const panel = page.locator('dialog.customize');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('input[name="avatarIcon"]')).toHaveCount(11); // iniziale + dieci
+    await panel.locator('input[name="avatarIcon"][value="luna"]').check({ force: true });
+    // Anteprima dal vivo sulla pagina, prima di salvare
+    await expect(page.locator('#lib-avatar svg.profile-icon')).toHaveCount(1);
+    await panel.getByRole('button', { name: 'Salva', exact: true }).click();
+    await expect(page.locator('.toast')).toContainText('Aspetto della libreria salvato');
     await page.goto('/profile.html');
     await expect(page.locator('.nav-avatar svg.profile-icon')).toHaveCount(1);
     await expect(page.locator('#profile-avatar svg.profile-icon')).toHaveCount(1);
-    const me = await (await page.request.get('/api/users/me')).json();
-    await page.goto(`/library.html?id=${me.id}`);
-    await expect(page.locator('.library-hero__glyph svg.profile-icon')).toHaveCount(1);
     // Ripristino: torna l'iniziale
-    await page.goto('/profile-setup.html');
-    await page.check('#icon-iniziale');
-    await page.click('#save-btn');
-    await expect(page.locator('.toast')).toContainText('Profilo salvato');
+    const res = await page.request.patch('/api/users/me', { data: { avatarIcon: null } });
+    expect(res.ok()).toBe(true);
     expect((await (await page.request.get('/api/users/me')).json()).avatarIcon).toBeNull();
   });
 
@@ -1162,6 +1163,69 @@ async function checkMobile(page, path) {
   expect(r.overflow, `scorrimento orizzontale in ${path}`).toBeLessThanOrEqual(0);
   expect(r.edge, `testo a filo del bordo in ${path}`).toEqual([]);
 }
+
+test.describe('libreria: aspetto scelto dalla curatrice', () => {
+  const CHIARA = { email: 'c.morandi@mail.it', password: 'Lookup2026!' };
+
+  test("«Personalizza»: anteprima dal vivo, Annulla torna com'era, Salva lo mostra a tutti", async ({
+    page,
+    browser,
+  }) => {
+    await loginWithForm(page, CHIARA.email, CHIARA.password, '/library.html?id=usr_chiara');
+    await page.waitForURL(/\/library\.html\?id=usr_chiara$/);
+    const main = page.locator('main#main');
+    try {
+      await expect(main).toHaveClass(/lib-bg--carta/);
+      await page.getByRole('button', { name: 'Personalizza' }).click();
+      const panel = page.locator('dialog.customize');
+      await expect(panel).toBeVisible();
+      // Nessun colore da scegliere: solo sfondi, disposizioni, ordine, icona, consigliati
+      await expect(panel.locator('input[name="theme"]')).toHaveCount(0);
+      await expect(panel.locator('input[name="background"]')).toHaveCount(7);
+      await expect(panel.locator('input[name="viewMode"]')).toHaveCount(3);
+      await panel.locator('input[name="background"][value="damasco"]').check({ force: true });
+      await expect(main).toHaveClass(/lib-bg--damasco/);
+      await expect(page.locator('#lib-avatar .lib-mag__avatar')).toHaveClass(/cover--bordeaux/);
+      await panel.locator('input[name="viewMode"][value="shelf"]').check({ force: true });
+      await expect(page.locator('#books-container .shelf-spine')).toHaveCount(3);
+      await panel.getByRole('button', { name: 'Annulla' }).click();
+      await expect(panel).toBeHidden();
+      await expect(main).toHaveClass(/lib-bg--carta/);
+      await expect(page.locator('#books-container .books-grid')).toHaveCount(1);
+
+      // Salvataggio: sfondo, vetrina e un volume consigliato
+      await page.getByRole('button', { name: 'Personalizza' }).click();
+      await panel.locator('input[name="background"][value="mappa"]').check({ force: true });
+      await panel.locator('input[name="viewMode"][value="showcase"]').check({ force: true });
+      await panel.locator('#pick-book-0').selectOption('2');
+      // Lo stesso volume non si sceglie due volte
+      await expect(panel.locator('#pick-book-1 option[value="2"]')).toBeDisabled();
+      await panel.locator('#pick-note-0').fill('Il romanzo che rileggo ogni inverno.');
+      await expect(page.locator('#lib-picks .lib-pick__note')).toHaveText(
+        '«Il romanzo che rileggo ogni inverno.»'
+      );
+      await panel.getByRole('button', { name: 'Salva', exact: true }).click();
+      await expect(page.locator('.toast')).toContainText('Aspetto della libreria salvato');
+
+      // Un visitatore senza accesso vede l'aspetto salvato
+      const guest = await (await browser.newContext()).newPage();
+      await guest.goto('/library.html?id=usr_chiara');
+      await expect(guest.locator('main#main')).toHaveClass(/lib-bg--mappa/);
+      await expect(guest.locator('.lib-mag__avatar')).toHaveClass(/cover--sage/);
+      await expect(guest.locator('#books-container .showcase__hero')).toHaveCount(1);
+      await expect(guest.getByRole('heading', { name: 'Consigliati da Chiara' })).toBeVisible();
+      await expect(guest.locator('.lib-pick__book')).toHaveText('La cognizione del dolore');
+      await expect(guest.getByRole('button', { name: 'Personalizza' })).toHaveCount(0);
+      await guest.close();
+    } finally {
+      // Ripristino dei dati di prova
+      await page.request.patch('/api/me/prefs', {
+        data: { background: 'carta', viewMode: 'grid' },
+      });
+      await page.request.put('/api/me/picks', { data: { picks: [] } });
+    }
+  });
+});
 
 test.describe('vista mobile (375 px)', () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
