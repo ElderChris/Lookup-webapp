@@ -2278,7 +2278,7 @@ export const UI = {
           <span aria-hidden="true">↪</span> I miei prestiti
         </a>
         <a href="profile-setup.html" class="nav-avatar__menu-item" role="menuitem">
-          <span aria-hidden="true">⚙</span> Personalizza
+          <span aria-hidden="true">⚙</span> Personalizza profilo
         </a>
         <a href="diventa-ente.html" class="nav-avatar__menu-item" role="menuitem"
            id="nav-org-item" hidden>
