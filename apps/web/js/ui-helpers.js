@@ -341,9 +341,9 @@ export async function refreshCurrentUser() {
 // -----------------------------------------------------------------------------
 // Punto di riferimento per le distanze (home "Librerie vicino a te", Esplora)
 // -----------------------------------------------------------------------------
-// La posizione del browser solo quando l'utente la chiede (mai in
-// automatico); se l'ha chiesta vale quella, altrimenti la posizione del
-// profilo ("Usa la mia posizione" anche con una posizione nel profilo).
+// La posizione del browser si chiede con «Usa la mia posizione» oppure,
+// una volta per sessione, dalla home di chi non ha una posizione nel
+// profilo; se c'e' vale quella, altrimenti la posizione del profilo.
 // Quella del browser resta per la sessione della scheda (sessionStorage) e
 // non viene salvata nel profilo.
 

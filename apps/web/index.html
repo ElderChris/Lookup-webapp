@@ -177,6 +177,12 @@
         <h2 id="for-you-title">Da leggere vicino a casa</h2>
         <span class="section-meta">Scelti per te</span>
       </div>
+      <p id="for-you-position" hidden
+         style="font-size: var(--fs-xs); color: var(--color-ink-soft); font-style: italic; margin-bottom: var(--sp-3);">
+        Senza la tua posizione non vediamo quanto sono lontani i volumi.
+        <button type="button" class="btn btn--ghost btn--small" id="for-you-use-position">Usa la mia posizione</button>
+        <a href="profile-setup.html#sec-location">oppure impostala nel profilo</a>
+      </p>
       <div id="for-you" class="books-grid books-grid--feed" aria-busy="true"></div>
       <p class="sr-only" id="for-you-status" aria-live="polite"></p>
       <button type="button" class="btn btn--ghost feed-more" id="for-you-more" hidden>Mostra altri</button>
@@ -543,6 +549,7 @@
         feedState.loading = true;
         more.disabled = true;
         const ref = window.LB_UI.referencePosition();
+        const generation = feedState.generation;
         let res;
         try {
           res = await window.LB_API.home.forYou({
@@ -551,12 +558,14 @@
             offset: feedState.offset,
           });
         } catch (_err) {
+          if (generation !== feedState.generation) return;
           if (!feedState.offset) box.innerHTML = offline;
           box.removeAttribute('aria-busy');
           feedState.loading = false;
           more.disabled = false;
           return;
         }
+        if (generation !== feedState.generation) return;
         const first = feedState.offset === 0;
         feedState.offset += res.data.length;
         feedState.total = res.pagination.total;
@@ -581,7 +590,10 @@
       }
 
       function startForYou() {
+        // Una nuova selezione (es. arrivata la posizione) scarta quella in corso
         feedState.offset = 0;
+        feedState.generation = (feedState.generation || 0) + 1;
+        feedState.loading = false;
         loadForYou();
         const more = document.getElementById('for-you-more');
         more.onclick = loadForYou;
@@ -625,14 +637,21 @@
           wTitle.removeAttribute('aria-busy');
         }
 
+        await loadStories();
+        startForYou();
+        // Senza posizione salvata la si chiede al browser: con quella le
+        // storie e la selezione mostrano le distanze
+        if (!window.LB_UI.referencePosition()) askBrowserPosition();
+      }
+
+      async function loadStories() {
+        const storiesBox = document.getElementById('stories');
         const ref = window.LB_UI.referencePosition();
-        let stories = [];
         try {
           const res = await window.LB_API.home.stories(ref ? { lat: ref.lat, lng: ref.lng } : {});
-          stories = res.data;
           storiesBox.removeAttribute('aria-busy');
-          if (stories.length) {
-            window.LB_STORIES.mount(storiesBox, stories);
+          if (res.data.length) {
+            window.LB_STORIES.mount(storiesBox, res.data);
           } else {
             storiesBox.innerHTML = `<li class="empty-feed">
               <p>Qui compariranno le librerie vicine. Per ora nessuna ha pubblicato volumi.</p></li>`;
@@ -641,8 +660,38 @@
           storiesBox.removeAttribute('aria-busy');
           storiesBox.innerHTML = `<li>${offline}</li>`;
         }
+      }
+
+      /* La richiesta parte una volta per sessione; se il browser non da' la
+         posizione resta l'invito a usarla o a impostarla nel profilo */
+      const POSITION_ASKED = 'lookup-position-asked';
+      async function askBrowserPosition({ fromButton = false } = {}) {
+        const hint = document.getElementById('for-you-position');
+        let asked = false;
+        try {
+          asked = !!sessionStorage.getItem(POSITION_ASKED);
+          sessionStorage.setItem(POSITION_ASKED, '1');
+        } catch (_) {
+          /* archiviazione non disponibile: si chiede ogni volta */
+        }
+        if (asked && !fromButton) {
+          hint.hidden = false;
+          return;
+        }
+        try {
+          await window.LB_UI.requestBrowserPosition();
+        } catch (err) {
+          hint.hidden = false;
+          if (fromButton) UI.toast(err.message, 'error');
+          return;
+        }
+        hint.hidden = true;
+        await loadStories();
         startForYou();
       }
+      document
+        .getElementById('for-you-use-position')
+        .addEventListener('click', () => askBrowserPosition({ fromButton: true }));
       renderPersonalizedHome();
 
       /* ----- Reazione al toggle di autenticazione -----
