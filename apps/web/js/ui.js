@@ -884,17 +884,14 @@ export const UI = {
         ? this.formatDistance(book.distanceMeters)
         : '';
     const pin = `<svg class="book-card__pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 1 1 12 0c0 5.5-6 11-6 11z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2" fill="currentColor"/></svg>`;
-    // Il quartiere si accorcia con i puntini, la distanza resta sempre intera
-    const place =
-      city || distance
-        ? `<span class="book-card__place" title="${esc(fullCity)}">${pin}${
-            city ? `<span class="book-card__city">${esc(city)}</span>` : ''
-          }${
-            distance
-              ? `${city ? '<span class="book-card__sep" aria-hidden="true">·</span>' : ''}<span class="book-card__distance">${esc(distance)}</span>`
-              : ''
-          }</span>`
-        : '';
+    // Riga in fondo: quartiere a sinistra (si accorcia con i puntini),
+    // distanza a destra, sempre intera
+    const place = city
+      ? `<span class="book-card__place" title="${esc(fullCity)}">${pin}<span class="book-card__city">${esc(city)}</span></span>`
+      : '';
+    const distanceHtml = distance
+      ? `<span class="book-card__distance">${esc(distance)}</span>`
+      : '';
     // Disponibilita' (ed eventuale «Novità») in alto a sinistra sulla copertina
     const status = `<span class="book-card__status">${book.available ? 'disponibile' : 'in prestito'}</span>`;
     return `
@@ -908,7 +905,7 @@ export const UI = {
         ${category ? `<span class="book-card__category">${esc(category.name)}</span>` : ''}
         <h3 class="book-card__title">${esc(book.title)}</h3>
         <p class="book-card__author">${esc(book.author)}${yearPart}</p>
-        ${place ? `<div class="book-card__meta">${place}</div>` : ''}
+        ${place || distanceHtml ? `<div class="book-card__meta">${place}${distanceHtml}</div>` : ''}
       </a>`;
   },
 

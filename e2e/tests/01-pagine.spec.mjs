@@ -1090,12 +1090,14 @@ test.describe('pagine da amministratore', () => {
     expect(status.x).toBeLessThan(cover.x + cover.width / 2);
     expect(status.y).toBeLessThan(cover.y + cover.height / 4);
     if (data[0].distanceMeters != null) {
-      // La distanza si legge intera: nella riga del quartiere, non tagliata
+      // La distanza si legge intera, in basso a destra (dove c'era la disponibilita')
       const distance = first.locator('.book-card__distance');
       await expect(distance).toHaveText(/^\d+(,\d)? (km|m)$/);
       const d = await distance.boundingBox();
       const meta = await first.locator('.book-card__meta').boundingBox();
       expect(d.x + d.width).toBeLessThanOrEqual(meta.x + meta.width + 0.5);
+      expect(d.x + d.width).toBeGreaterThan(meta.x + meta.width - 2);
+      expect(d.x).toBeGreaterThan(meta.x + meta.width / 2);
       expect(d.y).toBeGreaterThanOrEqual(meta.y);
       expect(d.y + d.height).toBeLessThanOrEqual(meta.y + meta.height + 0.5);
       expect(await distance.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);

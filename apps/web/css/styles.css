@@ -8167,8 +8167,8 @@ body.is-offline .offline-badge {
 
 /* =====================================================================
    56. Scheda del volume su carta scura: informazioni a colori (genere
-       bordeaux, quartiere oro, distanza bordeaux), disponibilita' in alto
-       a sinistra sulla copertina
+       bordeaux, quartiere oro, distanza bordeaux in basso a destra),
+       disponibilita' in alto a sinistra sulla copertina
    ===================================================================== */
 .book-card {
   gap: var(--sp-2);
@@ -8194,16 +8194,17 @@ body.is-offline .offline-badge {
   border-top: 1px solid rgba(26, 21, 18, 0.14);
   font-size: 0.74rem; letter-spacing: 0; text-align: left; text-transform: none;
 }
-/* Quartiere e distanza: il quartiere si accorcia, la distanza resta intera */
+/* Quartiere a sinistra (si accorcia), distanza a destra (sempre intera) */
+.book-card .book-card__meta { flex-direction: row; justify-content: space-between; align-items: center; gap: var(--sp-2); }
 .book-card__place {
-  display: flex; align-items: center; gap: 4px; min-width: 0; width: 100%;
+  display: flex; align-items: center; gap: 4px; min-width: 0;
   white-space: nowrap; color: var(--color-gold-text); font-weight: 500;
 }
 .book-card__city { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .book-card__pin { width: 12px; height: 12px; flex: none; }
-.book-card__sep { flex: none; }
 .book-card__distance {
-  flex: none; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 400;
+  flex: none; margin-left: auto; white-space: nowrap;
+  font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600;
   color: var(--color-burgundy);
 }
 /* Disponibilita' (e «Novità») in alto a sinistra, sopra la copertina */
@@ -8222,5 +8223,6 @@ body.is-offline .offline-badge {
 .book-card__flags .book-card__recent-badge { position: static; font-size: 0.6rem; padding: 2px 8px; }
 @media (max-width: 640px) {
   .book-card__flags { top: 12px; left: 12px; }
-  .books-grid--feed .book-card .book-card__meta { font-size: 0.66rem; }
+  .books-grid--feed .book-card .book-card__meta { flex-direction: row; font-size: 0.66rem; }
+  .book-card__distance { font-size: 0.68rem; }
 }
