@@ -1185,9 +1185,17 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
   }) => {
     await loginWithForm(page, CHIARA.email, CHIARA.password, '/library.html?id=usr_chiara');
     await page.waitForURL(/\/library\.html\?id=usr_chiara$/);
+    // Aspetto di partenza (quello dei dati di prova), ripristinato alla fine
+    const before = await (await page.request.get('/api/users/usr_chiara/library')).json();
+    const start = before.prefs;
     const main = page.locator('main#main');
+    const layout = {
+      grid: '#books-container .books-grid',
+      shelf: '#books-container .shelf-spine',
+      showcase: '#books-container .showcase__hero',
+    };
     try {
-      await expect(main).toHaveClass(/lib-bg--carta/);
+      await expect(main).toHaveClass(new RegExp(`lib-bg--${start.background}`));
       await page.getByRole('button', { name: 'Personalizza' }).click();
       const panel = page.locator('dialog.customize');
       await expect(panel).toBeVisible();
@@ -1199,22 +1207,22 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
       await expect(main).toHaveClass(/lib-bg--damasco/);
       await expect(page.locator('#lib-avatar .lib-mag__avatar')).toHaveClass(/cover--bordeaux/);
       await panel.locator('input[name="viewMode"][value="shelf"]').check({ force: true });
-      await expect(page.locator('#books-container .shelf-spine')).toHaveCount(3);
+      await expect(page.locator(layout.shelf)).toHaveCount(3);
       await panel.getByRole('button', { name: 'Annulla' }).click();
       await expect(panel).toBeHidden();
-      await expect(main).toHaveClass(/lib-bg--carta/);
-      await expect(page.locator('#books-container .books-grid')).toHaveCount(1);
+      await expect(main).toHaveClass(new RegExp(`lib-bg--${start.background}`));
+      await expect(page.locator(layout[start.viewMode]).first()).toBeVisible();
 
-      // Salvataggio: sfondo, vetrina e un volume consigliato
+      // Salvataggio: sfondo, griglia e un volume consigliato
       await page.getByRole('button', { name: 'Personalizza' }).click();
       await panel.locator('input[name="background"][value="mappa"]').check({ force: true });
-      await panel.locator('input[name="viewMode"][value="showcase"]').check({ force: true });
-      await panel.locator('#pick-book-0').selectOption('2');
+      await panel.locator('input[name="viewMode"][value="grid"]').check({ force: true });
+      await panel.locator('#pick-book-0').selectOption('1');
       // Lo stesso volume non si sceglie due volte
-      await expect(panel.locator('#pick-book-1 option[value="2"]')).toBeDisabled();
-      await panel.locator('#pick-note-0').fill('Il romanzo che rileggo ogni inverno.');
-      await expect(page.locator('#lib-picks .lib-pick__note')).toHaveText(
-        '«Il romanzo che rileggo ogni inverno.»'
+      await expect(panel.locator('#pick-book-1 option[value="1"]')).toBeDisabled();
+      await panel.locator('#pick-note-0').fill('Un classico da tenere sempre a portata di mano.');
+      await expect(page.locator('#lib-picks .lib-pick__note').first()).toHaveText(
+        '«Un classico da tenere sempre a portata di mano.»'
       );
       await panel.getByRole('button', { name: 'Salva', exact: true }).click();
       await expect(page.locator('.toast')).toContainText('Aspetto della libreria salvato');
@@ -1224,17 +1232,19 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
       await guest.goto('/library.html?id=usr_chiara');
       await expect(guest.locator('main#main')).toHaveClass(/lib-bg--mappa/);
       await expect(guest.locator('.lib-mag__avatar')).toHaveClass(/cover--sage/);
-      await expect(guest.locator('#books-container .showcase__hero')).toHaveCount(1);
+      await expect(guest.locator(layout.grid)).toHaveCount(1);
       await expect(guest.getByRole('heading', { name: 'Consigliati da Chiara' })).toBeVisible();
-      await expect(guest.locator('.lib-pick__book')).toHaveText('La cognizione del dolore');
+      await expect(guest.locator('.lib-pick__book').first()).toHaveText('Il Gattopardo');
       await expect(guest.getByRole('button', { name: 'Personalizza' })).toHaveCount(0);
       await guest.close();
     } finally {
       // Ripristino dei dati di prova
       await page.request.patch('/api/me/prefs', {
-        data: { background: 'carta', viewMode: 'grid' },
+        data: { background: start.background, viewMode: start.viewMode, sortBy: start.sortBy },
       });
-      await page.request.put('/api/me/picks', { data: { picks: [] } });
+      await page.request.put('/api/me/picks', {
+        data: { picks: before.picks.map((p) => ({ bookId: p.book.id, note: p.note })) },
+      });
     }
   });
 });
