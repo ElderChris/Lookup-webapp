@@ -936,7 +936,7 @@ test.describe('pagine da amministratore', () => {
     expect((await label()).text).toBe('"Esplora la mappa"');
   });
 
-  test('prestiti: il pulsante di debug porta il prestito fino alla restituzione', async ({
+  test('prestiti: la simulazione porta il prestito fino alla restituzione, con la chat', async ({
     page,
   }) => {
     const res = await page.request.post('/api/books/3/loan-requests', {
@@ -946,10 +946,19 @@ test.describe('pagine da amministratore', () => {
     const loanId = (await res.json()).id;
     await page.goto(`/loans.html#loan-${loanId}`);
     const card = page.locator(`#loan-${loanId}`);
-    await expect(card.locator('.loan-sim__tag')).toHaveText(/Debug/);
+    // Solo il pulsante e una frase breve
+    await expect(card.locator('.loan-sim button')).toHaveCount(1);
+    await expect(card.locator('.loan-sim__hint')).toHaveText(/^Simula: .+ accetta la richiesta\.$/);
+    let step = 0;
     for (const status of ['confirmed', 'borrowed', 'returning', 'returned']) {
       await card.locator('[data-loan-action="debug-advance"]').click();
       await expect(page.locator(`#loan-${loanId}`)).toHaveAttribute('data-status', status);
+      step += 1;
+      // L'altra persona risponde in chat; nessun avviso a comparsa
+      await expect(page.locator(`#loan-${loanId} .chat-msg:not(.chat-msg--mine)`)).toHaveCount(
+        step
+      );
+      await expect(page.locator('.toast')).toHaveCount(0);
     }
     // Concluso: niente pulsante, volume di nuovo disponibile
     await expect(page.locator(`#loan-${loanId} .loan-sim`)).toHaveCount(0);

@@ -2734,6 +2734,12 @@ export const UI = {
     document.addEventListener('auth:change', render);
     // Espone un refresh globale per altri script (es. dopo un follow/like)
     UI._refreshNotifications = render;
+    UI._notifToastsMutedUntil = 0;
+    /** Niente avvisi a comparsa delle notifiche per qualche istante (il
+        badge della campanella si aggiorna comunque) */
+    UI.muteNotificationToasts = (ms) => {
+      UI._notifToastsMutedUntil = Date.now() + ms;
+    };
 
     // aggiornamento realtime via SSE.
     // Quando arriva un evento 'notification', ricalcola il badge e mostra
@@ -2743,8 +2749,9 @@ export const UI = {
       window.LB_EVENTS.on('notification', (payload) => {
         // Refresh badge (fetch nuovo count backend)
         render();
-        // Toast solo se la lista notifiche e' chiusa
-        if (panel.hidden && payload.data?.message) {
+        // Toast solo se la lista notifiche e' chiusa e non e' in corso un
+        // passo simulato (muteNotificationToasts)
+        if (panel.hidden && payload.data?.message && Date.now() >= UI._notifToastsMutedUntil) {
           const shortMsg =
             payload.data.message.length > 90
               ? payload.data.message.slice(0, 87) + '...'

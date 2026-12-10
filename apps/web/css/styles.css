@@ -5195,14 +5195,6 @@ a:hover { color: var(--color-burgundy-dk); }
   border-color: var(--color-gold);
 }
 .loan-sim__btn:disabled { opacity: 0.5; cursor: wait; }
-.loan-sim__tag {
-  flex-basis: 100%;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-gold-text);
-}
 .loan-sim__hint {
   font-size: 0.78rem;
   color: var(--color-ink-soft);
