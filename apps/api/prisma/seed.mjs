@@ -706,14 +706,16 @@ async function main() {
     await prisma.organizationProfile.create({ data: o });
   }
 
-  // 6. Preferenze utente (defaults per tutti, customizzazioni per alcuni)
+  // 6. Preferenze utente: gli enti sullo sfondo di legno (copertina bordeaux),
+  // le persone sulla carta (bordeaux e oro), come nelle versioni precedenti
   console.log(`⚙️  Inserimento preferenze utente...`);
   for (const u of USERS) {
+    const org = u.accountType === 'organization';
     await prisma.userPreference.create({
       data: {
         userId: u.id,
-        // Defaults; in 1b.2 leggeremo SAMPLE_PROFILE_PREFS per le customizzazioni
-        theme: u.accountType === 'organization' ? 'bordeaux' : 'classic',
+        background: org ? 'legno' : 'carta',
+        theme: org ? 'bordeaux' : 'classic',
       },
     });
   }

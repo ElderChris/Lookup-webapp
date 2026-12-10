@@ -2,7 +2,7 @@
 -- Lookup — struttura del database (PostgreSQL 16 + PostGIS)
 -- =============================================================================
 -- Generato da apps/api/scripts/export-sql.mjs a partire dalle migrazioni in
--- apps/api/prisma/migrations (23, fino a 20261210100000_library_story_views). Non modificare a mano:
+-- apps/api/prisma/migrations (24, fino a 20261211100000_library_appearance). Non modificare a mano:
 -- si rigenera con lo script.
 --
 -- Contiene estensioni (postgis, pg_trgm, citext), tabelle, campi geografici
@@ -313,6 +313,18 @@ CREATE TABLE public.jurors (
     decided_at timestamp with time zone,
     decided_by character varying(40),
     status_note text
+);
+
+--
+-- Name: library_picks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.library_picks (
+    user_id text NOT NULL,
+    book_id integer NOT NULL,
+    "position" smallint NOT NULL,
+    note character varying(160),
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
 --
@@ -669,7 +681,8 @@ CREATE TABLE public.user_preferences (
     view_mode character varying(20) DEFAULT 'grid'::character varying NOT NULL,
     theme character varying(20) DEFAULT 'classic'::character varying NOT NULL,
     sort_by character varying(20) DEFAULT 'recent'::character varying NOT NULL,
-    updated_at timestamp with time zone NOT NULL
+    updated_at timestamp with time zone NOT NULL,
+    background character varying(20) DEFAULT 'carta'::character varying NOT NULL
 );
 
 --
@@ -895,6 +908,13 @@ ALTER TABLE ONLY public.categories
 
 ALTER TABLE ONLY public.jurors
     ADD CONSTRAINT jurors_pkey PRIMARY KEY (user_id);
+
+--
+-- Name: library_picks library_picks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.library_picks
+    ADD CONSTRAINT library_picks_pkey PRIMARY KEY (user_id, book_id);
 
 --
 -- Name: library_reports library_reports_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -1130,6 +1150,18 @@ CREATE UNIQUE INDEX categories_slug_key ON public.categories USING btree (slug);
 --
 
 CREATE INDEX jurors_status_idx ON public.jurors USING btree (status);
+
+--
+-- Name: library_picks_book_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX library_picks_book_id_idx ON public.library_picks USING btree (book_id);
+
+--
+-- Name: library_picks_user_id_position_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX library_picks_user_id_position_key ON public.library_picks USING btree (user_id, "position");
 
 --
 -- Name: library_reports_case_id_reporter_id_key; Type: INDEX; Schema: public; Owner: -
@@ -1448,6 +1480,20 @@ ALTER TABLE ONLY public.categories
 
 ALTER TABLE ONLY public.jurors
     ADD CONSTRAINT jurors_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- Name: library_picks library_picks_book_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.library_picks
+    ADD CONSTRAINT library_picks_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.books(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- Name: library_picks library_picks_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.library_picks
+    ADD CONSTRAINT library_picks_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
 
 --
 -- Name: library_reports library_reports_case_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

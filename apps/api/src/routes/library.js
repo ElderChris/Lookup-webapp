@@ -12,6 +12,7 @@
 
 import { getCurrentUserId } from '../lib/authHelpers.js';
 import { listLibraries } from '../lib/libraries.js';
+import { listPicks } from './prefs.js';
 
 export default async function libraryRoutes(fastify) {
   fastify.get(
@@ -158,15 +159,20 @@ export default async function libraryRoutes(fastify) {
             userId: prefs.userId,
             viewMode: prefs.viewMode,
             theme: prefs.theme,
+            background: prefs.background,
             sortBy: prefs.sortBy,
             updatedAt: prefs.updatedAt.toISOString(),
           }
         : null;
 
+      // «Consigliati da…» (fino a 3 volumi con una breve descrizione)
+      const picks = await listPicks(fastify.prisma, id);
+
       return {
         user: dtoUser,
         orgProfile: dtoOrg,
         prefs: dtoPrefs,
+        picks,
         stats: {
           booksCount,
           booksAvailable,

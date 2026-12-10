@@ -2065,80 +2065,80 @@ export const UI = {
   },
 
   /* -------------------------------------------------------------
-     Render dei volumi di una libreria in una delle quattro modalità
-     scelte dal curatore: grid | list | shelf | timeline.
-     Logica condivisa fra library.html e l'anteprima di
-     profile-setup.html.
+     Volumi di una libreria nella disposizione scelta dal curatore
+     (pannello «Personalizza» della pagina della libreria):
+     grid (griglia) | shelf (scaffale) | showcase (vetrina).
      ------------------------------------------------------------- */
   renderBooksInMode(container, books, mode) {
     if (!books.length) {
       container.innerHTML = `<p style="color: var(--color-ink-soft); font-style: italic; padding: var(--sp-6) 0;">
-        Questa libreria non ha ancora volumi pubblicati.</p>`;
+        Nessun volume da mostrare.</p>`;
       return;
     }
     const esc = (v) => this._escapeHtml(v);
 
     switch (mode) {
-      case 'list':
-        container.innerHTML = `<div class="books-list">
-          ${books
-            .map(
-              (b) => `
-            <a href="book-detail.html?id=${b.id}" class="books-list__item">
-              <div class="books-list__cover" style="background: ${window.LB_UI.bookCoverGradient(b)};">
-                ${this.bookCoverImg(b)}
-                <span>${esc(b.title.split(' ').slice(0, 2).join(' '))}</span>
-              </div>
-              <div class="books-list__main">
-                <h4>${esc(b.title)}</h4>
-                <span>${[b.author, b.year, window.LB_UI.bookCategory(b)?.name].filter(Boolean).map(esc).join(' · ')}</span>
-              </div>
-              <div class="books-list__meta">
-                ${b.available ? 'disponibile' : 'in prestito'}<br/>
-                <small>${esc(b.condition || '')}</small>
-              </div>
-            </a>`
-            )
-            .join('')}
-        </div>`;
+      case 'shelf': {
+        /* Dorsi in fila su ripiani di legno: altezza dal volume (sempre la
+           stessa per lo stesso volume), spessore dalle pagine se ci sono;
+           i volumi in prestito sono sbiaditi. Dieci dorsi per ripiano. */
+        const spine = (b) => {
+          const height = 140 + ((b.id * 37) % 45);
+          const width = b.pages
+            ? Math.max(26, Math.min(48, Math.round(b.pages / 14)))
+            : 30 + (b.id % 4) * 4;
+          const label = `${b.title}, ${b.author}${b.available ? '' : ' (in prestito)'}`;
+          return `<a href="book-detail.html?id=${b.id}" class="shelf-spine${b.available ? '' : ' shelf-spine--loan'}"
+               style="height:${height}px;width:${width}px;background:${window.LB_UI.bookCoverGradient(b)};"
+               aria-label="${esc(label)}" title="${esc(label)}"><span aria-hidden="true">${esc(b.title)}</span></a>`;
+        };
+        const rows = [];
+        for (let i = 0; i < books.length; i += 10) rows.push(books.slice(i, i + 10));
+        container.innerHTML = `<div class="shelf">${rows
+          .map((r) => `<div class="shelf__board">${r.map(spine).join('')}</div>`)
+          .join('')}</div>`;
         break;
+      }
 
-      case 'shelf':
-        container.innerHTML = `<div class="books-shelf">
-          ${books
-            .map(
-              (b) => `
-            <a href="book-detail.html?id=${b.id}" class="books-shelf__book"
-               style="background: ${window.LB_UI.bookCoverGradient(b)};"
-               title="${esc(b.title)} — ${esc(b.author)}">${esc(b.title)}</a>`
+      case 'showcase': {
+        /* Vetrina: il primo volume grande, con la descrizione; gli altri
+           in una griglia di copertine piccole */
+        const [first, ...rest] = books;
+        const desc = first.description
+          ? esc(
+              first.description.length > 320
+                ? `${first.description.slice(0, 317)}…`
+                : first.description
             )
-            .join('')}
+          : '';
+        container.innerHTML = `<div class="showcase">
+          <article class="showcase__hero">
+            <a class="showcase__cover book-card__cover book-card__cover--placeholder" href="book-detail.html?id=${first.id}"
+               style="background: ${window.LB_UI.bookCoverGradient(first)};" tabindex="-1" aria-hidden="true">
+              ${this.bookCoverImg(first, { size: 'medium' })}
+              <span class="book-card__cover-title">${esc(first.title)}</span>
+            </a>
+            <div class="showcase__text">
+              <span class="eyebrow">in vetrina</span>
+              <h3 class="showcase__title"><a href="book-detail.html?id=${first.id}">${esc(first.title)}</a></h3>
+              <p class="showcase__author">${esc(first.author)}${first.year ? `, ${first.year}` : ''}</p>
+              ${desc ? `<p class="showcase__desc">${desc}</p>` : ''}
+              <p class="showcase__status">${first.available ? 'Disponibile al prestito' : 'In prestito'}</p>
+            </div>
+          </article>
+          ${
+            rest.length
+              ? `<div class="books-grid books-grid--compact">${rest.map((b) => this.renderBookCard(b)).join('')}</div>`
+              : ''
+          }
         </div>`;
         break;
-
-      case 'timeline':
-        container.innerHTML = `<div class="books-timeline">
-          ${[...books]
-            .sort((a, b) => (a.year || 0) - (b.year || 0))
-            .map(
-              (b) => `
-            <a href="book-detail.html?id=${b.id}" class="books-timeline__item" style="text-decoration:none;display:block;">
-              <div class="books-timeline__year">${b.year || '—'}</div>
-              <div class="books-timeline__title">${esc(b.title)}</div>
-              <div class="books-timeline__author">${esc(b.author)}${window.LB_UI.bookCategory(b) ? ` — ${esc(window.LB_UI.bookCategory(b).name)}` : ''}</div>
-            </a>`
-            )
-            .join('')}
-        </div>`;
-        break;
+      }
 
       case 'grid':
       default:
-        /* renderBookCard restituisce già un <a class="book-card">.
-           Lo si avvolge nel contenitore .books-grid perché in
-           library.html #books-container è un div neutro e senza
-           la classe di griglia le card si impilerebbero a tutta
-           larghezza. */
+        /* renderBookCard restituisce gia' un <a class="book-card">: il
+           contenitore .books-grid le mette in colonne */
         container.innerHTML = `<div class="books-grid">
           ${books.map((b) => this.renderBookCard(b)).join('')}
         </div>`;
@@ -2278,7 +2278,7 @@ export const UI = {
           <span aria-hidden="true">↪</span> I miei prestiti
         </a>
         <a href="profile-setup.html" class="nav-avatar__menu-item" role="menuitem">
-          <span aria-hidden="true">⚙</span> Personalizza
+          <span aria-hidden="true">⚙</span> Personalizza profilo
         </a>
         <a href="diventa-ente.html" class="nav-avatar__menu-item" role="menuitem"
            id="nav-org-item" hidden>

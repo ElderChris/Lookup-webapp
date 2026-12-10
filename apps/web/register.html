@@ -266,7 +266,7 @@
             </div>
             <div class="wizard-panel-header__text">
               <h2>Racconta la tua libreria</h2>
-              <p>Queste informazioni compaiono sulla pagina pubblica della libreria. Potrai arricchirle e cambiare l'aspetto in seguito dalla pagina «Personalizza».</p>
+              <p>Queste informazioni compaiono sulla pagina pubblica della libreria. Potrai arricchirle in seguito dalle impostazioni del profilo e scegliere l'aspetto della libreria dalla sua pagina, con «Personalizza».</p>
             </div>
           </div>
 
@@ -287,33 +287,6 @@
               <input type="text" id="city" name="city" class="form__input"
                      required minlength="2" maxlength="150"
                      placeholder="Napoli, Vomero" autocomplete="off" />
-            </div>
-
-            <div class="form__group">
-              <span class="form__label">Tema cromatico della libreria</span>
-              <div class="theme-swatches" role="radiogroup" aria-label="Tema cromatico">
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #7a1e2b, #b08840);">
-                  <input type="radio" name="theme" value="classic" checked />
-                  <span class="theme-swatch__name">Classico</span>
-                  <span class="theme-swatch__desc">bordeaux e oro</span>
-                </label>
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #5a141f, #3d342e);">
-                  <input type="radio" name="theme" value="bordeaux" />
-                  <span class="theme-swatch__name">Bordeaux</span>
-                  <span class="theme-swatch__desc">rosso profondo</span>
-                </label>
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #6e7a5a, #b08840);">
-                  <input type="radio" name="theme" value="sage" />
-                  <span class="theme-swatch__name">Salvia</span>
-                  <span class="theme-swatch__desc">verde e oro</span>
-                </label>
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #1a1512, #6e7a5a);">
-                  <input type="radio" name="theme" value="midnight" />
-                  <span class="theme-swatch__name">Notturno</span>
-                  <span class="theme-swatch__desc">scuro</span>
-                </label>
-              </div>
-              <span class="form__help">Determina la copertina generata della tua libreria. Modificabile in seguito.</span>
             </div>
 
             <fieldset id="consent-block" class="register-consents">
@@ -958,7 +931,6 @@
           Object.assign(body, {
             bio: text('bio'),
             city: text('city'),
-            theme: form.theme.value,
           });
         }
         if (isOrg) {

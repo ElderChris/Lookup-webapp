@@ -62,9 +62,9 @@
         La tua <em style="color: var(--color-burgundy);">scrivania</em> di lettore
       </h1>
       <p style="max-width: 60ch; color: var(--color-ink-soft); margin-bottom: 2rem;">
-        Costruisci un profilo che parli per te. Scegli un'identità visiva, un
-        tema cromatico e il modo in cui i tuoi libri appariranno agli altri
-        lettori. Tutto è modificabile in ogni momento; nulla è scolpito nella pietra.
+        Nome, descrizione, posizione e sicurezza dell'account. L'aspetto della tua
+        libreria (sfondo, disposizione dei volumi, icona, volumi consigliati) si
+        cambia direttamente sulla pagina della libreria, con «Personalizza».
       </p>
 
       <div class="profile-builder">
@@ -86,14 +86,6 @@
           <div class="profile-preview__stat">
             <span>Visualizzazioni</span>
             <strong id="preview-views">0</strong>
-          </div>
-          <div class="profile-preview__stat">
-            <span>Colore</span>
-            <strong id="preview-theme">Classico</strong>
-          </div>
-          <div class="profile-preview__stat">
-            <span>Visualizzazione</span>
-            <strong id="preview-view">Griglia</strong>
           </div>
 
           <div style="margin-top: var(--sp-5); display: flex; gap: var(--sp-2); flex-wrap: wrap;">
@@ -196,122 +188,19 @@
             </form>
           </section>
 
-          <!-- =========== Tema cromatico =========== -->
-          <section class="builder-section" aria-labelledby="sec-theme">
-            <h3 id="sec-theme">Colore della libreria</h3>
+          <!-- =========== Aspetto della libreria =========== -->
+          <!-- Sfondo, disposizione dei volumi, icona e consigliati si scelgono
+               sulla pagina della libreria, con l'anteprima dal vivo -->
+          <section class="builder-section" aria-labelledby="sec-look">
+            <h3 id="sec-look">Aspetto della libreria</h3>
             <p class="builder-section__lead">
-              Quattro palette ispirate alla tradizione editoriale. Il colore scelto
-              fa da sfondo alla copertina della tua libreria e al tuo avatar.
+              Sfondo della pagina, disposizione e ordine dei volumi, icona del profilo e
+              fino a tre volumi consigliati: si scelgono sulla pagina della tua libreria,
+              vedendo subito il risultato.
             </p>
-
-            <div class="theme-swatches" role="radiogroup" aria-label="Tema cromatico">
-              <label class="theme-swatch" style="background: linear-gradient(135deg, #7a1e2b, #b08840);">
-                <input type="radio" name="theme" value="classic" checked />
-                <span class="theme-swatch__name">Classico</span>
-                <span class="theme-swatch__desc">bordeaux e oro</span>
-              </label>
-              <label class="theme-swatch" style="background: linear-gradient(135deg, #5a141f, #3d342e);">
-                <input type="radio" name="theme" value="bordeaux" />
-                <span class="theme-swatch__name">Bordeaux</span>
-                <span class="theme-swatch__desc">rosso profondo</span>
-              </label>
-              <label class="theme-swatch" style="background: linear-gradient(135deg, #6e7a5a, #b08840);">
-                <input type="radio" name="theme" value="sage" />
-                <span class="theme-swatch__name">Salvia</span>
-                <span class="theme-swatch__desc">verde e oro</span>
-              </label>
-              <label class="theme-swatch" style="background: linear-gradient(135deg, #1a1512, #6e7a5a);">
-                <input type="radio" name="theme" value="midnight" />
-                <span class="theme-swatch__name">Notturno</span>
-                <span class="theme-swatch__desc">scuro</span>
-              </label>
-            </div>
-
-            <!-- Anteprima della copertina: il disegno dipende dal tipo di
-                 libreria (persona o categoria dell'ente), il colore
-                 dal tema scelto qui sopra -->
-            <div class="cover-preview">
-              <div class="nearby-card__cover cover-preview__art" id="cover-preview" aria-hidden="true"></div>
-              <p class="cover-preview__note" id="cover-preview-note"></p>
-            </div>
-          </section>
-
-          <!-- =========== Visualizzazione libreria =========== -->
-          <!-- =========== Icona del profilo =========== -->
-          <section class="builder-section" aria-labelledby="sec-icon">
-            <h3 id="sec-icon">Icona del profilo</h3>
-            <p class="builder-section__lead" id="icon-lead">
-              Al posto dell'iniziale, nel cerchio del profilo, sulla copertina della libreria
-              e sulla mappa. Dieci icone per le persone e dieci per gli enti.
-            </p>
-            <fieldset class="icon-picker" id="icon-picker" aria-describedby="icon-lead">
-              <legend class="sr-only">Icona del profilo</legend>
-            </fieldset>
-            <p class="form__help" id="icon-photo-note" hidden>
-              Hai caricato una foto: si vede la foto. L'icona compare se la togli
-              (dal cerchio del profilo, «Rimuovi la foto»).
-            </p>
-          </section>
-
-          <section class="builder-section" aria-labelledby="sec-view">
-            <h3 id="sec-view">Modalità di visualizzazione della libreria</h3>
-            <p class="builder-section__lead">
-              Quattro modi diversi di mostrare i tuoi volumi. Scegli quello più coerente
-              con il carattere della tua collezione.
-            </p>
-
-            <div class="choice-group" role="radiogroup" aria-label="Modalità di visualizzazione libreria">
-              <label class="choice-card">
-                <input type="radio" name="view_mode" value="grid" checked />
-                <span class="choice-card__icon">▦</span>
-                <span class="choice-card__title">Griglia</span>
-                <span class="choice-card__desc">copertine in colonne</span>
-              </label>
-              <label class="choice-card">
-                <input type="radio" name="view_mode" value="list" />
-                <span class="choice-card__icon">≡</span>
-                <span class="choice-card__title">Elenco</span>
-                <span class="choice-card__desc">una riga per libro</span>
-              </label>
-              <label class="choice-card">
-                <input type="radio" name="view_mode" value="shelf" />
-                <span class="choice-card__icon">▮▮▮</span>
-                <span class="choice-card__title">Scaffale</span>
-                <span class="choice-card__desc">dorsi in fila</span>
-              </label>
-              <label class="choice-card">
-                <input type="radio" name="view_mode" value="timeline" />
-                <span class="choice-card__icon">┃</span>
-                <span class="choice-card__title">Cronologia</span>
-                <span class="choice-card__desc">per anno di pubblicazione</span>
-              </label>
-            </div>
-
-            <div class="form__group" style="margin-top: var(--sp-5);">
-              <label class="form__label" for="sort-by">Ordinamento predefinito</label>
-              <select id="sort-by" name="sort_by" class="form__select">
-                <option value="recent">Più recente prima</option>
-                <option value="title">Titolo (A → Z)</option>
-                <option value="author">Autore (A → Z)</option>
-                <option value="year">Anno di pubblicazione</option>
-              </select>
-            </div>
-
-            <!-- ANTEPRIMA DAL VIVO della modalità di visualizzazione -->
-            <div style="margin-top: var(--sp-6);">
-              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--sp-3);">
-                <h4 style="font-family: var(--font-display); font-size: 1.2rem; margin: 0; color: var(--color-ink);">
-                  Anteprima dal vivo
-                </h4>
-                <span style="font-size: var(--fs-xs); color: var(--color-ink-soft); font-style: italic;">
-                  così appariranno i tuoi libri
-                </span>
-              </div>
-              <div id="library-preview"
-                   style="border: 1px dashed var(--color-line); padding: var(--sp-4); border-radius: var(--radius); background: var(--color-paper-dark);">
-                <!-- Renderizzato dinamicamente in base a view_mode -->
-              </div>
-            </div>
+            <a class="btn btn--ghost" id="customize-link" href="library.html">
+              <span aria-hidden="true">✎</span> Personalizza la libreria
+            </a>
           </section>
 
           <!-- =========== Posizione =========== -->
@@ -636,26 +525,8 @@
       const orgForm = document.getElementById('org-form');
       document.getElementById('preview-type').textContent = isOrg ? 'Ente' : 'Persona';
 
-      /* ----- Icona del profilo: l'iniziale o una delle dieci del set del
-         tipo di account (persona o ente) ----- */
-      const iconPicker = document.getElementById('icon-picker');
-      const iconOptions = [['', 'Iniziale', null], ...window.LB_UI.profileIconsFor(currentUser.accountType)];
-      iconPicker.insertAdjacentHTML('beforeend', iconOptions.map(([key, label]) => `
-        <div class="icon-picker__opt">
-          <input type="radio" name="avatar_icon" id="icon-${key || 'iniziale'}" value="${key}" />
-          <label for="icon-${key || 'iniziale'}">
-            <span class="icon-picker__swatch" aria-hidden="true">${key
-              ? window.LB_UI.profileIconSvg(key, currentUser.accountType)
-              : UI._escapeHtml((currentUser.displayName || '?').trim()[0].toUpperCase())}</span>
-            ${UI._escapeHtml(label)}
-          </label>
-        </div>`).join(''));
-      const currentIcon = window.LB_UI.profileIconSvg(myProfile.avatarIcon, currentUser.accountType)
-        ? myProfile.avatarIcon
-        : '';
-      iconPicker.querySelector(`input[value="${currentIcon}"]`).checked = true;
-      document.getElementById('icon-photo-note').hidden = !myProfile.avatarUrl;
-      const selectedIcon = () => iconPicker.querySelector('input:checked')?.value || null;
+      document.getElementById('customize-link').href =
+        `library.html?id=${encodeURIComponent(userId)}&personalizza=1`;
       document.getElementById('org-switch').hidden = isOrg || !!currentUser.isAdmin;
       if (isOrg) {
         document.getElementById('org-section').hidden = false;
@@ -674,37 +545,6 @@
         document.getElementById('org-hours').value = org.openingHours || '';
       }
 
-      // Scelte a pulsanti: tema, modalità di visualizzazione
-      function setRadio(name, value) {
-        const r = document.querySelector(`input[name="${name}"][value="${value}"]`);
-        if (r) r.checked = true;
-      }
-      setRadio('theme',        prefs.theme);
-      setRadio('view_mode',    prefs.viewMode);
-      document.getElementById('sort-by').value = prefs.sortBy;
-
-      /* ----- Anteprima della copertina -----
-         Disegno del tipo di libreria (per gli enti segue la categoria scelta
-         qui sopra, anche prima di salvare) sul colore del tema scelto. */
-      function paintCoverPreview() {
-        const theme = document.querySelector('input[name="theme"]:checked').value;
-        const orgCategory = isOrg ? document.getElementById('org-category').value : null;
-        const { themeClass, design } =
-          window.LB_UI.libraryCoverData(currentUser, { theme }, { orgCategory });
-        const box = document.getElementById('cover-preview');
-        box.className = `nearby-card__cover cover-preview__art ${themeClass}`;
-        box.innerHTML = `<svg class="nearby-card__art" viewBox="0 0 200 140"
-            preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-            ${design.render()}</svg>`;
-        document.getElementById('cover-preview-note').innerHTML =
-          `Il disegno indica il tipo di libreria: <strong>${UI._escapeHtml(design.name)}</strong>.` +
-          (isOrg ? ' Segue la categoria indicata nei dati dell\'ente.' : '');
-      }
-      paintCoverPreview();
-      document.querySelectorAll('input[name="theme"]').forEach((r) =>
-        r.addEventListener('change', paintCoverPreview));
-      if (isOrg) document.getElementById('org-category').addEventListener('change', paintCoverPreview);
-
       /* ----- Validazione live sul form identità ----- */
       if (isOrg) UI.attachLiveValidation(orgForm);
       UI.attachLiveValidation(document.getElementById('identity-form'), {
@@ -716,137 +556,23 @@
         }
       });
 
-      /* ----- Etichette leggibili per l'anteprima ----- */
-      const themeLabels = {
-        classic: 'Classico',  bordeaux: 'Bordeaux',
-        sage:    'Salvia',    midnight: 'Notturno'
-      };
-      const viewLabels = {
-        grid: 'Griglia',  list: 'Elenco',
-        shelf: 'Scaffale', timeline: 'Cronologia'
-      };
-
-      const themeColors = {
-        classic:  ['#7a1e2b', '#b08840'],
-        bordeaux: ['#5a141f', '#3d342e'],
-        sage:     ['#6e7a5a', '#b08840'],
-        midnight: ['#1a1512', '#6e7a5a']
-      };
-
       /* ----- Aggiornamento anteprima ---------------------------------
-         Ogni cambiamento dei campi rinfresca il pannello sinistro
-         e l'anteprima della libreria in tempo reale. */
+         Nome, avatar (foto, icona o iniziale nel colore della libreria) e
+         numeri reali dell'utente. */
       function updatePreview() {
         const name  = document.getElementById('display-name').value || 'Lettore Anonimo';
-        const theme = document.querySelector('input[name="theme"]:checked').value;
-        const viewMode = document.querySelector('input[name="view_mode"]:checked').value;
-
-        // Avatar: la foto, l'icona scelta o l'iniziale, nel colore scelto
         const avatar = document.getElementById('preview-avatar');
         avatar.innerHTML = window.LB_UI.avatarInner({
           displayName: name,
           avatarUrl: myProfile.avatarUrl,
-          avatarIcon: selectedIcon(),
+          avatarIcon: myProfile.avatarIcon,
           accountType: currentUser.accountType,
         }, { imgClass: 'profile-preview__img' });
-        const [c1, c2] = themeColors[theme];
-        avatar.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
-        // Le icone da scegliere sullo stesso colore
-        document.querySelectorAll('.icon-picker__swatch').forEach((sw) => {
-          sw.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
-        });
-
-        // Testo
+        avatar.className = `profile-preview__avatar cover--${prefs.theme || 'classic'}`;
         document.getElementById('preview-name').textContent = name;
-        document.getElementById('preview-theme').textContent = themeLabels[theme];
-        document.getElementById('preview-view').textContent  = viewLabels[viewMode];
-
-        // Statistiche reali dell'utente (libri caricati all'avvio)
         document.getElementById('preview-books').textContent = userBooks.length;
         document.getElementById('preview-views').textContent =
           userBooks.reduce((s, b) => s + (b.viewCount || 0), 0).toLocaleString('it-IT');
-
-        // Anteprima della libreria nella modalità scelta
-        renderLibraryPreview(viewMode, userBooks);
-      }
-
-      /** Renderizza l'anteprima della libreria nella modalità scelta
-          (BookDto del server; copertine come nella pagina della libreria) */
-      function renderLibraryPreview(mode, books) {
-        const container = document.getElementById('library-preview');
-
-        if (!books.length) {
-          container.innerHTML = `<p style="color: var(--color-ink-soft); font-style: italic; text-align: center; padding: var(--sp-4);">
-            Non hai ancora pubblicato libri. Aggiungi i tuoi primi volumi per vedere l'anteprima.
-          </p>`;
-          return;
-        }
-
-        const esc = (v) => UI._escapeHtml(v);
-        const cover = (b) => window.LB_UI.bookCoverGradient(b);
-        const genre = (b) => window.LB_UI.bookCategory(b)?.name || '';
-        // Limita a 6 libri di anteprima
-        const sample = books.slice(0, 6);
-
-        switch (mode) {
-
-          case 'grid':
-            container.innerHTML = `<div class="books-grid">
-              ${sample.map(b => `
-                <div class="book-card">
-                  <div class="book-card__cover book-card__cover--placeholder"
-                       style="background: ${cover(b)};">${esc(b.title)}</div>
-                  <span class="book-card__category">${esc(genre(b))}</span>
-                  <h3 class="book-card__title">${esc(b.title)}</h3>
-                  <p class="book-card__author">${esc(b.author)}${b.year ? `, ${b.year}` : ''}</p>
-                </div>`).join('')}
-            </div>`;
-            break;
-
-          case 'list':
-            container.innerHTML = `<div class="books-list">
-              ${sample.map(b => `
-                <div class="books-list__item">
-                  <div class="books-list__cover" style="background: ${cover(b)};">
-                    ${esc(b.title.split(' ').slice(0, 2).join(' '))}
-                  </div>
-                  <div class="books-list__main">
-                    <h4>${esc(b.title)}</h4>
-                    <span>${[b.author, b.year, genre(b)].filter(Boolean).map(esc).join(' · ')}</span>
-                  </div>
-                  <div class="books-list__meta">
-                    ${b.viewCount || 0} visualizzazioni<br/>
-                    <small>${esc(b.condition || '')}</small>
-                  </div>
-                </div>`).join('')}
-            </div>`;
-            break;
-
-          case 'shelf':
-            container.innerHTML = `<div class="books-shelf">
-              ${sample.map(b => `
-                <div class="books-shelf__book"
-                     style="background: ${cover(b)};"
-                     title="${esc(b.title)} — ${esc(b.author)}">
-                  ${esc(b.title)}
-                </div>`).join('')}
-            </div>`;
-            break;
-
-          case 'timeline': {
-            // Ordine cronologico dal più antico al più recente
-            const sorted = [...sample].sort((a, b) => (a.year || 0) - (b.year || 0));
-            container.innerHTML = `<div class="books-timeline">
-              ${sorted.map(b => `
-                <div class="books-timeline__item">
-                  <div class="books-timeline__year">${b.year || '—'}</div>
-                  <div class="books-timeline__title">${esc(b.title)}</div>
-                  <div class="books-timeline__author">${esc(b.author)}${genre(b) ? ` — ${esc(genre(b))}` : ''}</div>
-                </div>`).join('')}
-            </div>`;
-            break;
-          }
-        }
       }
 
       /* ----- Listeners ----- */
@@ -882,19 +608,13 @@
         const bio = document.getElementById('bio').value.trim();
         const city = document.getElementById('city').value.trim();
 
-        const newPrefs = {
-          viewMode: document.querySelector('input[name="view_mode"]:checked').value,
-          theme: document.querySelector('input[name="theme"]:checked').value,
-          sortBy: document.getElementById('sort-by').value,
-        };
-
         // Salvataggio sul server: profilo e preferenze
         const saveBtn = document.getElementById('save-btn');
         saveBtn.disabled = true;
         try {
           // Livello di privacy sempre; coordinate solo se cambiate
           const profilePatch = {
-            displayName, bio, city, locationPrecision: selectedPrecision(), avatarIcon: selectedIcon(),
+            displayName, bio, city, locationPrecision: selectedPrecision(),
           };
           if (isOrg) {
             // Facoltativi vuoti = cancellati (null); obbligatori controllati sopra
@@ -916,7 +636,6 @@
           }
           await window.LB_API.users.updateMe(profilePatch);
           locationChanged = false;
-          await window.LB_API.prefs.updateMe(newPrefs);
           // Nome nella barra di navigazione aggiornato subito
           await window.LB_UI.refreshCurrentUser();
           if (UI._refreshAvatar) UI._refreshAvatar();

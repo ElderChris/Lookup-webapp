@@ -67,10 +67,15 @@ export const UpdateOrgProfileBody = z
 // -----------------------------------------------------------------------------
 
 /** DTO letto dal backend (allineato al modello Prisma UserPreference) */
+const Background = z.enum(['carta', 'quaderno', 'legno', 'damasco', 'mappa', 'lino', 'notte']);
+const ViewMode = z.enum(['grid', 'shelf', 'showcase']);
+
 export const UserPreferencesDto = z.object({
   userId: UserId,
-  viewMode: z.enum(['grid', 'list', 'shelf', 'timeline']).default('grid'),
+  viewMode: ViewMode.default('grid'),
+  // Colore della copertina: ricavato dallo sfondo, non si sceglie
   theme: z.enum(['classic', 'bordeaux', 'sage', 'midnight']).default('classic'),
+  background: Background.default('carta'),
   sortBy: z.enum(['recent', 'title', 'author', 'year']).default('recent'),
   updatedAt: IsoDateTime,
 });
@@ -78,9 +83,25 @@ export const UserPreferencesDto = z.object({
 /** Body per patchare le proprie preferenze */
 export const UpdatePrefsBody = z
   .object({
-    viewMode: z.enum(['grid', 'list', 'shelf', 'timeline']).optional(),
-    theme: z.enum(['classic', 'bordeaux', 'sage', 'midnight']).optional(),
+    viewMode: ViewMode.optional(),
+    background: Background.optional(),
     sortBy: z.enum(['recent', 'title', 'author', 'year']).optional(),
+  })
+  .strict();
+
+/** Body dei volumi consigliati (fino a 3) */
+export const UpdatePicksBody = z
+  .object({
+    picks: z
+      .array(
+        z
+          .object({
+            bookId: z.number().int().positive(),
+            note: z.string().max(160).nullable().optional(),
+          })
+          .strict()
+      )
+      .max(3),
   })
   .strict();
 
@@ -183,6 +204,14 @@ export const LibraryDataDto = z.object({
     avgRatingReceived: z.number().min(0).max(5).nullable(),
   }),
   isFollowing: z.boolean().nullable(), // null se guest, altrimenti se il current user segue questo utente
+  // «Consigliati da…»: fino a 3 volumi con una breve descrizione
+  picks: z.array(
+    z.object({
+      position: z.number().int().min(1).max(3),
+      note: z.string().nullable(),
+      book: z.any(),
+    })
+  ),
 });
 
 // -----------------------------------------------------------------------------
