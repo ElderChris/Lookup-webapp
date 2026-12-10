@@ -198,7 +198,7 @@
               fino a tre volumi consigliati: si scelgono sulla pagina della tua libreria,
               vedendo subito il risultato.
             </p>
-            <a class="btn btn--ghost" id="customize-link" href="library.html">
+            <a class="btn btn--ghost" id="customize-link" href="library.html" hidden>
               <span aria-hidden="true">✎</span> Personalizza la libreria
             </a>
           </section>
@@ -525,8 +525,10 @@
       const orgForm = document.getElementById('org-form');
       document.getElementById('preview-type').textContent = isOrg ? 'Ente' : 'Persona';
 
-      document.getElementById('customize-link').href =
-        `library.html?id=${encodeURIComponent(userId)}&personalizza=1`;
+      // Il link compare solo con l'indirizzo della propria libreria
+      const customizeLink = document.getElementById('customize-link');
+      customizeLink.href = `library.html?id=${encodeURIComponent(userId)}&personalizza=1`;
+      customizeLink.hidden = false;
       document.getElementById('org-switch').hidden = isOrg || !!currentUser.isAdmin;
       if (isOrg) {
         document.getElementById('org-section').hidden = false;

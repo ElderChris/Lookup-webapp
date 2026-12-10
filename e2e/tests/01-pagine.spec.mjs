@@ -1084,8 +1084,21 @@ test.describe('pagine da amministratore', () => {
     await expect(feed.locator('a:not(.book-card)')).toHaveCount(0);
     const first = cards.first();
     await expect(first.locator('.book-card__status')).toHaveText('disponibile');
+    // Disponibilita' in alto a sinistra sulla copertina
+    const cover = await first.locator('.book-card__cover').boundingBox();
+    const status = await first.locator('.book-card__status').boundingBox();
+    expect(status.x).toBeLessThan(cover.x + cover.width / 2);
+    expect(status.y).toBeLessThan(cover.y + cover.height / 4);
     if (data[0].distanceMeters != null) {
-      await expect(first.locator('.book-card__distance')).not.toHaveText('');
+      // La distanza si legge intera: nella riga del quartiere, non tagliata
+      const distance = first.locator('.book-card__distance');
+      await expect(distance).toHaveText(/^\d+(,\d)? (km|m)$/);
+      const d = await distance.boundingBox();
+      const meta = await first.locator('.book-card__meta').boundingBox();
+      expect(d.x + d.width).toBeLessThanOrEqual(meta.x + meta.width + 0.5);
+      expect(d.y).toBeGreaterThanOrEqual(meta.y);
+      expect(d.y + d.height).toBeLessThanOrEqual(meta.y + meta.height + 0.5);
+      expect(await distance.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     }
     await expect(page.locator('#for-you-more')).toBeHidden();
     // Per chi ha fatto l'accesso niente «Libri in evidenza» e niente schede delle librerie

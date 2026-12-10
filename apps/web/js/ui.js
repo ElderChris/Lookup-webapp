@@ -884,17 +884,22 @@ export const UI = {
         ? this.formatDistance(book.distanceMeters)
         : '';
     const pin = `<svg class="book-card__pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 1 1 12 0c0 5.5-6 11-6 11z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2" fill="currentColor"/></svg>`;
+    // Il quartiere si accorcia con i puntini, la distanza resta sempre intera
     const place =
       city || distance
-        ? `<span class="book-card__place" title="${esc(fullCity)}">${pin}${esc(city)}${
+        ? `<span class="book-card__place" title="${esc(fullCity)}">${pin}${
+            city ? `<span class="book-card__city">${esc(city)}</span>` : ''
+          }${
             distance
-              ? `${city ? ' · ' : ''}<span class="book-card__distance">${esc(distance)}</span>`
+              ? `${city ? '<span class="book-card__sep" aria-hidden="true">·</span>' : ''}<span class="book-card__distance">${esc(distance)}</span>`
               : ''
           }</span>`
-        : '<span></span>';
+        : '';
+    // Disponibilita' (ed eventuale «Novità») in alto a sinistra sulla copertina
+    const status = `<span class="book-card__status">${book.available ? 'disponibile' : 'in prestito'}</span>`;
     return `
       <a href="book-detail.html?id=${book.id}" class="${cardClasses.join(' ')}">
-        ${recentBadge}
+        <span class="book-card__flags">${status}${recentBadge}</span>
         ${likeChip}
         <div class="book-card__cover book-card__cover--placeholder" ${coverStyle}>
           ${coverImg}
@@ -903,10 +908,7 @@ export const UI = {
         ${category ? `<span class="book-card__category">${esc(category.name)}</span>` : ''}
         <h3 class="book-card__title">${esc(book.title)}</h3>
         <p class="book-card__author">${esc(book.author)}${yearPart}</p>
-        <div class="book-card__meta">
-          ${place}
-          <span class="book-card__status">${book.available ? 'disponibile' : 'in prestito'}</span>
-        </div>
+        ${place ? `<div class="book-card__meta">${place}</div>` : ''}
       </a>`;
   },
 
