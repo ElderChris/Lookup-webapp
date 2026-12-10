@@ -324,6 +324,11 @@ rispettive licenze, incluse nelle loro cartelle.
   proposti a chi pubblica: [Open Library](https://openlibrary.org) (dati CC0)
   e [Google Books](https://books.google.it), chiesti dal server di Lookup e
   conservati in cache per qualche giorno.
+- **Foto del profilo dei lettori nei dati di prova**: volti generati da
+  [This Person Does Not Exist](https://thispersondoesnotexist.com) (immagini
+  create da una rete generativa, non ritraggono persone reali), scaricati una
+  volta con `apps/api/scripts/volti-seed.mjs` in
+  `apps/api/prisma/seed-assets/avatars/`.
 - **Lettore dei codici a barre**: [barcode-detector](https://github.com/Sec-ant/barcode-detector)
   e [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT), build in
   WebAssembly di [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp)

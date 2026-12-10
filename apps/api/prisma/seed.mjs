@@ -18,6 +18,8 @@
 import { CATEGORIES } from './taxonomy.mjs';
 import { createPrismaClient } from '../src/lib/prismaClient.js';
 import { hashPassword } from 'better-auth/crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { THEME_OF_BACKGROUND } from '../src/lib/appearance.js';
 
 const prisma = createPrismaClient();
 
@@ -250,6 +252,124 @@ const ORG_PROFILES = [
 // Library e SBN). L'anno della prima pubblicazione dell'opera, se serve, sta
 // nella descrizione. Con l'ISBN la copertina arriva da Open Library o, se li'
 // manca, da Google Books.
+// -----------------------------------------------------------------------------
+// Aspetto delle librerie: ogni libreria con una combinazione diversa di
+// sfondo, disposizione e ordine dei volumi, icona del profilo e volumi
+// consigliati (con una breve descrizione), come le sceglierebbe chi la cura
+// dal pannello «Personalizza». Il colore della copertina viene dallo sfondo.
+// -----------------------------------------------------------------------------
+const APPEARANCE = {
+  usr_chiara: {
+    background: 'quaderno',
+    viewMode: 'showcase',
+    sortBy: 'title',
+    avatarIcon: 'occhiali',
+    picks: [
+      [2, 'Il romanzo che rileggo ogni inverno: Gadda chiede pazienza e la ripaga tutta.'],
+      [3, 'Breve e durissimo, la Sicilia vista da un treno: si legge in un pomeriggio.'],
+    ],
+  },
+  usr_marco: {
+    background: 'notte',
+    viewMode: 'shelf',
+    sortBy: 'author',
+    avatarIcon: 'lampada',
+    picks: [
+      [5, 'Il primo Montalbano: Vigàta, il commissario e una Sicilia che si sente in ogni pagina.'],
+      [4, "Per chi vuole cominciare con il noir scandinavo: lento all'inizio, poi non si lascia."],
+    ],
+  },
+  usr_anna: {
+    background: 'damasco',
+    viewMode: 'showcase',
+    sortBy: 'year',
+    avatarIcon: 'poltrona',
+    picks: [[7, "Un'edizione di famiglia, letta a voce alta per generazioni."]],
+  },
+  usr_luca: {
+    background: 'mappa',
+    viewMode: 'grid',
+    sortBy: 'recent',
+    avatarIcon: 'libro',
+    picks: [
+      [10, 'La Napoli vera raccontata da Matilde Serao: attualissimo.'],
+      [9, 'Croce per capire da dove viene il Mezzogiorno.'],
+    ],
+  },
+  usr_giulia: {
+    background: 'lino',
+    viewMode: 'shelf',
+    sortBy: 'title',
+    avatarIcon: 'piuma',
+    picks: [
+      [11, 'Montale giovane, il mare della Liguria in ogni verso.'],
+      [12, 'Rilke nella traduzione che preferisco: da leggere piano.'],
+    ],
+  },
+  usr_roberto: {
+    background: 'carta',
+    viewMode: 'grid',
+    sortBy: 'year',
+    avatarIcon: 'luna',
+    picks: [[14, 'Il classico delle distopie: oggi fa ancora più paura.']],
+  },
+  usr_biblio_sanita: {
+    background: 'legno',
+    viewMode: 'showcase',
+    sortBy: 'recent',
+    avatarIcon: 'colonnato',
+    picks: [
+      [15, "La storia del nostro quartiere raccontata da chi l'ha cambiato."],
+      [16, 'Il romanzo di Goliarda Sapienza, il più richiesto della biblioteca.'],
+    ],
+  },
+  usr_lettori_erranti: {
+    background: 'mappa',
+    viewMode: 'grid',
+    sortBy: 'title',
+    avatarIcon: 'lanterna',
+    picks: [[17, 'Montagna, amicizia e silenzio: il libro che fa girare di più fra i soci.']],
+  },
+  usr_libreria_spacca: {
+    background: 'damasco',
+    viewMode: 'shelf',
+    sortBy: 'author',
+    avatarIcon: 'bottega',
+    picks: [
+      [19, 'Calvino per chi ama le città: ognuna è un capitolo.'],
+      [18, 'Un libro necessario, scritto a pochi passi da qui.'],
+    ],
+  },
+  usr_centro_mezzo: {
+    background: 'legno',
+    viewMode: 'showcase',
+    sortBy: 'year',
+    avatarIcon: 'scaffale',
+    picks: [[20, 'Il grande romanzo del Sud: la famiglia Uzeda e il potere che non cambia.']],
+  },
+  usr_admin: {
+    background: 'carta',
+    viewMode: 'grid',
+    sortBy: 'recent',
+    avatarIcon: null,
+    picks: [],
+  },
+};
+
+// Foto del profilo delle persone (volti generati da thispersondoesnotexist.com,
+// 256×256 JPEG): prisma/seed-assets/avatars/<id utente>.jpg. Se il file
+// manca resta l'icona del profilo.
+const AVATAR_DIR = new URL('./seed-assets/avatars/', import.meta.url);
+function seedAvatar(userId) {
+  const file = new URL(`${userId}.jpg`, AVATAR_DIR);
+  if (!existsSync(file)) return {};
+  const data = readFileSync(file).toString('base64');
+  return {
+    avatarDataUrl: `data:image/jpeg;base64,${data}`,
+    avatarUrl: `/api/users/${userId}/avatar?v=seed`,
+  };
+}
+
 const BOOKS = [
   // Narrativa italiana — Chiara Morandi (1)
   {
@@ -670,7 +790,15 @@ async function main() {
   for (const u of USERS) {
     // setto emailVerified: true di default per i seed users
     // (in produzione arriva via link email dopo signup)
-    await prisma.user.create({ data: { ...u, emailVerified: true } });
+    const look = APPEARANCE[u.id] || {};
+    await prisma.user.create({
+      data: {
+        ...u,
+        emailVerified: true,
+        avatarIcon: look.avatarIcon ?? null,
+        ...(u.accountType === 'person' ? seedAvatar(u.id) : {}),
+      },
+    });
   }
 
   // 4b. Account credential per Better Auth (accesso con password)
@@ -706,16 +834,17 @@ async function main() {
     await prisma.organizationProfile.create({ data: o });
   }
 
-  // 6. Preferenze utente: gli enti sullo sfondo di legno (copertina bordeaux),
-  // le persone sulla carta (bordeaux e oro), come nelle versioni precedenti
+  // 6. Preferenze utente: l'aspetto scelto per ciascuna libreria
   console.log(`⚙️  Inserimento preferenze utente...`);
   for (const u of USERS) {
-    const org = u.accountType === 'organization';
+    const look = APPEARANCE[u.id] || { background: 'carta', viewMode: 'grid', sortBy: 'recent' };
     await prisma.userPreference.create({
       data: {
         userId: u.id,
-        background: org ? 'legno' : 'carta',
-        theme: org ? 'bordeaux' : 'classic',
+        background: look.background,
+        theme: THEME_OF_BACKGROUND[look.background],
+        viewMode: look.viewMode,
+        sortBy: look.sortBy,
       },
     });
   }
@@ -736,6 +865,13 @@ async function main() {
       },
     });
   }
+
+  // 7a. Volumi consigliati («Consigliati da …»)
+  const picks = Object.entries(APPEARANCE).flatMap(([userId, look]) =>
+    look.picks.map(([bookId, note], i) => ({ userId, bookId, note, position: i + 1 }))
+  );
+  console.log(`⭐ Inserimento ${picks.length} volumi consigliati...`);
+  await prisma.libraryPick.createMany({ data: picks });
 
   // 7b. Post (i follow li crea chi prova l'applicazione)
   console.log(`📝 Inserimento ${POSTS.length} post...`);
