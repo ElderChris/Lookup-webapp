@@ -529,39 +529,11 @@
 
       /* ----- HOME PERSONALIZZATA (utenti autenticati) -----
          Benvenuto, librerie vicine come storie (js/stories.js) e la
-         selezione di volumi per te, che si allunga scorrendo. Ogni tanto
-         nella selezione compare la scheda di una libreria vicina. */
+         selezione di volumi per te, che si allunga scorrendo. */
       const offline = `<p style="color:var(--color-ink-soft);font-style:italic;">
         Server non raggiungibile: riprova tra poco.</p>`;
       const PAGE = 24;
-      const SPOT_EVERY = 8;          // una scheda di libreria ogni 8 volumi
-      const SPOT_FIRST = 6;          // la prima dopo i primi 6
-      const feedState = { offset: 0, total: 0, shown: 0, loading: false, spots: [], observer: null };
-
-      function spotHtml(story) {
-        const l = story.library;
-        const esc = (v) => UI._escapeHtml(v);
-        const { themeClass, design } = window.LB_UI.libraryCoverData(l, { theme: l.theme });
-        const type = l.accountType === 'organization'
-          ? window.LB_UI.orgCategoryLabel(l.orgCategory) : 'Libreria personale';
-        const dist = l.distanceKm != null ? ` · ${UI.formatDistance(l.distanceKm * 1000)}` : '';
-        const books = story.preview.slice(0, 3).map((b) => `
-          <div class="book-card__cover book-card__cover--placeholder" style="background: ${window.LB_UI.bookCoverGradient(b)};">
-            ${UI.bookCoverImg(b)}<span class="book-card__cover-title">${esc(b.title)}</span>
-          </div>`).join('');
-        return `<a class="library-spot" href="library.html?id=${encodeURIComponent(l.id)}">
-            <span class="library-spot__art ${themeClass}" aria-hidden="true">
-              <svg viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${design.render()}</svg>
-            </span>
-            <span class="library-spot__body">
-              <span class="eyebrow">${esc(type)}${esc(dist)}</span>
-              <span class="library-spot__name">${esc(l.displayName)}</span>
-              ${l.bio ? `<span class="library-spot__bio">${esc(l.bio)}</span>` : ''}
-              <span class="library-spot__books" aria-hidden="true">${books}</span>
-              <span class="library-spot__cta">Visita la libreria</span>
-            </span>
-          </a>`;
-      }
+      const feedState = { offset: 0, total: 0, loading: false, observer: null };
 
       async function loadForYou() {
         const box = document.getElementById('for-you');
@@ -595,15 +567,7 @@
             <a href="explore.html" class="btn btn--ghost">Esplora la mappa</a>
           </div>`;
         } else {
-          const parts = [];
-          for (const b of res.data) {
-            parts.push(UI.renderBookCard(b, null, { distance: true }));
-            feedState.shown += 1;
-            const n = feedState.shown;
-            if (n >= SPOT_FIRST && (n - SPOT_FIRST) % SPOT_EVERY === 0 && feedState.spots.length) {
-              parts.push(spotHtml(feedState.spots.shift()));
-            }
-          }
+          const parts = res.data.map((b) => UI.renderBookCard(b, null, { distance: true }));
           if (first) box.innerHTML = parts.join('');
           else box.insertAdjacentHTML('beforeend', parts.join(''));
           if (!first) status.textContent = `Altri ${res.data.length} volumi nella selezione.`;
@@ -616,12 +580,8 @@
         if (done) feedState.observer?.disconnect();
       }
 
-      function startForYou(stories) {
-        // Schede di libreria: le vicine con almeno due volumi da mostrare
-        feedState.spots = stories.filter((s) => s.preview.length >= 2)
-          .sort((a, b) => (a.library.distanceKm ?? 1e9) - (b.library.distanceKm ?? 1e9));
+      function startForYou() {
         feedState.offset = 0;
-        feedState.shown = 0;
         loadForYou();
         const more = document.getElementById('for-you-more');
         more.onclick = loadForYou;
@@ -681,7 +641,7 @@
           storiesBox.removeAttribute('aria-busy');
           storiesBox.innerHTML = `<li>${offline}</li>`;
         }
-        startForYou(stories);
+        startForYou();
       }
       renderPersonalizedHome();
 

@@ -3542,10 +3542,11 @@ a:hover { color: var(--color-burgundy-dk); }
    raggiungibile dal pulsante "mi piace" (per ricevere l'avviso quando
    torna disponibile), ma il link contenitore è disattivato. */
 .book-card--unavailable {
-  filter: grayscale(0.7) opacity(0.55);
   pointer-events: none;
   cursor: not-allowed;
 }
+/* La scheda resta leggibile: si spegne la copertina, non il testo */
+.book-card--unavailable .book-card__cover { filter: grayscale(0.75) brightness(0.8); }
 .book-card--unavailable .like-chip { pointer-events: auto; }     /* cuore ancora attivabile */
 
 /* Titolo di fallback sulla copertina (quando l'immagine OL non arriva) */
@@ -7894,32 +7895,8 @@ body.is-offline .offline-badge {
   .books-grid--feed .book-card__meta { flex-direction: column; gap: 2px; font-size: 0.62rem; }
   .books-grid--feed .book-card__category { display: none; }
 }
-.book-card__distance { color: var(--color-burgundy); white-space: nowrap; }
 .feed-more { display: block; margin: var(--sp-8) auto 0; }
 .feed-end { text-align: center; color: var(--color-ink-soft); font-style: italic; margin-top: var(--sp-6); }
-
-/* ---- Scheda di una libreria vicina dentro la selezione ---- */
-.library-spot {
-  grid-column: span 2;
-  display: grid; grid-template-columns: 1fr 1.2fr;
-  background: var(--color-paper); border: 1px solid var(--color-line); border-radius: var(--radius-md);
-  overflow: hidden; color: inherit; text-decoration: none;
-}
-.library-spot__art { position: relative; min-height: 220px; color: rgba(244, 239, 230, 0.92); }
-.library-spot__art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.library-spot__body { padding: var(--sp-4); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.library-spot__name { font-family: var(--font-display); font-size: 1.4rem; font-weight: 500; line-height: 1.1; margin: 0; }
-.library-spot__bio { margin: 0; font-size: var(--fs-sm); color: var(--color-ink-soft); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.library-spot__books { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
-.library-spot__books .book-card__cover { width: 54px; }
-.library-spot__books .book-card__cover-title { font-size: 0.5rem; padding: 2px; }
-.library-spot__cta { align-self: flex-start; font-size: var(--fs-sm); color: var(--color-burgundy); border-bottom: 1px solid currentColor; }
-.library-spot:hover .library-spot__cta { color: var(--color-burgundy-dk); }
-.library-spot:focus-visible { outline: 2px solid var(--color-burgundy); outline-offset: 3px; }
-@media (max-width: 640px) {
-  .library-spot { grid-template-columns: 1fr; }
-  .library-spot__art { min-height: 110px; }
-}
 
 /* ---- Pagina «I tuoi preferiti»: disponibili e in prestito ---- */
 .favorites-sub {
@@ -8186,4 +8163,66 @@ body.is-offline .offline-badge {
 @media (max-width: 640px) {
   .customize { margin: auto 0 0; width: 100vw; height: 78vh; height: 78dvh; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(26, 21, 18, 0.2); }
   .customize__swatches { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* =====================================================================
+   56. Scheda del volume su carta scura: informazioni a colori (genere
+       bordeaux, quartiere oro, distanza bordeaux in basso a destra),
+       disponibilita' in alto a sinistra sulla copertina
+   ===================================================================== */
+.book-card {
+  gap: var(--sp-2);
+  padding: 10px 10px 12px;
+  background: linear-gradient(180deg, #e6dcc8, #ddd1b8);
+  color: var(--color-ink);
+  border: 1px solid #cdbf9f;
+  border-radius: 6px;
+  box-shadow: 0 10px 22px -16px rgba(26, 21, 18, 0.55);
+}
+.book-card:focus-visible { outline: 2px solid var(--color-burgundy); outline-offset: 3px; }
+.book-card .book-card__cover { border-radius: 3px; box-shadow: 0 8px 18px -8px rgba(26, 21, 18, 0.6); }
+.book-card .book-card__category {
+  align-self: flex-start; margin-top: var(--sp-1);
+  padding: 2px 7px; border: 0; border-radius: 3px;
+  font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.08em;
+  color: var(--color-paper); background: var(--color-burgundy);
+}
+.book-card .book-card__title { color: var(--color-ink); margin-top: 2px; }
+.book-card .book-card__author { color: var(--color-ink-soft); }
+.book-card .book-card__meta {
+  margin-top: auto; padding-top: var(--sp-2);
+  border-top: 1px solid rgba(26, 21, 18, 0.14);
+  font-size: 0.74rem; letter-spacing: 0; text-align: left; text-transform: none;
+}
+/* Quartiere a sinistra (si accorcia), distanza a destra (sempre intera) */
+.book-card .book-card__meta { flex-direction: row; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+.book-card__place {
+  display: flex; align-items: center; gap: 4px; min-width: 0;
+  white-space: nowrap; color: var(--color-gold-text); font-weight: 500;
+}
+.book-card__city { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.book-card__pin { width: 12px; height: 12px; flex: none; }
+.book-card__distance {
+  flex: none; margin-left: auto; white-space: nowrap;
+  font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600;
+  color: var(--color-burgundy);
+}
+/* Disponibilita' (e «Novità») in alto a sinistra, sopra la copertina */
+.book-card__flags {
+  position: absolute; top: 16px; left: 16px; z-index: 3;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  max-width: calc(100% - 70px); pointer-events: none;
+}
+.book-card__status {
+  padding: 2px 8px; border-radius: 999px;
+  font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--color-sage-text); color: var(--color-paper);
+  box-shadow: 0 2px 6px rgba(26, 21, 18, 0.3);
+}
+.book-card--unavailable .book-card__status { background: #5f574d; }
+.book-card__flags .book-card__recent-badge { position: static; font-size: 0.6rem; padding: 2px 8px; }
+@media (max-width: 640px) {
+  .book-card__flags { top: 12px; left: 12px; }
+  .books-grid--feed .book-card .book-card__meta { flex-direction: row; font-size: 0.66rem; }
+  .book-card__distance { font-size: 0.68rem; }
 }

@@ -873,17 +873,30 @@ export const UI = {
       ? '<span class="book-card__recent-badge" aria-label="Aggiunto di recente">✦ Novità</span>'
       : '';
     const yearPart = book.year ? `, ${book.year}` : '';
-    // Selezione «per te» (solo volumi disponibili): la distanza al posto
-    // della disponibilita', se c'e'
-    const showDistance = options.distance && book.distanceMeters != null;
-    const status = showDistance
-      ? this.formatDistance(book.distanceMeters)
-      : book.available
-        ? 'Disponibile'
-        : 'In prestito';
+    // Quartiere del proprietario, distanza (selezione «per te») e stato
+    // Il quartiere basta: «Napoli, Vomero» → «Vomero» (il resto nel suggerimento)
+    const fullCity = book.owner?.city || '';
+    const city = fullCity.includes(', ')
+      ? fullCity.slice(fullCity.lastIndexOf(', ') + 2)
+      : fullCity;
+    const distance =
+      options.distance && book.distanceMeters != null
+        ? this.formatDistance(book.distanceMeters)
+        : '';
+    const pin = `<svg class="book-card__pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 1 1 12 0c0 5.5-6 11-6 11z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2" fill="currentColor"/></svg>`;
+    // Riga in fondo: quartiere a sinistra (si accorcia con i puntini),
+    // distanza a destra, sempre intera
+    const place = city
+      ? `<span class="book-card__place" title="${esc(fullCity)}">${pin}<span class="book-card__city">${esc(city)}</span></span>`
+      : '';
+    const distanceHtml = distance
+      ? `<span class="book-card__distance">${esc(distance)}</span>`
+      : '';
+    // Disponibilita' (ed eventuale «Novità») in alto a sinistra sulla copertina
+    const status = `<span class="book-card__status">${book.available ? 'disponibile' : 'in prestito'}</span>`;
     return `
       <a href="book-detail.html?id=${book.id}" class="${cardClasses.join(' ')}">
-        ${recentBadge}
+        <span class="book-card__flags">${status}${recentBadge}</span>
         ${likeChip}
         <div class="book-card__cover book-card__cover--placeholder" ${coverStyle}>
           ${coverImg}
@@ -892,10 +905,7 @@ export const UI = {
         ${category ? `<span class="book-card__category">${esc(category.name)}</span>` : ''}
         <h3 class="book-card__title">${esc(book.title)}</h3>
         <p class="book-card__author">${esc(book.author)}${yearPart}</p>
-        <div class="book-card__meta">
-          <span>${esc(book.owner?.city || '')}</span>
-          <span${showDistance ? ' class="book-card__distance"' : ''}>${esc(status)}</span>
-        </div>
+        ${place || distanceHtml ? `<div class="book-card__meta">${place}${distanceHtml}</div>` : ''}
       </a>`;
   },
 
