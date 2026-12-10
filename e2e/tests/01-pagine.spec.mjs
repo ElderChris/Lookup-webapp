@@ -675,9 +675,17 @@ test.describe('pagine da ospite', () => {
       await page.locator('#search-radius').fill('2');
       await expect(page.locator('#radius-label')).toHaveText('entro 2 km');
       await expect(page.locator('path.search-radius-circle')).toHaveCount(1);
+      // Il raggio da solo non avvia la ricerca: la mappa resta grande
+      await page.waitForTimeout(400);
+      await expect(page.locator('#results-section')).toBeHidden();
+      await expect(page.locator('.map-wrapper')).not.toHaveClass(/map-wrapper--small/);
+      await expect(page.locator('#radius-ref')).toContainText('Premi «Cerca»');
       await page.fill('#site-search-q', 'Napoli');
       await page.keyboard.press('Enter');
+      await expect(page.locator('#results-section')).toBeVisible();
+      await expect(page.locator('#radius-ref')).not.toContainText('Premi «Cerca»');
       const within = await page.locator('.result-card').count();
+      // Durante una ricerca il raggio aggiorna i risultati
       await page.locator('#search-radius').fill('0');
       await expect(page.locator('path.search-radius-circle')).toHaveCount(0);
       await expect.poll(() => page.locator('.result-card').count()).toBeGreaterThan(within);
