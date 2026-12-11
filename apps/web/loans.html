@@ -59,14 +59,10 @@
       <h1 style="font-size: 2.4rem; margin: 0.4rem 0 0.5rem;">
         Volumi in <em style="color: var(--color-burgundy);">prestito</em>
       </h1>
-      <p style="color: var(--color-ink-soft); margin-bottom: 1.5rem; max-width: 70ch;">
-        Qui trovi tutti i prestiti che hai chiesto o ricevuto. Usa i filtri per
-        navigare per stato, e clicca un prestito per vederne stato, chat e
-        azioni.
-      </p>
+      <p class="loans-intro">I prestiti che hai chiesto e quelli che ti hanno chiesto: aprine uno per passi e chat.</p>
 
-      <!-- Conta veloce -->
-      <div id="loans-stats" class="loans-stats"></div>
+      <!-- Le cose che aspettano te, con l'azione a portata di mano -->
+      <section class="loans-todo" id="loans-todo" aria-labelledby="loans-todo-title" hidden></section>
 
       <!-- Master-detail layout -->
       <div class="loans-mdview" id="loans-mdview">
@@ -89,6 +85,7 @@
           </div>
 
           <div id="loans-list" aria-live="polite"></div>
+          <p class="loans-summary" id="loans-summary"></p>
         </aside>
 
         <!-- Dettaglio (detail) -->
@@ -227,31 +224,87 @@
         render();
       }
 
+      /* «Tocca a te»: accettare o rifiutare, consegnare, confermare la
+         restituzione; per chi ha il volume, restituirlo quando la scadenza
+         e' vicina (3 giorni) o passata. Senza niente da fare sparisce. */
+      function todoOf(loan) {
+        const other = esc(otherOf(loan).displayName || '');
+        const title = esc(loan.book?.title || '');
+        const days = loan.deadline
+          ? Math.ceil((new Date(loan.deadline).getTime() - Date.now()) / 86400000)
+          : null;
+        if (loan.role === 'lender') {
+          if (loan.status === 'requested') {
+            return {
+              text: `<b>${other}</b> chiede «${title}»${loan.daysRequested ? ` per ${loan.daysRequested} giorni` : ''}`,
+              actions: [['accept', 'Accetta', true], ['reject', 'Rifiuta']],
+            };
+          }
+          if (loan.status === 'confirmed') {
+            return { text: `Consegna «${title}» a <b>${other}</b>`, actions: [['mark-borrowed', 'Volume consegnato', true]] };
+          }
+          if (loan.status === 'returning') {
+            return {
+              text: `<b>${other}</b> ti riporta «${title}»: conferma quando lo hai`,
+              actions: [['mark-returned', 'Conferma restituzione', true]],
+            };
+          }
+          return null;
+        }
+        if (loan.status === 'borrowed' && days != null && days <= 3) {
+          return {
+            text: days < 0
+              ? `«${title}» andava restituito ${-days === 1 ? 'ieri' : `${-days} giorni fa`}`
+              : `«${title}» va restituito ${days === 0 ? 'oggi' : days === 1 ? 'domani' : `entro ${days} giorni`}`,
+            actions: [['start-return', 'Inizia restituzione', true]],
+          };
+        }
+        return null;
+      }
+
+      function renderTodo(loans) {
+        const box = document.getElementById('loans-todo');
+        const items = loans
+          .filter((l) => !otherOf(l).blocked)
+          .map((l) => ({ loan: l, todo: todoOf(l) }))
+          .filter((x) => x.todo);
+        box.hidden = !items.length;
+        if (!items.length) {
+          box.innerHTML = '';
+          return;
+        }
+        box.innerHTML = `
+          <h2 class="loans-todo__title" id="loans-todo-title">Tocca a te <span>(${items.length})</span></h2>
+          <ul class="loans-todo__list">
+            ${items.map(({ loan, todo }) => `
+              <li class="loans-todo__item">
+                <span class="loans-todo__cover cover--classic" aria-hidden="true"></span>
+                <a class="loans-todo__text" href="#loan-${loan.id}">${todo.text}</a>
+                <span class="loans-todo__actions">
+                  ${todo.actions.map(([action, label, primary]) => `
+                    <button type="button" class="btn ${primary ? 'btn--primary' : 'btn--ghost'} btn--small"
+                            data-loan-action="${action}" data-loan-id="${loan.id}">${label}</button>`).join('')}
+                </span>
+              </li>`).join('')}
+          </ul>`;
+      }
+
       function render() {
         const loans = view.loans;
 
-        // === Statistiche ===
+        // === Tocca a te: i prestiti che aspettano un'azione ===
+        renderTodo(loans);
+
+        // === Numeri in una riga, sotto la lista ===
         const inPossession = loans.filter((l) => l.status === 'borrowed' && l.role === 'requester').length;
-        const openRequests = loans.filter((l) => ['requested', 'confirmed'].includes(l.status) && l.role === 'requester').length;
-        const toHandle = loans.filter((l) =>
-          l.role === 'lender' && ['requested', 'confirmed', 'returning'].includes(l.status)).length;
-        document.getElementById('loans-stats').innerHTML = `
-          <div class="loans-stat">
-            <div class="loans-stat__num">${loans.length}</div>
-            <div class="loans-stat__lbl">prestit${loans.length === 1 ? 'o' : 'i'} in totale</div>
-          </div>
-          <div class="loans-stat loans-stat--accent">
-            <div class="loans-stat__num">${inPossession}</div>
-            <div class="loans-stat__lbl">volum${inPossession === 1 ? 'e attualmente in tuo possesso' : 'i attualmente in tuo possesso'}</div>
-          </div>
-          <div class="loans-stat">
-            <div class="loans-stat__num">${openRequests}</div>
-            <div class="loans-stat__lbl">richiest${openRequests === 1 ? 'a aperta' : 'e aperte'}</div>
-          </div>
-          <div class="loans-stat">
-            <div class="loans-stat__num">${toHandle}</div>
-            <div class="loans-stat__lbl">da gestire come prestatore</div>
-          </div>`;
+        const waiting = loans.filter((l) => ['requested', 'confirmed'].includes(l.status) && l.role === 'requester').length;
+        document.getElementById('loans-summary').textContent = loans.length
+          ? [
+              `${loans.length} prestit${loans.length === 1 ? 'o' : 'i'}`,
+              `${inPossession} volum${inPossession === 1 ? 'e' : 'i'} in mano`,
+              `${waiting} richiest${waiting === 1 ? 'a' : 'e'} in attesa`,
+            ].join(' · ')
+          : '';
 
         // === Contatori dei filtri ===
         const counts = {
@@ -543,7 +596,8 @@
         render();
       });
 
-      document.getElementById('loans-detail').addEventListener('click', async (e) => {
+      // Azioni dei prestiti: dal dettaglio e da «Tocca a te»
+      async function onLoanAction(e) {
         const btn = e.target.closest('[data-loan-action]');
         if (!btn) return;
         const loanId = Number(btn.dataset.loanId);
@@ -610,7 +664,9 @@
         btn.disabled = true;
         const ok = await transition(loanId, action);
         if (!ok) btn.disabled = false;
-      });
+      }
+      document.getElementById('loans-detail').addEventListener('click', onLoanAction);
+      document.getElementById('loans-todo').addEventListener('click', onLoanAction);
 
       // === Wizard restituzione ===
       function openReturnWizard(loanId) {

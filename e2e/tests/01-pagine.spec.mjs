@@ -1250,6 +1250,52 @@ async function checkMobile(page, path) {
   expect(r.edge, `testo a filo del bordo in ${path}`).toEqual([]);
 }
 
+test.describe('prestiti: «Tocca a te»', () => {
+  test('la richiesta ricevuta compare in cima con le azioni e sparisce quando non tocca più a te', async ({
+    page,
+    browser,
+  }) => {
+    // Marco chiede «Il Gattopardo» (volume 1) a Chiara
+    const marcoCtx = await browser.newContext();
+    const marco = await marcoCtx.newPage();
+    await loginWithForm(marco, 'm.devito@mail.it', 'Lookup2026!', '/index.html');
+    const res = await marco.request.post('/api/books/1/loan-requests', {
+      data: { daysRequested: 14 },
+    });
+    expect(res.ok()).toBe(true);
+    const loanId = (await res.json()).id;
+    await marcoCtx.close();
+
+    await loginWithForm(page, 'c.morandi@mail.it', 'Lookup2026!', '/loans.html');
+    try {
+      await page.waitForURL(/\/loans\.html/);
+      // Niente piu' riquadri dei numeri: una riga sotto la lista
+      await expect(page.locator('.loans-stat')).toHaveCount(0);
+      await expect(page.locator('#loans-summary')).toContainText('prestit');
+      const todo = page.locator('#loans-todo');
+      await expect(todo.getByRole('heading', { name: /Tocca a te/ })).toBeVisible();
+      const item = todo.locator('.loans-todo__item', { hasText: 'Il Gattopardo' });
+      await expect(item).toContainText('Marco De Vito chiede');
+      await expect(item).toContainText('per 14 giorni');
+      await item.getByRole('button', { name: 'Accetta' }).click();
+      const deliver = todo.locator('.loans-todo__item', { hasText: 'Consegna «Il Gattopardo»' });
+      await expect(deliver).toBeVisible();
+      // Il testo apre il prestito
+      await deliver.getByRole('link').click();
+      await expect(page.locator(`#loan-${loanId}`)).toHaveAttribute('data-status', 'confirmed');
+      await deliver.getByRole('button', { name: 'Volume consegnato' }).click();
+      // Ora il volume e' da Marco: non tocca piu' a Chiara
+      await expect(todo.locator('.loans-todo__item', { hasText: 'Il Gattopardo' })).toHaveCount(0);
+    } finally {
+      // Chiusura del prestito (restituzione) per lasciare il volume disponibile
+      for (let i = 0; i < 3; i++) {
+        const r = await page.request.post(`/api/loans/${loanId}/debug-advance`);
+        if (!r.ok()) break;
+      }
+    }
+  });
+});
+
 test.describe('libreria: aspetto scelto dalla curatrice', () => {
   const CHIARA = { email: 'c.morandi@mail.it', password: 'Lookup2026!' };
 
