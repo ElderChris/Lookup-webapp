@@ -4225,38 +4225,33 @@ a:hover { color: var(--color-burgundy-dk); }
   .review-card__date { align-items: flex-start; }
 }
 
-/* ---- Statistiche in cima a loans.html ----- */
-.loans-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-4);
-  margin: 0 0 var(--sp-6);
+/* ---- loans.html: «Tocca a te» in cima, numeri in una riga sotto ----- */
+.loans-intro { color: var(--color-ink-soft); margin: 0 0 var(--sp-4); max-width: 70ch; }
+.loans-todo {
+  border: 1px solid var(--color-burgundy);
+  border-radius: var(--radius-md);
+  background: rgba(122, 30, 43, 0.05);
+  padding: var(--sp-3) var(--sp-4);
+  margin: 0 0 var(--sp-5);
 }
-.loans-stat {
-  padding: var(--sp-4);
-  background: var(--color-paper);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
-  text-align: center;
+.loans-todo__title {
+  font-family: var(--font-display); font-weight: 500; font-size: 1.35rem;
+  color: var(--color-burgundy); margin: 0 0 var(--sp-2);
 }
-.loans-stat__num {
-  font-family: var(--font-display);
-  font-size: 2.4rem;
-  line-height: 1;
-  color: var(--color-ink);
-  margin-bottom: 6px;
+.loans-todo__title span { font-family: var(--font-mono); font-size: 0.8rem; }
+.loans-todo__list { list-style: none; margin: 0; padding: 0; }
+.loans-todo__item {
+  display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
+  padding: var(--sp-2) 0; border-top: 1px solid rgba(122, 30, 43, 0.15);
 }
-.loans-stat__lbl {
-  font-size: 0.78rem;
-  font-family: var(--font-mono);
-  letter-spacing: 0.04em;
-  color: var(--color-ink-soft);
-  line-height: 1.3;
-}
-.loans-stat--accent .loans-stat__num { color: var(--color-burgundy); }
-.loans-stat--accent { border-color: var(--color-burgundy); }
-@media (max-width: 700px) {
-  .loans-stats { grid-template-columns: 1fr; gap: var(--sp-2); }
+.loans-todo__item:first-child { border-top: 0; }
+.loans-todo__cover { width: 26px; aspect-ratio: 2 / 3; border-radius: 2px; flex: none; }
+.loans-todo__text { flex: 1; min-width: 180px; color: var(--color-ink); text-decoration: none; font-size: 0.92rem; }
+.loans-todo__text:hover { text-decoration: underline; }
+.loans-todo__actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.loans-summary {
+  margin: var(--sp-4) 0 0; font-family: var(--font-mono); font-size: 0.68rem;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ink-soft);
 }
 
 /* ---- Card prestito ------------------------------------------------- */
