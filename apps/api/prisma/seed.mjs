@@ -20,6 +20,7 @@ import { createPrismaClient } from '../src/lib/prismaClient.js';
 import { hashPassword } from 'better-auth/crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { THEME_OF_BACKGROUND } from '../src/lib/appearance.js';
+import { EXTRA } from './seed-cinque-citta.mjs';
 
 const prisma = createPrismaClient();
 
@@ -737,6 +738,26 @@ const POSTS = [
   ],
 ];
 
+// -----------------------------------------------------------------------------
+// Bari, Roma, Milano, Pisa (seed-cinque-citta.mjs): stesse strutture di Napoli
+// -----------------------------------------------------------------------------
+const CATEGORY_ID = new Map(CATEGORIES.map((c) => [c.slug, c.id]));
+const DAY = 24 * 60 * 60 * 1000;
+const SEED_NOW = new Date();
+const daysAgo = (n) => new Date(SEED_NOW.getTime() - n * DAY);
+
+USERS.push(...EXTRA.users.map((u) => ({ ...u, createdAt: new Date(u.createdAt) })));
+ORG_PROFILES.push(...EXTRA.orgProfiles);
+Object.assign(APPEARANCE, EXTRA.appearance);
+BOOKS.push(
+  ...EXTRA.books.map(({ cats, createdDaysAgo, ...b }) => {
+    const ids = cats.map((slug) => CATEGORY_ID.get(slug));
+    if (ids.some((id) => !id)) throw new Error(`Genere sconosciuto in «${b.title}»: ${cats}`);
+    return { ...b, createdAt: daysAgo(createdDaysAgo), categories: ids, primaryCategoryId: ids[0] };
+  })
+);
+POSTS.push(...EXTRA.posts);
+
 async function main() {
   console.log('🌱 Seed Lookup');
   console.log('═══════════════════════════════════════════════');
@@ -854,12 +875,43 @@ async function main() {
   console.log(`⭐ Inserimento ${picks.length} volumi consigliati...`);
   await prisma.libraryPick.createMany({ data: picks });
 
-  // 7b. Post (i follow li crea chi prova l'applicazione)
+  // 7b. Post
   console.log(`📝 Inserimento ${POSTS.length} post...`);
   for (const [id, authorId, daysAgo, content] of POSTS) {
     const createdAt = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
     await prisma.post.create({ data: { id, authorId, content, createdAt } });
   }
+
+  // 7c. Prestiti (conclusi e in corso), recensioni e follow delle altre città
+  console.log(`🔁 Inserimento ${EXTRA.loans.length} prestiti...`);
+  for (const l of EXTRA.loans) {
+    const requestedAt = daysAgo(l.days);
+    const at = (d) => new Date(requestedAt.getTime() + d * DAY);
+    const borrowedAt = at(2);
+    const base = {
+      id: l.id,
+      bookId: l.bookId,
+      requesterId: l.requesterId,
+      lenderId: l.lenderId,
+      status: l.status,
+      daysRequested: l.dur,
+      requestedAt,
+      confirmedAt: at(1),
+      borrowedAt,
+      deadline: new Date(borrowedAt.getTime() + l.dur * DAY),
+    };
+    const done =
+      l.status === 'returned' ? { returningAt: at(l.dur), returnedAt: at(l.dur + 1) } : {};
+    await prisma.loanRequest.create({ data: { ...base, ...done } });
+  }
+  console.log(`★ Inserimento ${EXTRA.reviews.length} recensioni...`);
+  for (const { daysAgo: d, ...r } of EXTRA.reviews) {
+    await prisma.review.create({ data: { ...r, createdAt: daysAgo(d) } });
+  }
+  console.log(`👥 Inserimento ${EXTRA.follows.length} follow...`);
+  await prisma.follow.createMany({
+    data: EXTRA.follows.map(([followerId, followedId]) => ({ followerId, followedId })),
+  });
 
   // 8. CRITICO: avanza le sequences Postgres a max(id)
   // -----------------------------------------------------------------------
@@ -875,6 +927,9 @@ async function main() {
   );
   await prisma.$executeRawUnsafe(
     `SELECT setval('categories_id_seq', (SELECT COALESCE(MAX(id), 1) FROM categories))`
+  );
+  await prisma.$executeRawUnsafe(
+    `SELECT setval('loan_requests_id_seq', (SELECT COALESCE(MAX(id), 1) FROM loan_requests))`
   );
 
   // 9. PostGIS: backfill di users.location
@@ -901,10 +956,10 @@ async function main() {
   console.log('  npm run db:shell    (da root)');
   console.log('  Poi nel prompt psql:');
   console.log('    \\dt                       lista tabelle');
-  console.log('    SELECT COUNT(*) FROM users;       → 11');
-  console.log('    SELECT COUNT(*) FROM books;       → 20');
+  console.log(`    SELECT COUNT(*) FROM users;       → ${USERS.length}`);
+  console.log(`    SELECT COUNT(*) FROM books;       → ${BOOKS.length}`);
   console.log('    SELECT COUNT(*) FROM categories;  → 81');
-  console.log('    SELECT COUNT(*) FROM posts;       → 13');
+  console.log(`    SELECT COUNT(*) FROM posts;       → ${POSTS.length}`);
   console.log('');
 }
 
