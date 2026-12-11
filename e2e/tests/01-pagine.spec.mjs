@@ -1220,7 +1220,7 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
     const main = page.locator('main#main');
     const layout = {
       grid: '#books-container .books-grid',
-      shelf: '#books-container .shelf-spine',
+      shelf: '#books-container .shelf-book',
       showcase: '#books-container .showcase__hero',
     };
     try {
