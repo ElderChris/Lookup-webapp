@@ -42,6 +42,30 @@ describe('GET /api/stats/featured', () => {
     expect(res.json().data.length).toBeLessThanOrEqual(3);
   });
 
+  it('con lat e lng ogni volume ha la distanza dal proprietario; senza, il campo manca', async () => {
+    const app = await buildTestApp();
+    const near = await app.inject({
+      method: 'GET',
+      url: '/api/stats/featured?limit=5&lat=40.8518&lng=14.2681',
+    });
+    expect(near.statusCode).toBe(200);
+    const data = near.json().data;
+    expect(data.length).toBeGreaterThan(0);
+    for (const item of data) {
+      expect(item).toHaveProperty('distanceMeters');
+      if (item.distanceMeters != null) expect(item.distanceMeters).toBeGreaterThanOrEqual(0);
+    }
+    expect(data.some((item) => Number.isInteger(item.distanceMeters))).toBe(true);
+    const plain = await app.inject({ method: 'GET', url: '/api/stats/featured?limit=5' });
+    for (const item of plain.json().data) expect(item).not.toHaveProperty('distanceMeters');
+  });
+
+  it('rifiuta coordinate fuori intervallo', async () => {
+    const app = await buildTestApp();
+    const res = await app.inject({ method: 'GET', url: '/api/stats/featured?lat=91&lng=14' });
+    expect(res.statusCode).toBe(400);
+  });
+
   it('windowDays customizzato', async () => {
     const app = await buildTestApp();
     const res = await app.inject({

@@ -81,13 +81,17 @@ export default async function statsRoutes(fastify) {
           properties: {
             limit: { type: 'integer', minimum: 1, maximum: 50, default: 10 },
             days: { type: 'integer', minimum: 1, maximum: 90, default: 7 },
+            // Posizione di chi guarda (facoltativa): con questa ogni volume
+            // ha la distanza dalla posizione pubblica del proprietario
+            lat: { type: 'number', minimum: -90, maximum: 90 },
+            lng: { type: 'number', minimum: -180, maximum: 180 },
           },
           additionalProperties: false,
         },
       },
     },
     async (request) => {
-      const { limit, days } = request.query;
+      const { limit, days, lat, lng } = request.query;
       const since = new Date(Date.now() - days * 24 * 3600 * 1000);
 
       // Carica tutti i libri attivi con counts aggregati dalle relazioni
@@ -171,6 +175,19 @@ export default async function statsRoutes(fastify) {
       // Riordina per finalScore decrescente (dopo penalty)
       selected.sort((a, b) => b.finalScore - a.finalScore);
 
+      // Distanze solo per i volumi scelti, con la posizione indicata
+      const distanceKm = new Map();
+      const ownerIds = [...new Set(selected.map((s) => s.book.ownerId))];
+      if (lat != null && lng != null && ownerIds.length) {
+        const rows = await fastify.prisma.$queryRaw`
+          SELECT id, ST_Distance(
+              public_location,
+              ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography
+            ) / 1000.0 AS km
+          FROM users WHERE id = ANY(${ownerIds}) AND public_location IS NOT NULL`;
+        for (const r of rows) distanceKm.set(r.id, Number(r.km));
+      }
+
       return {
         windowDays: days,
         data: selected.map((s) => ({
@@ -183,6 +200,13 @@ export default async function statsRoutes(fastify) {
           ...coverUrls(s.book.coverKey),
           available: s.book.available,
           owner: userSummaryDto(s.book.owner),
+          ...(lat != null && lng != null
+            ? {
+                distanceMeters: distanceKm.has(s.book.ownerId)
+                  ? Math.round(distanceKm.get(s.book.ownerId) * 1000)
+                  : null,
+              }
+            : {}),
           categories: s.book.categories.map((bc) => ({
             id: bc.category.id,
             name: bc.category.name,
