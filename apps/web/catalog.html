@@ -184,7 +184,7 @@
               ${books.map((b) => `
                 <tr>
                   <td>${esc(b.author)}</td>
-                  <td><a href="book-detail.html?id=${b.id}">${esc(b.title)}</a>${b.publisher ? `<br><small>${esc(b.publisher)}</small>` : ''}</td>
+                  <td><a href="book-detail.html?id=${b.id}">${esc(b.title)}</a></td>
                   <td>${b.year ?? '—'}</td>
                   <td>${esc(b.categories.join(', '))}</td>
                   <td>${esc(b.language || '—')}</td>

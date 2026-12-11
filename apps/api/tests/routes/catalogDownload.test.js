@@ -60,7 +60,7 @@ describe('GET /api/users/:id/catalog.csv', () => {
     expect(res.body.charCodeAt(0)).toBe(0xfeff);
     const lines = res.body.slice(1).trimEnd().split('\r\n');
     expect(lines[0]).toBe(
-      'Titolo;Autore;Anno;Editore;Lingua;ISBN;Pagine;Generi;Stato di conservazione;Disponibilità;Pagina del volume'
+      'Titolo;Autore;Anno;Lingua;ISBN;Pagine;Generi;Stato di conservazione;Disponibilità;Pagina del volume'
     );
     const active = await prisma.book.count({
       where: { ownerId: SEED.USER_CHIARA, status: 'active' },
@@ -70,7 +70,7 @@ describe('GET /api/users/:id/catalog.csv', () => {
     expect(authors).toEqual(
       [...authors].sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }))
     );
-    expect(res.body).toContain('Il Gattopardo;Giuseppe Tomasi di Lampedusa;2013;Feltrinelli');
+    expect(res.body).toContain('Il Gattopardo;Giuseppe Tomasi di Lampedusa;2013;Italiano');
     expect(res.body).toMatch(/\/book-detail\.html\?id=\d+\r\n/);
   });
 

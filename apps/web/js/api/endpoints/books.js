@@ -99,7 +99,7 @@ export const books = {
 
   /**
    * POST /api/books — crea un nuovo libro (richiede auth).
-   * @param {object} body - { title, author, year?, publisher?, pages?, description?, categoryIds, tags? }
+   * @param {object} body - { title, author, year?, pages?, description?, categoryIds }
    */
   create(body) {
     return apiClient.post('/api/books', { body });

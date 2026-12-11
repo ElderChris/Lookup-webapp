@@ -101,11 +101,9 @@ export function randomBookData(overrides = {}) {
     title: `Test Book ${sfx}`,
     author: `Test Author`,
     year: 2024,
-    publisher: 'Test Editore',
     pages: 200,
     description: 'Descrizione di test',
     categoryIds: [1], // Narrativa
-    tags: ['test'],
     ...overrides,
   };
 }
