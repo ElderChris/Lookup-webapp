@@ -223,7 +223,8 @@ describe('GET /api/books/for-you', () => {
       expect(ids).not.toContain(SEED.BOOK_GATTOPARDO);
       expect(ids).not.toContain(SEED.BOOK_GADDA);
       expect(all.json().data.every((b) => b.owner.id !== SEED.USER_LUCA && b.available)).toBe(true);
-      expect(body.pagination.total).toBe(ids.length);
+      expect(all.json().pagination.total).toBe(body.pagination.total);
+      expect(ids).toHaveLength(Math.min(60, body.pagination.total));
       const page1 = body.data.map((b) => b.id);
       const page2 = second.json().data.map((b) => b.id);
       expect(page1).toEqual(ids.slice(0, 6));

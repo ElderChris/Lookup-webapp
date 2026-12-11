@@ -514,10 +514,11 @@ test.describe('pagine da ospite', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/explore\.html\?q=Camilleri$/);
     await expect(page.locator('#site-search-q')).toHaveValue('Camilleri');
-    await expect(page.locator('.result-card__author')).toHaveText([
-      /Andrea Camilleri/,
-      /Andrea Camilleri/,
-    ]);
+    // Tutti e soli i volumi di Camilleri (a Napoli e nelle altre citta')
+    await expect(page.locator('.result-card__author').first()).toHaveText(/Andrea Camilleri/);
+    for (const a of await page.locator('.result-card__author').allInnerTexts()) {
+      expect(a).toMatch(/Andrea Camilleri/);
+    }
     // In Esplora la stessa casella cerca senza ricaricare e aggiorna l'indirizzo
     await page.evaluate(() => (globalThis.__stessaPagina = true));
     await page.fill('#site-search-q', 'Gattopardo');
@@ -646,10 +647,10 @@ test.describe('pagine da ospite', () => {
     await page.fill('#site-search-q', 'Camilleri a Napoli');
     await page.keyboard.press('Enter');
     await expect(page.locator('#search-place')).toContainText('Volumi per «Camilleri» vicino a');
-    await expect(page.locator('.result-card__author')).toHaveText([
-      /Andrea Camilleri/,
-      /Andrea Camilleri/,
-    ]);
+    await expect(page.locator('.result-card__author').first()).toHaveText(/Andrea Camilleri/);
+    for (const a of await page.locator('.result-card__author').allInnerTexts()) {
+      expect(a).toMatch(/Andrea Camilleri/);
+    }
     await expect(page.locator('.result-card__distance').first()).toContainText(
       'dal centro di Napoli'
     );
@@ -1131,7 +1132,9 @@ test.describe('pagine da amministratore', () => {
       expect(d.y + d.height).toBeLessThanOrEqual(meta.y + meta.height + 0.5);
       expect(await distance.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     }
-    await expect(page.locator('#for-you-more')).toBeHidden();
+    // Con piu' di 24 volumi la selezione continua con «Mostra altri»
+    if (total > 24) await expect(page.locator('#for-you-more')).toBeVisible();
+    else await expect(page.locator('#for-you-more')).toBeHidden();
     // Per chi ha fatto l'accesso niente «Libri in evidenza» e niente schede delle librerie
     await expect(page.locator('#featured-books')).toBeHidden();
     await expect(page.locator('#nearby-libraries')).toBeHidden();

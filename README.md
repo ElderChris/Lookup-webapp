@@ -60,7 +60,8 @@ npm run db:seed -w apps/api
 ```
 
 Il primo comando crea le tabelle, il secondo carica i dati di prova
-(utenti, libri, categorie).
+(utenti, libri, categorie): circa cinquanta librerie tra Napoli, Bari, Roma,
+Milano e Pisa, con volumi, prestiti, recensioni e aggiornamenti.
 
 > Il comando `db:seed` **azzera** i dati esistenti prima di ricaricare
 > quelli di prova. Va eseguito solo al primo avvio o dopo un reset, e mai in
@@ -77,7 +78,7 @@ stesse informazioni sono in tre file SQL in `apps/api/prisma/sql`:
 |---|---|
 | `01-schema.sql` | struttura completa: estensioni PostGIS, pg_trgm e citext; tabelle; campi geografici `geography(Point, 4326)` con indice GiST; funzioni, trigger, indici e vincoli |
 | `02-comuni.sql` | elenco dei comuni italiani usato dalla ricerca per luogo |
-| `03-dati-di-prova.sql` | dati di prova: generi, 11 utenti (persone, enti, amministratore), 20 volumi |
+| `03-dati-di-prova.sql` | dati di prova: generi, 51 utenti (persone, enti, amministratore), 369 volumi |
 
 Si caricano in ordine su un database vuoto (PostgreSQL 16 con PostGIS):
 
@@ -324,6 +325,10 @@ rispettive licenze, incluse nelle loro cartelle.
   proposti a chi pubblica: [Open Library](https://openlibrary.org) (dati CC0)
   e [Google Books](https://books.google.it), chiesti dal server di Lookup e
   conservati in cache per qualche giorno.
+- **Volumi dei dati di prova di Bari, Roma, Milano e Pisa**: titoli,
+  ISBN-13, anno dell'edizione e pagine delle edizioni italiane verificati su
+  [Open Library](https://openlibrary.org) (dati CC0); le note sullo stato delle
+  copie e le librerie sono inventate.
 - **Foto del profilo dei lettori nei dati di prova**: volti generati da
   [This Person Does Not Exist](https://thispersondoesnotexist.com) (immagini
   create da una rete generativa, non ritraggono persone reali), ridotti a

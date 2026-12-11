@@ -67,8 +67,8 @@ describe('GET /api/books: ricerca del catalogo', () => {
       expect(b.owner.lat).toBeGreaterThanOrEqual(40.845);
       expect(b.owner.lat).toBeLessThanOrEqual(40.865);
     }
-    // Lontano da Napoli: nessun volume
-    const far = await app.inject({ method: 'GET', url: '/api/books?bbox=9.1,45.4,9.3,45.5' });
+    // Dove non ci sono librerie (Cagliari): nessun volume
+    const far = await app.inject({ method: 'GET', url: '/api/books?bbox=9.0,39.1,9.2,39.3' });
     expect(far.json().data).toEqual([]);
     // Rettangolo rovesciato: errore chiaro
     const bad = await app.inject({ method: 'GET', url: '/api/books?bbox=14.3,40.8,14.2,40.9' });
@@ -138,7 +138,8 @@ describe('GET /api/libraries', () => {
   it('follower con account attivo (scheda sulla mappa di Esplora)', async () => {
     const app = await buildTestApp();
     const count = async () =>
-      (await app.inject({ method: 'GET', url: '/api/libraries' }))
+      // Da Napoli: le librerie vicine per prime (nel seed ce ne sono anche in altre citta')
+      (await app.inject({ method: 'GET', url: '/api/libraries?lat=40.85&lng=14.25&limit=50' }))
         .json()
         .data.find((l) => l.id === SEED.USER_BIBLIOTECA_SANITA).followersCount;
     const before = await count();
@@ -163,7 +164,7 @@ describe('GET /api/libraries', () => {
     try {
       const res = await app.inject({
         method: 'GET',
-        url: `/api/libraries?lat=${CHIAIA.lat}&lng=${CHIAIA.lng}`,
+        url: `/api/libraries?lat=${CHIAIA.lat}&lng=${CHIAIA.lng}&limit=50`,
       });
       const chiara = res.json().data.find((l) => l.id === SEED.USER_CHIARA);
       expect(chiara).toMatchObject({ city: null, distanceKm: null });

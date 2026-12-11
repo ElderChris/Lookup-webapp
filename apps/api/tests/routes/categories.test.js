@@ -83,6 +83,6 @@ describe('GET /api/categories: tassonomia', () => {
       method: 'GET',
       url: `/api/books?categories=${narrativa.id}&limit=100`,
     });
-    expect(books.json().data.length).toBe(narrativa.totalBooksCount);
+    expect(books.json().pagination.total).toBe(narrativa.totalBooksCount);
   });
 });

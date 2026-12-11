@@ -100,8 +100,10 @@ describe('GET /api/books: testo e comune insieme', () => {
     const cam = await search(app, { q: 'Camilleri a Napoli' });
     expect(cam.place).toMatchObject({ name: 'Napoli', text: 'Camilleri' });
     expect(cam.data.every((b) => b.author === 'Andrea Camilleri')).toBe(true);
+    // Il comune ordina per distanza: prima il Calvino di Napoli, poi gli altri
     const cal = await search(app, { q: 'Calvino, Napoli' });
-    expect(titles(cal)).toEqual(['Le città invisibili']);
+    expect(titles(cal)[0]).toBe('Le città invisibili');
+    expect(cal.data.every((b) => b.author === 'Italo Calvino')).toBe(true);
   });
 
   it('un titolo che contiene un comune resta un titolo', async () => {
