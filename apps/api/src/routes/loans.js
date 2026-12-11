@@ -29,6 +29,7 @@ import {
 import { loansCreated, loansTransitions } from '../lib/metrics.js';
 import { ACTIVE_LOAN_STATUSES } from '../lib/loanStatus.js';
 import { coverUrls } from '../lib/covers.js';
+import { simulatedReply } from '../lib/loanSimReplies.js';
 
 // -----------------------------------------------------------------------------
 // State machine: definizione transizioni ammesse
@@ -763,6 +764,39 @@ export default async function loansRoutes(fastify) {
       const actorId = actorRole === 'lender' ? loan.lenderId : loan.requesterId;
       request.log.warn({ loanId: id, userId, action }, '[debug] prestito avanzato di un passo');
       const updated = await applyTransition(fastify, request, { loan, action, actorRole, actorId });
+
+      // L'altra persona scrive in chat un messaggio adatto al nuovo stato,
+      // con la notifica del messaggio a chi sta provando
+      const writerRole = userId === loan.requesterId ? 'lender' : 'requester';
+      const writerId = writerRole === 'lender' ? loan.lenderId : loan.requesterId;
+      const reader = await fastify.prisma.user.findUnique({
+        where: { id: userId },
+        select: { displayName: true },
+      });
+      const body = simulatedReply({
+        status: updated.status,
+        writer: writerRole,
+        readerName: reader?.displayName,
+        loanId: id,
+      });
+      if (body) {
+        const msg = await fastify.prisma.loanMessage.create({
+          data: { loanId: id, senderId: writerId, body },
+          select: { sender: { select: { displayName: true } } },
+        });
+        await notifyNewLoanMessage(
+          { prisma: fastify.prisma, log: request.log },
+          {
+            senderId: writerId,
+            recipientId: userId,
+            loanId: id,
+            bookTitle: updated.book?.title ?? '',
+            senderDisplayName: msg.sender.displayName,
+            preview: body,
+          }
+        );
+      }
+
       const unread = await unreadCounts(fastify.prisma, userId, [updated.id]);
       return loanDto(updated, userId, unread.get(updated.id) ?? 0);
     }

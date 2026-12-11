@@ -452,18 +452,12 @@
             ${!['rejected', 'cancelled', 'closed'].includes(loan.status) ? timeline : ''}
 
             ${loan.debugAdvance ? `
-              <div class="loan-sim" role="group" aria-labelledby="loan-sim-tag-${loan.id}">
-                <span class="loan-sim__tag" id="loan-sim-tag-${loan.id}">Debug · fase di prova</span>
+              <div class="loan-sim">
                 <button type="button" class="btn btn--ghost btn--small loan-sim__btn"
                         data-loan-action="debug-advance" data-loan-id="${loan.id}">
                   <span aria-hidden="true">⏭</span> Avanza al passo successivo
                 </button>
-                <span class="loan-sim__hint">
-                  Prossimo passo: <strong>${debugNextLabel(loan)}</strong>. Il pulsante lo esegue
-                  subito, anche se tocca all'altra persona, con la logica vera: stato, notifiche,
-                  scadenza e disponibilità del volume. Serve solo per le prove e verrà tolto
-                  prima della messa in produzione.
-                </span>
+                <span class="loan-sim__hint">Simula: ${debugNextLabel(loan)}.</span>
               </div>` : ''}
 
             <div class="loan-chat-mount" data-loan-id="${loan.id}"></div>
@@ -560,9 +554,12 @@
           btn.disabled = true;
           btn.closest('.loan-card')?.classList.add('is-simulating');
           try {
-            const res = await window.LB_API.loans.debugAdvance(loanId);
+            // Il nuovo stato si vede sulla scheda e il messaggio dell'altra
+            // persona in chat: niente avvisi a comparsa, restano le notifiche
+            // della campanella
+            UI.muteNotificationToasts?.(5000);
+            await window.LB_API.loans.debugAdvance(loanId);
             window.LB_API.cache.invalidate('loans:');
-            UI.toast(`Debug: prestito passato a «${STATUS_LABELS[res.status] || res.status}».`, 'info');
             await load();
           } catch (err) {
             UI.toast(err.message || 'Operazione non riuscita.', 'error');

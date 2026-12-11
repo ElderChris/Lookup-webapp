@@ -485,14 +485,29 @@ describe('POST /api/loans/:id/debug-advance (pulsante di debug)', () => {
     const book = await prisma.book.findUnique({ where: { id: SEED.BOOK_GATTOPARDO } });
     expect(book.available).toBe(true);
     // Notifiche all'altra persona, come se il passo l'avesse fatto chi doveva
+    const notMessage = { not: 'loan_message' };
     const toMarco = await prisma.notification.count({
-      where: { loanId, userId: SEED.USER_MARCO, actorId: SEED.USER_CHIARA },
+      where: { loanId, userId: SEED.USER_MARCO, actorId: SEED.USER_CHIARA, type: notMessage },
     });
     const toChiara = await prisma.notification.count({
-      where: { loanId, userId: SEED.USER_CHIARA, actorId: SEED.USER_MARCO },
+      where: { loanId, userId: SEED.USER_CHIARA, actorId: SEED.USER_MARCO, type: notMessage },
     });
     expect(toMarco).toBe(3); // accettato, consegnato, restituzione confermata
     expect(toChiara).toBe(2); // richiesta, restituzione avviata
+    // A ogni passo l'altra persona (qui la prestatrice) scrive in chat un
+    // messaggio adatto al nuovo stato, notificato a chi sta provando
+    const messages = await prisma.loanMessage.findMany({
+      where: { loanId },
+      orderBy: { id: 'asc' },
+    });
+    expect(messages).toHaveLength(4);
+    expect(messages.every((m) => m.senderId === SEED.USER_CHIARA)).toBe(true);
+    expect(messages[0].body).toMatch(/accettat/i);
+    expect(messages[3].body).toMatch(/tornato|restituzione|ricevuto/i);
+    const messageNotices = await prisma.notification.count({
+      where: { loanId, userId: SEED.USER_MARCO, type: 'loan_message' },
+    });
+    expect(messageNotices).toBe(4);
     // Concluso: niente passi successivi, niente pulsante
     const end = await advance();
     expect(end.statusCode).toBe(400);
@@ -519,6 +534,14 @@ describe('POST /api/loans/:id/debug-advance (pulsante di debug)', () => {
     } finally {
       delete process.env.LOAN_DEBUG;
     }
+  });
+
+  it('se avanza la prestatrice, in chat scrive chi ha chiesto il volume', async () => {
+    const res = await advance(SEED.USER_CHIARA);
+    expect(res.json().status).toBe('confirmed');
+    const [msg] = await prisma.loanMessage.findMany({ where: { loanId } });
+    expect(msg.senderId).toBe(SEED.USER_MARCO);
+    expect(msg.body).toMatch(/grazie/i);
   });
 
   it('solo chi partecipa al prestito', async () => {
