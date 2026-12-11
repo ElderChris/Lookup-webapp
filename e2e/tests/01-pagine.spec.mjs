@@ -1391,6 +1391,102 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
   });
 });
 
+test.describe('pannello «Aspetto» più reattivo', () => {
+  test('clic fuori dal pannello: salva e chiude; Esc invece scarta', async ({ page }) => {
+    await loginWithForm(page, 'c.morandi@mail.it', 'Lookup2026!', '/library.html?id=usr_chiara');
+    await page.waitForURL(/\/library\.html\?id=usr_chiara$/);
+    const start = (await (await page.request.get('/api/users/usr_chiara/library')).json()).prefs;
+    const other = start.background === 'lino' ? 'mappa' : 'lino';
+    const panel = page.locator('dialog.customize');
+    const main = page.locator('main#main');
+    try {
+      await page.getByRole('button', { name: 'Aspetto' }).click();
+      await expect(panel).toBeVisible();
+      await panel.locator(`input[name="background"][value="${other}"]`).check({ force: true });
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(main).toHaveClass(new RegExp(`lib-bg--${start.background}`));
+
+      await page.getByRole('button', { name: 'Aspetto' }).click();
+      await panel.locator(`input[name="background"][value="${other}"]`).check({ force: true });
+      // Clic sul titolo della pagina, fuori dal pannello
+      await page.locator('.lib-mag__name').click();
+      await expect(panel).toBeHidden();
+      await expect(page.locator('.toast')).toContainText('Aspetto della libreria salvato');
+      await expect(main).toHaveClass(new RegExp(`lib-bg--${other}`));
+      const saved = (await (await page.request.get('/api/users/usr_chiara/library')).json()).prefs;
+      expect(saved.background).toBe(other);
+    } finally {
+      await page.request.patch('/api/me/prefs', { data: { background: start.background } });
+    }
+  });
+
+  test("foto del profilo: «+» dopo le icone e passaggio sull'avatar della libreria", async ({
+    page,
+  }) => {
+    // Un ente senza foto (ha l'icona): la foto caricata si toglie alla fine
+    await loginWithForm(
+      page,
+      'ciao@libreriaspaccanapoli.it',
+      'Lookup2026!',
+      '/library.html?id=usr_libreria_spacca'
+    );
+    await page.waitForURL(/\/library\.html\?id=usr_libreria_spacca$/);
+    expect((await (await page.request.get('/api/users/me')).json()).avatarUrl).toBeFalsy();
+    const avatar = page.locator('#lib-avatar');
+    try {
+      await expect(avatar).toHaveClass(/lib-avatar--editable/);
+      await expect(avatar).toHaveAttribute('aria-label', 'Carica la foto del profilo');
+      await avatar.click();
+      await expect(page.locator('.avatar-menu')).toBeVisible();
+      await page.keyboard.press('Escape');
+
+      await page.getByRole('button', { name: 'Aspetto' }).click();
+      const panel = page.locator('dialog.customize');
+      const plus = panel.locator('[data-act="photo"]');
+      await expect(plus).toContainText('La tua foto');
+      const chooser = page.waitForEvent('filechooser');
+      await plus.click();
+      await (
+        await chooser
+      ).setFiles({
+        name: 'logo.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+          'base64'
+        ),
+      });
+      await expect(page.locator('.toast')).toContainText('Foto profilo aggiornata');
+      await expect(avatar.locator('img')).toHaveCount(1);
+      await expect(avatar).toHaveAttribute('aria-label', 'Cambia la foto del profilo');
+      await expect(panel.locator('[data-act="photo"]')).toContainText('Cambia foto');
+    } finally {
+      const res = await page.request.patch('/api/users/me', { data: { avatarDataUrl: null } });
+      expect(res.ok()).toBe(true);
+    }
+  });
+
+  test('senza volumi la disposizione non si sceglie', async ({ page }) => {
+    await loginWithForm(
+      page,
+      'michele.caputo@lettori.test',
+      'Lookup2026!',
+      '/library.html?id=usr_ba_michele&aspetto=1'
+    );
+    const panel = page.locator('dialog.customize');
+    await expect(panel).toBeVisible();
+    const group = panel.locator('.customize__group--layout');
+    await expect(group).toHaveAttribute('disabled', '');
+    await expect(group).toContainText(
+      'Pubblica almeno un volume per personalizzare questo aspetto'
+    );
+    await expect(panel.locator('input[name="viewMode"]').first()).toBeDisabled();
+    // Gli sfondi restano liberi
+    await expect(panel.locator('input[name="background"]').first()).toBeEnabled();
+  });
+});
+
 test.describe('libreria e impostazioni in una pagina', () => {
   test('chi cura la libreria scrive gli aggiornamenti da lì; indice fisso e Impostazioni', async ({
     page,

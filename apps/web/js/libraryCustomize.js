@@ -4,13 +4,16 @@
 // Si apre sulla propria pagina della libreria e mostra ogni scelta dal vivo:
 // sfondo della pagina (che decide anche il colore della copertina),
 // disposizione e ordine dei volumi, icona del profilo, fino a tre volumi
-// consigliati con una breve descrizione. «Salva» manda tutto al server;
-// «Annulla», Esc o la chiusura tornano all'aspetto salvato.
+// consigliati con una breve descrizione. «Salva» o un clic fuori dal
+// pannello mandano tutto al server; «Annulla», × ed Esc tornano all'aspetto
+// salvato. La foto del profilo («+» dopo le icone) si salva subito.
 //
 // Pannello in basso, non modale, con scelte grandi: la pagina sopra fa da
-// anteprima mentre si sceglie.
+// anteprima mentre si sceglie. Senza volumi pubblicati la disposizione non
+// si sceglie (non ci sarebbe niente da disporre).
 // USO: window.LB_CUSTOMIZE.open({ user, prefs, picks, books, focus,
-//                                 onPreview(state), onSaved(state) })
+//                                 onPreview(state), onSaved(state),
+//                                 onPhoto(user) })
 //      state = { prefs: { background, viewMode, sortBy }, avatarIcon,
 //                picks: [{ position, note, book }] }
 // =============================================================================
@@ -134,8 +137,9 @@ function build() {
           <p class="form__help" id="bg-hint"></p>
         </fieldset>
 
-        <fieldset class="customize__group">
+        <fieldset class="customize__group customize__group--layout"${books.length ? '' : ' disabled aria-describedby="layout-locked"'}>
           <legend>Disposizione dei volumi</legend>
+          ${books.length ? '' : '<p class="customize__locked" id="layout-locked">Pubblica almeno un volume per personalizzare questo aspetto</p>'}
           <div class="customize__layouts">
             ${radioGroup(
               'viewMode',
@@ -167,6 +171,10 @@ function build() {
               }</span>
               <span class="customize__label">${esc(label)}</span>`
             )}
+            <button type="button" class="customize__photo" data-act="photo">
+              <span class="customize__photo-plus" aria-hidden="true">${user.avatarUrl ? `<img src="${esc(user.avatarUrl)}" alt="">` : '+'}</span>
+              <span class="customize__label">${user.avatarUrl ? 'Cambia foto' : 'La tua foto'}</span>
+            </button>
           </div>
         </fieldset>
 
@@ -273,13 +281,14 @@ async function save() {
     btn.disabled = false;
     status.textContent = '';
     window.UI.toast(err.message || 'Salvataggio non riuscito. Riprova.', 'error');
-    return;
+    return false;
   }
   ctx.saved = next;
   ctx.opts.onSaved(next);
   ctx.closing = 'saved';
   dialog.close();
   window.UI.toast('Aspetto della libreria salvato: ora lo vedono tutti.', 'success');
+  return true;
 }
 
 function ensureDialog() {
@@ -293,6 +302,7 @@ function ensureDialog() {
   dialog.addEventListener('click', (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'cancel') dialog.close();
+    if (act === 'photo') choosePhoto();
   });
   dialog.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -310,9 +320,47 @@ function ensureDialog() {
     if (ctx.closing !== 'saved') ctx.opts.onPreview(ctx.saved);
     ctx.closing = null;
     document.body.classList.remove('has-aspect-editor');
+    document.removeEventListener('click', onOutsideClick, true);
     ctx.opener?.focus({ preventScroll: true });
   });
   return dialog;
+}
+
+const changed = () => JSON.stringify(readForm()) !== JSON.stringify(ctx.saved);
+
+/**
+ * Clic fuori dal pannello: salva le modifiche (se ce ne sono) e chiude.
+ * Un link della pagina si segue dopo il salvataggio; i pulsanti che
+ * riaprono il pannello e i menu sopra la pagina non contano.
+ */
+async function onOutsideClick(e) {
+  if (!dialog?.open || dialog.contains(e.target)) return;
+  if (e.target.closest('[data-customize], .avatar-menu, .app-confirm, .toast-container, .toast'))
+    return;
+  const link = e.target.closest('a[href]');
+  if (!changed()) {
+    dialog.close();
+    return;
+  }
+  if (link) e.preventDefault();
+  const ok = await save();
+  if (ok && link) location.href = link.href;
+}
+
+/** Foto del profilo dal «+»: si salva subito, poi si aggiornano pannello e pagina */
+async function choosePhoto() {
+  const photo = await window.UI.chooseAvatarPhoto();
+  if (!photo) return;
+  if (!(await window.UI.saveAvatarPhoto(photo, 'Foto profilo aggiornata.'))) return;
+  const me = window.LB_UI.currentUser();
+  ctx.opts.user = { ...ctx.opts.user, avatarUrl: me?.avatarUrl || photo };
+  const state = readForm();
+  ctx.state = state;
+  build();
+  // Il modulo ricostruito riparte dallo stato in corso
+  ctx.opts.onPhoto?.(ctx.opts.user);
+  ctx.opts.onPreview(state);
+  dialog.querySelector('[data-act="photo"]')?.focus();
 }
 
 /**
@@ -338,6 +386,9 @@ function open(opts) {
   // Pannello in basso, non modale: sopra resta la pagina come anteprima
   dialog.show();
   document.body.classList.add('has-aspect-editor');
+  // Il clic che ha aperto il pannello e' gia' passato: da qui in poi un clic
+  // fuori salva e chiude
+  setTimeout(() => document.addEventListener('click', onOutsideClick, true));
   const target =
     opts.focus === 'picks'
       ? dialog.querySelector('#customize-picks select, #customize-picks')

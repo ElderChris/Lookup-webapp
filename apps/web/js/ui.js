@@ -1131,28 +1131,68 @@ export const UI = {
       Dopo l'upload, l'immagine viene ridimensionata/crop in un quadrato
       di 320px e salvata sul server (PATCH /api/users/me, avatarDataUrl).
       `onChange` viene invocato dopo il salvataggio (es. per ricaricare). */
+  /**
+   * Sceglie una foto dal dispositivo e la ritaglia quadrata (320 px).
+   * @returns {Promise<string|null>} data URL JPEG, null se annullata o non valida
+   */
+  chooseAvatarPhoto() {
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.addEventListener('change', () => {
+        const file = input.files[0];
+        if (!file) return resolve(null);
+        if (file.size > 5 * 1024 * 1024) {
+          UI.toast('Il file supera il limite di 5 MB.', 'error');
+          return resolve(null);
+        }
+        const reader = new FileReader();
+        reader.onload = async (re) => {
+          try {
+            resolve(await UI.cropImageToSquare(re.target.result, 320, 0.85));
+          } catch {
+            UI.toast("Impossibile elaborare l'immagine.", 'error');
+            resolve(null);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+      input.click();
+    });
+  },
+
+  /**
+   * Salva (o toglie con null) la foto del profilo e rilegge la sessione,
+   * perche' barra e pagine mostrino subito la foto nuova.
+   * @returns {Promise<boolean>} true se salvata
+   */
+  async saveAvatarPhoto(avatarDataUrl, okMessage) {
+    try {
+      await window.LB_API.users.updateMe({ avatarDataUrl });
+      await window.LB_UI.refreshCurrentUser();
+      UI._refreshAvatar?.();
+      UI.toast(okMessage, avatarDataUrl ? 'success' : 'info');
+      return true;
+    } catch (err) {
+      UI.toast(err.message || 'Impossibile aggiornare la foto profilo.', 'error');
+      return false;
+    }
+  },
+
   wireAvatarMenu(avatarEl, onChange) {
     if (!avatarEl || avatarEl.dataset.wired === '1') return;
     avatarEl.dataset.wired = '1';
-    const me = window.LB_UI.currentUser();
-    if (!me) return;
-    const hasPhoto = !!me.avatarUrl;
+    if (!window.LB_UI.currentUser()) return;
 
-    // Salva (o rimuove con null) la foto sul server, poi rilegge la sessione
-    // perche' la barra di navigazione mostri subito la foto nuova
     async function saveAvatar(avatarDataUrl, okMessage) {
-      try {
-        await window.LB_API.users.updateMe({ avatarDataUrl });
-        await window.LB_UI.refreshCurrentUser();
-        UI.toast(okMessage, avatarDataUrl ? 'success' : 'info');
-        if (onChange) onChange();
-      } catch (err) {
-        UI.toast(err.message || 'Impossibile aggiornare la foto profilo.', 'error');
-      }
+      if ((await UI.saveAvatarPhoto(avatarDataUrl, okMessage)) && onChange) onChange();
     }
 
     // Crea il menu (rimosso quando si chiude)
     function buildMenu() {
+      // Letta a ogni apertura: la foto puo' essere cambiata nel frattempo
+      const hasPhoto = !!window.LB_UI.currentUser()?.avatarUrl;
       const menu = document.createElement('div');
       menu.className = 'avatar-menu';
       menu.setAttribute('role', 'menu');
@@ -1204,29 +1244,8 @@ export const UI = {
           if (!ok) return;
           saveAvatar(null, 'Foto profilo rimossa.');
         } else if (action === 'upload') {
-          // Crea input file nascosto
-          const input = document.createElement('input');
-          input.type = 'file';
-          input.accept = 'image/*';
-          input.addEventListener('change', async (ev) => {
-            const file = ev.target.files[0];
-            if (!file) return;
-            if (file.size > 5 * 1024 * 1024) {
-              UI.toast('Il file supera il limite di 5 MB.', 'error');
-              return;
-            }
-            const reader = new FileReader();
-            reader.onload = async (re) => {
-              try {
-                const cropped = await UI.cropImageToSquare(re.target.result, 320, 0.85);
-                await saveAvatar(cropped, 'Foto profilo aggiornata.');
-              } catch {
-                UI.toast("Impossibile elaborare l'immagine.", 'error');
-              }
-            };
-            reader.readAsDataURL(file);
-          });
-          input.click();
+          const photo = await UI.chooseAvatarPhoto();
+          if (photo) saveAvatar(photo, 'Foto profilo aggiornata.');
         }
       });
     });
