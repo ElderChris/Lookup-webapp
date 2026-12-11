@@ -273,7 +273,16 @@
            apre le impostazioni (statistiche, recensioni, preferenze); il
            visitatore sfoglia i volumi e — se autenticato — puo' seguirla */
         const me = window.LB_UI.currentUser();
-        const followBtn = (!canEdit && me) ? renderFollowButton(user.id, isFollowing) : '';
+        /* «Segui»: chi non ha fatto l'accesso va all'iscrizione e, dopo la
+           conferma dell'email, torna qui gia' iscritto alla libreria */
+        const followBtn = canEdit
+          ? ''
+          : me
+            ? renderFollowButton(user.id, isFollowing)
+            : `<a href="register.html?intent=follow&library=${encodeURIComponent(user.id)}"
+                  class="btn btn--ghost btn--follow" id="follow-guest">
+                 <span class="btn--follow__icon" aria-hidden="true">+</span> Segui
+               </a>`;
         const actions = canEdit
           ? `<a href="add-book.html" class="btn btn--primary">
                <span aria-hidden="true">+</span> Pubblica un volume
@@ -300,18 +309,39 @@
         const hasMap = user.lat != null && user.lng != null;
         const orgPanel = (isOrganization && orgProfile) ? renderOrgPanel(orgProfile) : '';
 
-        /* Dati in comune fra la testata a rivista e quelle degli enti */
+        /* Numeri in comune fra la testata a rivista e quelle degli enti:
+           quattro medaglie (recensioni, follower, volumi disponibili,
+           prestiti completati) e da quando la libreria e' su Lookup */
+        const reviewsCount = stats.reviewsReceivedCount || 0;
+        const rating = reviewsCount
+          ? Number(stats.avgRatingReceived || 0).toFixed(1).replace('.', ',')
+          : '—';
+        const medal = (kind, icon, value, label, { href, valueId, sr = '' } = {}) => {
+          const inner = `<span class="lib-medal__disc" aria-hidden="true"><svg viewBox="0 0 24 24">${icon}</svg></span>
+            <span class="lib-medal__text"><strong${valueId ? ` id="${valueId}"` : ''}>${value}</strong>
+              <small>${sr ? `<span class="sr-only">${sr}</span>` : ''}${label}</small></span>`;
+          return `<li class="lib-medal lib-medal--${kind}">${href
+            ? `<a class="lib-medal__box" href="${href}">${inner}</a>`
+            : `<span class="lib-medal__box">${inner}</span>`}</li>`;
+        };
+        const ICON = {
+          star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+          people: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14c2.7.1 4.5 2 4.5 5"/>',
+          book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+          loop: '<path d="M17 3.5 20.5 7 17 10.5"/><path d="M3.5 12V10a3 3 0 0 1 3-3h14"/><path d="M7 20.5 3.5 17 7 13.5"/><path d="M20.5 12v2a3 3 0 0 1-3 3h-14"/>',
+        };
         const metaHtml = `
-              <span class="lib-mag__stars">${UI.renderStars(stats.avgRatingReceived || 0, {
-                count: stats.reviewsReceivedCount, asLink: '#recensioni', size: 'md',
-              })}</span>
-              <span><strong>${stats.booksAvailable}</strong> disponibili su <strong>${stats.booksCount}</strong></span>
-              ${completed > 0
-                ? `<span><span aria-hidden="true">↺</span> <strong>${completed}</strong>
-                   ${completed === 1 ? 'prestito completato' : 'prestiti completati'}</span>`
-                : ''}
-              <span><strong id="follower-count">${followerCount}</strong> follower</span>
-              <span>su Lookup da <strong>${formatDate(user.createdAt)}</strong></span>`;
+              <ul class="lib-medals" aria-label="La libreria in numeri">
+                ${medal('reviews', ICON.star, rating,
+                  reviewsCount ? `${reviewsCount} ${reviewsCount === 1 ? 'recensione' : 'recensioni'}` : 'nessuna recensione',
+                  { href: '#recensioni', sr: reviewsCount ? 'voto medio, ' : '' })}
+                ${medal('followers', ICON.people, followerCount, 'follower', { valueId: 'follower-count' })}
+                ${medal('books', ICON.book, `${stats.booksAvailable}/${stats.booksCount}`, 'disponibili',
+                  { href: '#volumi', sr: 'volumi ' })}
+                ${medal('loans', ICON.loop, completed,
+                  completed === 1 ? 'prestito completato' : 'prestiti completati')}
+              </ul>
+              <p class="lib-mag__since">su Lookup da <strong>${formatDate(user.createdAt)}</strong></p>`;
         const header = (isOrganization && orgProfile)
           ? orgHeaderHtml({ user, prefs, orgProfile, typeLabel, metaHtml, actions, reportBtn })
           : `
@@ -457,8 +487,19 @@
           isFollowing = following;
           followerCount += following ? 1 : -1;
           const fc = document.getElementById('follower-count');
-          if (fc) fc.textContent = followerCount;
+          if (fc) {
+            fc.textContent = followerCount;
+            fc.classList.remove('is-bumping');
+            void fc.offsetWidth;
+            fc.classList.add('is-bumping');
+          }
         });
+        // Ritorno dall'iscrizione cominciata da «Segui» (?follow=1)
+        if (params.get('follow') === '1') {
+          params.delete('follow');
+          history.replaceState(null, '', `${location.pathname}?${params}${location.hash}`);
+          if (me && !canEdit && !isFollowing) document.getElementById('follow-btn')?.click();
+        }
 
         const reportLibraryBtn = document.getElementById('report-library-btn');
         if (reportLibraryBtn) {
@@ -737,9 +778,24 @@
                <span class="btn--following__on">✓ Segui già</span>
                <span class="btn--following__off">Smetti di seguire</span>
              </button>`
-          : `<button type="button" class="btn btn--primary btn--follow" id="follow-btn" data-target="${esc(targetId)}" aria-pressed="false">
+          : `<button type="button" class="btn btn--ghost btn--follow" id="follow-btn" data-target="${esc(targetId)}" aria-pressed="false">
                <span class="btn--follow__icon" aria-hidden="true">+</span> Segui
              </button>`;
+      }
+
+      /** Scintille dorate intorno al pulsante «Segui» */
+      function followSparks(btn) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        for (let i = 0; i < 10; i += 1) {
+          const spark = document.createElement('span');
+          spark.className = 'follow-spark';
+          const angle = (Math.PI * 2 * i) / 10;
+          const dist = 30 + Math.random() * 16;
+          spark.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+          spark.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+          btn.append(spark);
+          setTimeout(() => spark.remove(), 650);
+        }
       }
 
       /* Click su segui / smetti di seguire: chiamata al server, poi
@@ -761,6 +817,10 @@
           btn.outerHTML = renderFollowButton(targetId, next);
           wireFollowButton(targetId, next, onToggle);
           onToggle(next);
+          // Piccola festa quando si comincia a seguire
+          const fresh = document.getElementById('follow-btn');
+          fresh.classList.add('is-popping');
+          if (next) followSparks(fresh);
           UI.toast(next
             ? 'Ora segui questa libreria: riceverai i suoi aggiornamenti.'
             : 'Non segui più questa libreria.', 'info');
