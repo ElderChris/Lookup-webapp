@@ -964,6 +964,9 @@ test.describe('pagine da amministratore', () => {
   test('barra: il nome delle icone compare sotto al passaggio del mouse', async ({ page }) => {
     await page.goto('/index.html');
     const explore = page.locator('.site-nav a.nav-icon[href="explore.html"]');
+    // Il link dell'amministrazione entra nella barra dopo la sessione e sposta
+    // le icone: si aspetta che ci sia, altrimenti il mouse finisce su un'altra
+    await expect(page.locator('.site-nav a[href="admin.html"]')).toBeVisible();
     await expect(explore).not.toHaveAttribute('title', /.+/);
     const label = () =>
       explore.evaluate((el) => {
