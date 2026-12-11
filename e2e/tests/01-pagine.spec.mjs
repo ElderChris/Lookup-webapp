@@ -1733,3 +1733,38 @@ test.describe('volume in prestito: etichetta e «Avvisami»', () => {
     await expect(card.locator('.book-card__status')).toHaveClass(/is-pulsing/);
   });
 });
+
+test.describe('pagina del volume: copertina che si apre e piccole animazioni', () => {
+  test('la copertina si apre come un libro e mostra la nota; il cuore lancia i cuori', async ({
+    page,
+  }) => {
+    await page.goto('/book-detail.html?id=1');
+    const toggle = page.locator('#book-open-toggle');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.book-status--ok')).toHaveText('Disponibile');
+    // Clic sulla copertina
+    await page.locator('#book-open-lid').click();
+    await expect(page.locator('#book-open')).toHaveClass(/is-open/);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toHaveText(/Chiudi il volume/);
+    await expect(page.locator('#book-open-page')).toContainText('Nota di chi presta');
+    await expect(page.locator('#book-open-page')).toContainText('Stato della copia');
+    // Si richiude dalla tastiera, con il pulsante sotto la copertina
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#book-open')).not.toHaveClass(/is-open/);
+    await expect(toggle).toHaveText(/Apri il volume/);
+
+    // Le animazioni decorative partono solo senza «riduci il movimento»
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await loginWithForm(page, 'l.esposito@mail.it', 'Lookup2026!', '/book-detail.html?id=1');
+    await page.waitForURL(/\/book-detail\.html\?id=1$/);
+    try {
+      await page.locator('#like-btn').click();
+      await expect(page.locator('#like-btn')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('#like-btn .heart-burst').first()).toBeAttached();
+    } finally {
+      await page.request.delete('/api/books/1/like');
+    }
+  });
+});
