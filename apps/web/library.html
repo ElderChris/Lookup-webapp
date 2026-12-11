@@ -448,6 +448,10 @@
         // Volumi nella disposizione e nell'ordine scelti dal curatore
         renderBooks();
 
+        // La propria foto si cambia da qui: al passaggio del mouse compare
+        // «Cambia foto», il clic apre il menu (carica o togli)
+        if (canEdit) wireOwnAvatar();
+
         // Wiring del pulsante "Segui" (presente solo per visitatori autenticati)
         wireFollowButton(user.id, isFollowing, (following) => {
           isFollowing = following;
@@ -527,6 +531,28 @@
         renderBooks();
       }
 
+      /** Avatar della propria libreria: foto da caricare o cambiare sul posto */
+      function wireOwnAvatar() {
+        const el = document.getElementById('lib-avatar');
+        if (!el) return;
+        el.classList.add('lib-avatar--editable');
+        el.setAttribute('role', 'button');
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('aria-haspopup', 'menu');
+        el.setAttribute('aria-label', page.user.avatarUrl ? 'Cambia la foto del profilo' : 'Carica la foto del profilo');
+        el.dataset.editLabel = page.user.avatarUrl ? 'Cambia foto' : 'Carica foto';
+        UI.wireAvatarMenu(el, () => updateOwnPhoto(window.LB_UI.currentUser()));
+      }
+
+      /** Foto cambiata (dal menu o dal pannello «Aspetto»): avatar aggiornato */
+      function updateOwnPhoto(me) {
+        page.user = { ...page.user, avatarUrl: me?.avatarUrl || null };
+        const el = document.getElementById('lib-avatar');
+        el.innerHTML = avatarHtml(page.user, page.prefs);
+        el.setAttribute('aria-label', page.user.avatarUrl ? 'Cambia la foto del profilo' : 'Carica la foto del profilo');
+        el.dataset.editLabel = page.user.avatarUrl ? 'Cambia foto' : 'Carica foto';
+      }
+
       function openCustomize(focus) {
         window.LB_CUSTOMIZE.open({
           user: page.user,
@@ -535,6 +561,7 @@
           books: page.books,
           focus,
           onPreview: previewAppearance,
+          onPhoto: (user) => updateOwnPhoto(user),
           onSaved: (saved) => {
             page.user = { ...page.user, avatarIcon: saved.avatarIcon };
             previewAppearance(saved);
