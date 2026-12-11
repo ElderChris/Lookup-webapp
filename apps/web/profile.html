@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Lookup" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
 
-  <title>Profilo — Lookup</title>
+  <title>Studio — Lookup</title>
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/auth-hint.js"></script>
 </head>
@@ -53,27 +53,17 @@
 
   <main id="main">
 
-    <section class="section container">
-      <!-- Profilo intestazione -->
-      <div class="profile-header" id="profile-header"></div>
+    <section class="section container studio">
+      <!-- Studio: gli strumenti di chi cura la libreria. La libreria stessa
+           (volumi, aggiornamenti, recensioni) e' la pagina pubblica. -->
+      <div class="studio__head" id="profile-header"></div>
 
-      <!-- Tab navigation -->
-      <!-- il banner "Vuoi condividere i tuoi libri?" è stato rimosso
-           e sostituito da una CTA dedicata nell'empty-state della tab libri,
-           che apre un wizard inline per l'apertura ufficiale della libreria. -->
-
-      <div role="tablist" aria-label="Sezioni profilo" style="display: flex; gap: 0; border-bottom: 1px solid var(--color-line); margin-bottom: 2rem; flex-wrap: wrap;">
-        <button role="tab" aria-selected="true" aria-controls="panel-books" id="tab-books"
-                class="tab-btn active" data-tab="books">La mia libreria</button>
-        <button role="tab" aria-selected="false" aria-controls="panel-posts" id="tab-posts"
-                class="tab-btn" data-tab="posts">Post</button>
-        <button role="tab" aria-selected="false" aria-controls="panel-requests" id="tab-requests"
-                class="tab-btn" data-tab="requests">Richieste ricevute</button>
+      <div class="studio__body">
+      <div role="tablist" aria-label="Sezioni dello Studio" aria-orientation="vertical" class="studio__tabs">
+        <button role="tab" aria-selected="true" aria-controls="panel-stats" id="tab-stats"
+                class="tab-btn active" data-tab="stats">Statistiche</button>
         <button role="tab" aria-selected="false" aria-controls="panel-reviews" id="tab-reviews"
                 class="tab-btn" data-tab="reviews">Recensioni</button>
-        <!-- Solo per chi ha aperto la libreria -->
-        <button role="tab" aria-selected="false" aria-controls="panel-stats" id="tab-stats"
-                class="tab-btn" data-tab="stats">Statistiche</button>
         <!-- Compare solo se la libreria ha ricevuto segnalazioni o avvertimenti -->
         <button role="tab" aria-selected="false" aria-controls="panel-moderation" id="tab-moderation"
                 class="tab-btn" data-tab="moderation" hidden>Moderazione</button>
@@ -82,56 +72,11 @@
         <button role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings"
                 class="tab-btn" data-tab="settings">Impostazioni</button>
       </div>
-
-      <!-- Pannello: libri -->
-      <div role="tabpanel" id="panel-books" aria-labelledby="tab-books">
-        <div class="section-header" style="border-bottom: 1px solid var(--color-line); padding-bottom: 1rem; margin-bottom: 1.5rem;">
-          <div>
-            <h2 style="font-size: 1.5rem; display: inline-flex; align-items: center; gap: 12px;">
-              La mia libreria
-              <!-- pill di stato visibilità, popolata da JS -->
-              <span id="library-visibility-pill" hidden></span>
-            </h2>
-            <span id="books-count" style="color: var(--color-ink-soft); font-size: .85rem; display: block; margin-top: 4px;">—</span>
-          </div>
-          <div id="library-header-actions" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <!-- Unica via per raggiungere profile-setup dopo aver rimosso "Personalizza" dalla nav. -->
-            <a href="profile-setup.html" class="btn btn--ghost btn--small">⚙ Personalizza profilo</a>
-            <a href="add-book.html" class="btn btn--primary btn--small">+ Aggiungi volume</a>
-          </div>
-        </div>
-        <!-- banner enfasi sopra all'area libri, popolato da JS solo
-             quando la libreria non è ancora visibile pubblicamente. -->
-        <div id="library-visibility-banner" hidden></div>
-        <div class="books-grid" id="my-books"></div>
-      </div>
-
-      <!-- Pannello Post — cronologia dei propri post + composer -->
-      <div role="tabpanel" id="panel-posts" aria-labelledby="tab-posts" hidden>
-        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">I tuoi post</h2>
-        <p style="color: var(--color-ink-soft); margin-bottom: 1.5rem;">
-          Condividi aggiornamenti con la comunità: novità della tua libreria,
-          consigli di lettura, eventi. I tuoi post compaiono nella home di chi segue la tua libreria
-          a ogni nuovo post.
-        </p>
-        <div id="post-composer"></div>
-        <div id="my-posts-list" style="margin-top: 1.5rem;" aria-live="polite"></div>
-      </div>
-
-      <!-- Pannello: richieste ricevute -->
-      <div role="tabpanel" id="panel-requests" aria-labelledby="tab-requests" hidden>
-        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Richieste di prestito ricevute</h2>
-        <p style="color: var(--color-ink-soft); margin-bottom: 2rem;">
-          Le richieste di prestito che gli altri membri della comunità hanno inviato
-          per i tuoi volumi. Apri una richiesta per gestirla nella pagina dei prestiti:
-          accetta o rifiuta, segui la consegna e conferma la restituzione.
-        </p>
-        <div id="lender-loans-list" aria-live="polite"></div>
-      </div>
+      <div class="studio__panels">
 
       <!-- Pannello: statistiche della propria libreria (visualizzazioni dei
            volumi, richieste di prestito ricevute, cataloghi scaricati) -->
-      <div role="tabpanel" id="panel-stats" aria-labelledby="tab-stats" hidden>
+      <div role="tabpanel" id="panel-stats" aria-labelledby="tab-stats">
         <div class="library-stats-head">
           <div>
             <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Statistiche della libreria</h2>
@@ -238,9 +183,22 @@
           <p class="settings-block__status" id="accepts-loans-status" aria-live="polite"></p>
         </section>
 
+        <section class="settings-block" aria-labelledby="settings-profile-title">
+          <h3 id="settings-profile-title">Profilo e libreria</h3>
+          <ul class="settings-links">
+            <li><a href="profile-setup.html">Profilo</a>: nome, descrizione, città, foto del profilo e
+              dati dell'ente.</li>
+            <li><a href="profile.html" id="settings-look-link">Aspetto della libreria</a>: sfondo,
+              disposizione e ordine dei volumi, icona del profilo e consigliati, scelti sulla tua
+              libreria che fa da anteprima.</li>
+          </ul>
+        </section>
+
         <section class="settings-block" aria-labelledby="settings-privacy-title">
           <h3 id="settings-privacy-title">Posizione e account</h3>
           <ul class="settings-links">
+            <li><a href="profile-setup.html#sec-location">La tua posizione</a>: il punto della tua
+              libreria sulla mappa, da cui si misurano le distanze.</li>
             <li><a href="profile-setup.html#sec-privacy">Privacy della posizione</a>: quanto mostrare
               agli altri il punto della tua libreria (nascosta, città, zona, esatta).</li>
             <li><a href="profile-setup.html#sec-security">Sicurezza dell'account</a>: sessioni attive,
@@ -271,6 +229,8 @@
           </button>
         </div>
       </div>
+      </div>
+      </div>
 
     </section>
   </main>
@@ -293,7 +253,7 @@
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="profile.html" class="auth-only">Studio della libreria</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -313,19 +273,6 @@
   <script type="module" src="js/app.js"></script>
   <script>
 
-    // CSS inline per il tab-btn (potrebbe andare nello stylesheet)
-    const style = document.createElement('style');
-    style.textContent = `
-      .tab-btn {
-        background: transparent; border: none; border-bottom: 2px solid transparent;
-        padding: .75rem 1.5rem; font-family: var(--font-body); cursor: pointer;
-        font-size: .9rem; letter-spacing: .05em; color: var(--color-ink-soft);
-        transition: all .2s ease;
-      }
-      .tab-btn:hover { color: var(--color-ink); }
-      .tab-btn.active { color: var(--color-ink); border-bottom-color: var(--color-burgundy); }
-    `;
-    document.head.appendChild(style);
 
     document.addEventListener('DOMContentLoaded', async () => {
       // aspetta session lookup di api-bootstrap prima di procedere
@@ -347,12 +294,23 @@
         location.href = `library.html?id=${requestedId}`;
         return;
       }
+      // Volumi, post e richieste stanno nella libreria e nei prestiti:
+      // i vecchi indirizzi del profilo portano li'
+      const myLibrary = `library.html?id=${encodeURIComponent(me.id)}`;
+      const moved = {
+        '#panel-books': myLibrary,
+        '#panel-posts': `${myLibrary}#posts`,
+        '#panel-requests': 'loans.html',
+      }[location.hash];
+      if (moved) {
+        location.replace(moved);
+        return;
+      }
 
       // Profilo, statistiche e libri dal server: aggregato
       // /api/users/:id/library + tutti i libri del proprietario (a pagine).
       const esc = (v) => UI._escapeHtml(v);
       let user;
-      let reviewSummary;
       let completedLoans;
       let books;
       try {
@@ -362,10 +320,6 @@
         ]);
         // Profilo dal server; email e ruolo restano quelli della sessione
         user = { ...me, ...agg.user };
-        reviewSummary = {
-          average: agg.stats.avgRatingReceived || 0,
-          count: agg.stats.reviewsReceivedCount,
-        };
         completedLoans = agg.stats.completedLoansCount;
         books = booksRes.data;
       } catch (err) {
@@ -380,10 +334,10 @@
         return;
       }
 
-      // Render header profilo
+      // Intestazione dello Studio: chi cura la libreria, con il ritorno
+      // alla pagina pubblica e l'aspetto (scelto sulla libreria stessa)
       const initials = esc(user.displayName.split(' ').map(w => w[0]).join('').slice(0, 2));
-      // Avatar cliccabile con menu per cambiare/rimuovere la foto
-      // Foto, icona del profilo o iniziali
+      // Foto, icona del profilo o iniziali; un clic cambia la foto
       const icon = window.LB_UI.profileIconSvg(user.avatarIcon, user.accountType);
       const avatarInner = user.avatarUrl
         ? `<img class="profile-avatar__img" src="${esc(user.avatarUrl)}" alt="">`
@@ -400,117 +354,25 @@
             </svg>
           </span>
         </div>
-        <div>
+        <div class="studio__who">
+          <p class="studio__eyebrow">Studio della libreria</p>
           <h1 class="profile-name">${esc(user.displayName)}</h1>
-          <div class="profile-stars">
-            ${UI.renderStars(reviewSummary.average, {
-              count: reviewSummary.count,
-              asLink: '#panel-reviews',
-              size: 'md'
-            })}
-            ${completedLoans > 0
-              ? `<span class="loan-experience">
-                   <span class="loan-experience__icon" aria-hidden="true">↺</span>
-                   <strong>${completedLoans}</strong>
-                   ${completedLoans === 1 ? 'prestito completato' : 'prestiti completati'}
-                 </span>`
-              : ''}
-          </div>
-          <p class="profile-meta">@${esc(user.username)}${user.city ? ` · ${esc(user.city)}` : ''}</p>
-          <p style="color: var(--color-ink-soft); margin-top: 1rem; max-width: 60ch;">
-            ${esc(user.bio || '')}
-          </p>
-          <p style="color: var(--color-ink-soft); font-size: .8rem; margin-top: .75rem; font-family: var(--font-mono); letter-spacing: .1em; text-transform: uppercase;">
-            Iscritto dal ${new Date(user.createdAt).toLocaleDateString('it-IT')}
-          </p>
+          <p class="profile-meta">@${esc(user.username)}${user.city ? ` · ${esc(user.city)}` : ''}
+            · ${books.length} volum${books.length === 1 ? 'e' : 'i'} pubblicat${books.length === 1 ? 'o' : 'i'}
+            ${completedLoans > 0 ? ` · ${completedLoans} ${completedLoans === 1 ? 'prestito completato' : 'prestiti completati'}` : ''}</p>
+        </div>
+        <div class="studio__actions">
+          <a href="${myLibrary}" class="btn btn--primary btn--small">← La tua libreria</a>
+          <a href="${myLibrary}&aspetto=1" class="btn btn--ghost btn--small">✎ Aspetto</a>
+          <a href="add-book.html" class="btn btn--ghost btn--small">+ Pubblica un volume</a>
         </div>`;
+      document.getElementById('settings-look-link').href = `${myLibrary}&aspetto=1`;
 
       // wiring del menu avatar (cambio foto profilo)
       UI.wireAvatarMenu(document.getElementById('profile-avatar'), () => {
         // Dopo il salvataggio: ricarica per aggiornare avatar e barra
         location.reload();
       });
-
-      // Render libri dell'utente (books gia' caricati sopra da backend o fallback)
-      document.getElementById('books-count').textContent =
-        `${books.length} volum${books.length === 1 ? 'e' : 'i'} pubblicat${books.length === 1 ? 'o' : 'i'}`;
-
-      // stato di visibilità della libreria
-      // ────────────────────────────────────────────────────────────────
-      // La libreria è aperta dalla conferma dell'email (dic 2026):
-      //   (b) 0 libri          → aperta ma senza contenuti: pill ambra
-      //       "in attesa del primo volume", banner soft.
-      //   (d) prestiti in pausa → volumi solo nella pagina della libreria.
-      //   (c) ≥1 libro         → libreria visibile, nessun indicatore.
-      const pill = document.getElementById('library-visibility-pill');
-      const banner = document.getElementById('library-visibility-banner');
-      const headerActions = document.getElementById('library-header-actions');
-
-      if (books.length === 0) {
-        // (b) Senza libri: libreria aperta ma "vuota"
-        pill.hidden = false;
-        pill.className = 'visibility-pill visibility-pill--empty';
-        pill.innerHTML = '<span aria-hidden="true">◐</span> in attesa del primo volume';
-        banner.hidden = false;
-        banner.className = 'visibility-banner visibility-banner--soft';
-        banner.innerHTML = `
-          <span class="visibility-banner__icon" aria-hidden="true">ⓘ</span>
-          <div>
-            La tua libreria è configurata ma <strong>non ancora elencabile dagli altri
-            membri</strong>: pubblica almeno un volume per apparire nelle ricerche
-            e nelle pagine pubbliche della comunità.
-          </div>`;
-        headerActions.hidden = false;
-      } else if (user.acceptsLoans === false) {
-        // (d) Prestiti in pausa: volumi solo nella pagina della libreria
-        pill.hidden = false;
-        pill.className = 'visibility-pill visibility-pill--empty';
-        pill.innerHTML = '<span aria-hidden="true">⏸</span> prestiti in pausa';
-        banner.hidden = false;
-        banner.className = 'visibility-banner visibility-banner--soft';
-        banner.innerHTML = `
-          <span class="visibility-banner__icon" aria-hidden="true">ⓘ</span>
-          <div>
-            Hai messo in pausa i prestiti: i tuoi volumi <strong>non compaiono nelle
-            ricerche e sulla mappa</strong> e nessuno può chiederli. Riattivali dalle
-            <a href="#panel-settings" data-open-tab="settings">Impostazioni</a>.
-          </div>`;
-        headerActions.hidden = false;
-      } else {
-        // (c) Almeno un libro: tutto pubblico
-        pill.hidden = true;
-        banner.hidden = true;
-        headerActions.hidden = false;
-      }
-      // ────────────────────────────────────────────────────────────────
-
-      // Empty-state pieno e accogliente finché non c'è il primo volume
-      const myBooks = document.getElementById('my-books');
-
-      if (books.length === 0) {
-        myBooks.classList.remove('books-grid');
-          myBooks.innerHTML = `
-            <div class="empty-state empty-state--first-book">
-              <div class="empty-state__art" aria-hidden="true">
-                <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="14" y="48" width="44" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2.4"/>
-                  <rect x="18" y="34" width="40" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2.4"/>
-                  <rect x="22" y="20" width="36" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2.4"/>
-                  <circle cx="62" cy="20" r="9" fill="currentColor" opacity="0.15"/>
-                  <path d="M62 16 v 8 M 58 20 h 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-                </svg>
-              </div>
-              <h3>La tua libreria è pronta — manca solo il primo volume.</h3>
-              <p>Pubblica il libro che vorresti far conoscere ai lettori del quartiere: servono titolo, autore, anno, genere e una breve descrizione. Potrai aggiungerne altri quando vuoi.</p>
-              <a href="add-book.html" class="btn btn--primary btn--lg btn--pulse">
-                <span class="btn__icon" aria-hidden="true">+</span> Aggiungi il primo volume
-              </a>
-              <p class="empty-state__hint">Biografia e posizione sulla mappa si cambiano da <a href="profile-setup.html">Personalizza profilo</a>; sfondo e disposizione dei volumi dalla pagina della tua libreria.</p>
-            </div>`;
-      } else {
-        myBooks.classList.add('books-grid');
-        UI.renderBooksGrid(myBooks, books);
-      }
 
 
       /* =========================================================
@@ -802,85 +664,11 @@
 
           // popola la tab Recensioni quando viene aperta
           if (btn.dataset.tab === 'reviews') renderReviewsTab(user.id);
-          // popola la tab Richieste ricevute quando viene aperta
-          if (btn.dataset.tab === 'requests') renderLenderLoansTab();
-          // popola la tab Post quando viene aperta
-          if (btn.dataset.tab === 'posts') renderPostsTab(user.id);
           // popola la tab Giuria quando viene aperta
           if (btn.dataset.tab === 'jury') loadJury();
           if (btn.dataset.tab === 'stats') renderLibraryStats();
         });
       });
-
-      /* Tab Post — composer in cima per chi può pubblicare (cioè ha
-         almeno un volume), cronologia dal server sotto. */
-      function renderPostsTab(userId) {
-        const composer = document.getElementById('post-composer');
-        const list = document.getElementById('my-posts-list');
-
-        async function paint() {
-          UI.renderPostComposer(composer, { onPublished: paint, canPublish: books.length > 0 });
-
-          let myPosts;
-          const canPublish = books.length > 0;   // si pubblica con almeno un volume
-          try {
-            const res = await window.LB_API.posts.list({ authorId: userId, limit: 100 });
-            myPosts = res.data;
-          } catch (err) {
-            list.innerHTML = `<p class="alert alert--error">
-              Server non raggiungibile: impossibile caricare i post.</p>`;
-            return;
-          }
-
-          UI.renderPostsFeed(list, myPosts, {
-            showAuthor: false,
-            emptyMessage: canPublish
-              ? 'Non hai ancora pubblicato nessun aggiornamento. Scrivi il tuo primo post qui sopra.'
-              : 'Pubblica almeno un volume per iniziare a scrivere aggiornamenti.',
-            onChange: paint
-          });
-        }
-        paint();
-      }
-
-      /* Richieste di prestito ricevute (dal backend). La gestione completa
-         (accetta, rifiuta, consegna, restituzione, chat) e' in loans.html:
-         qui un riepilogo con il collegamento al prestito. */
-      async function renderLenderLoansTab() {
-        const container = document.getElementById('lender-loans-list');
-        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
-          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        })[c]);
-        const LABEL = {
-          requested: 'Da valutare', confirmed: 'Accettata, da consegnare', borrowed: 'In prestito',
-          returning: 'In restituzione', returned: 'Conclusa', rejected: 'Rifiutata', cancelled: 'Annullata',
-        };
-        container.innerHTML = '<p style="color: var(--color-ink-soft);">Caricamento…</p>';
-        let loans;
-        try {
-          loans = (await window.LB_API.loans.listReceived({ limit: 100 })).data || [];
-        } catch {
-          container.innerHTML = '<p class="alert alert--info">Server non raggiungibile: impossibile caricare le richieste. Riprova tra poco.</p>';
-          return;
-        }
-        if (loans.length === 0) {
-          container.innerHTML = `<p class="alert alert--info">
-            Nessuna richiesta di prestito ricevuta. Pubblica più volumi per
-            aumentare le possibilità di essere contattato dalla comunità.
-          </p>`;
-          return;
-        }
-        container.innerHTML = `<ul class="lender-loans">${loans.map((l) => `
-          <li class="lender-loans__item">
-            <a href="loans.html#loan-${l.id}" class="lender-loans__link">
-              <strong>${esc(l.book?.title || '—')}</strong>
-              <span>richiesto da ${esc(l.requester?.displayName || '—')}</span>
-              <span class="loan-listitem__status loan-listitem__status--${l.status}">${LABEL[l.status] || l.status}</span>
-              <span style="color: var(--color-ink-soft);">${UI.timeAgo(l.timestamps?.requested)}</span>
-            </a>
-          </li>`).join('')}</ul>
-          <p style="margin-top: 1rem;"><a href="loans.html" class="btn btn--primary btn--small">Gestisci i prestiti →</a></p>`;
-      }
 
       /* Tab "Recensioni": sotto-schede "Ricevute" e "Scritte", dal server
          (/api/users/:id/reviews con role='received' e role='written'). */
@@ -1045,7 +833,11 @@
       // Apri direttamente la scheda indicata dall'ancora (#panel-reviews
       // dalle stelle o dalle notifiche, #panel-posts dalle reazioni, ...)
       const hashTab = location.hash.match(/^#panel-([a-z]+)$/);
-      if (hashTab) document.getElementById(`tab-${hashTab[1]}`)?.click();
+      if (hashTab && document.getElementById(`tab-${hashTab[1]}`)) {
+        document.getElementById(`tab-${hashTab[1]}`).click();
+      } else {
+        renderLibraryStats();
+      }
       // La scheda Moderazione compare dopo la risposta del server
       loadModeration(hashTab && hashTab[1] === 'moderation');
       // Link interni alle schede (es. dal riquadro "prestiti in pausa")
@@ -1075,12 +867,6 @@
           await window.LB_API.users.updateMe({ acceptsLoans: on });
           user.acceptsLoans = on;
           paintAccepts(on);
-          // Riquadro sopra la libreria: aggiornato al prossimo caricamento,
-          // intanto lo si toglie se i prestiti tornano attivi
-          if (on && pill.innerHTML.includes('prestiti in pausa')) {
-            pill.hidden = true;
-            banner.hidden = true;
-          }
           UI.toast(on ? 'Richieste di prestito riattivate.' : 'Prestiti in pausa.', 'success');
         } catch (err) {
           paintAccepts(!on);

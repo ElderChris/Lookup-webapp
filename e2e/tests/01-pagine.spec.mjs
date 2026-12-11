@@ -993,7 +993,7 @@ test.describe('pagine da amministratore', () => {
     await page.goto('/profile-setup.html');
     await expect(page.locator('input[name="theme"], input[name="view_mode"]')).toHaveCount(0);
     await page.click('#customize-link');
-    await expect(page).toHaveURL(/\/library\.html\?id=.+&personalizza=1$/);
+    await expect(page).toHaveURL(/\/library\.html\?id=.+&aspetto=1$/);
     const panel = page.locator('dialog.customize');
     await expect(panel).toBeVisible();
     await expect(panel.locator('input[name="avatarIcon"]')).toHaveCount(11); // iniziale + dieci
@@ -1316,7 +1316,7 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
     };
     try {
       await expect(main).toHaveClass(new RegExp(`lib-bg--${start.background}`));
-      await page.getByRole('button', { name: 'Personalizza' }).click();
+      await page.getByRole('button', { name: 'Aspetto' }).click();
       const panel = page.locator('dialog.customize');
       await expect(panel).toBeVisible();
       // Nessun colore da scegliere: solo sfondi, disposizioni, ordine, icona, consigliati
@@ -1334,7 +1334,7 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
       await expect(page.locator(layout[start.viewMode]).first()).toBeVisible();
 
       // Salvataggio: sfondo, griglia e un volume consigliato
-      await page.getByRole('button', { name: 'Personalizza' }).click();
+      await page.getByRole('button', { name: 'Aspetto' }).click();
       await panel.locator('input[name="background"][value="mappa"]').check({ force: true });
       await panel.locator('input[name="viewMode"][value="grid"]').check({ force: true });
       await panel.locator('#pick-book-0').selectOption('1');
@@ -1355,7 +1355,7 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
       await expect(guest.locator(layout.grid)).toHaveCount(1);
       await expect(guest.getByRole('heading', { name: 'Consigliati da Chiara' })).toBeVisible();
       await expect(guest.locator('.lib-pick__book').first()).toHaveText('Il Gattopardo');
-      await expect(guest.getByRole('button', { name: 'Personalizza' })).toHaveCount(0);
+      await expect(guest.getByRole('button', { name: 'Aspetto' })).toHaveCount(0);
       await guest.close();
     } finally {
       // Ripristino dei dati di prova
@@ -1366,6 +1366,56 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
         data: { picks: before.picks.map((p) => ({ bookId: p.book.id, note: p.note })) },
       });
     }
+  });
+});
+
+test.describe('libreria e Studio in una pagina', () => {
+  test('chi cura la libreria scrive gli aggiornamenti da lì; indice fisso e Studio', async ({
+    page,
+    browser,
+  }) => {
+    await loginWithForm(page, 'c.morandi@mail.it', 'Lookup2026!', '/library.html?id=usr_chiara');
+    await page.waitForURL(/\/library\.html\?id=usr_chiara$/);
+    const index = page.locator('nav.lib-index');
+    for (const name of ['Volumi', 'Aggiornamenti', 'Recensioni']) {
+      await expect(index.getByRole('link', { name })).toBeVisible();
+    }
+    await expect(index.getByRole('link', { name: /Studio/ })).toHaveAttribute(
+      'href',
+      'profile.html'
+    );
+    // «Scrivi un aggiornamento» porta al campo della sezione
+    await page.getByRole('link', { name: /Scrivi un aggiornamento/ }).click();
+    await expect(page.locator('#library-post-composer textarea')).toBeFocused();
+    // Un visitatore vede gli stessi aggiornamenti, senza campo né Studio
+    const guest = await (await browser.newContext()).newPage();
+    await guest.goto('/library.html?id=usr_chiara');
+    await expect(
+      guest.locator('nav.lib-index').getByRole('link', { name: 'Volumi' })
+    ).toBeVisible();
+    await expect(guest.locator('#library-post-composer')).toHaveCount(0);
+    await expect(guest.locator('nav.lib-index').getByRole('link', { name: /Studio/ })).toHaveCount(
+      0
+    );
+    await guest.close();
+
+    // Lo Studio: statistiche e impostazioni, ritorno alla libreria
+    await page.goto('/profile.html');
+    await expect(page.getByRole('tab', { name: 'Statistiche' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    // Statistiche, Recensioni, Giuria, Impostazioni (Moderazione solo con segnalazioni)
+    await expect(page.getByRole('tab')).toHaveCount(4);
+    await expect(page.getByRole('link', { name: /La tua libreria/ })).toHaveAttribute(
+      'href',
+      'library.html?id=usr_chiara'
+    );
+    // I vecchi indirizzi del profilo portano dove sono ora volumi e post
+    const old = await page.context().newPage();
+    await old.goto('/profile.html#panel-posts');
+    await old.waitForURL(/\/library\.html\?id=usr_chiara#posts$/);
+    await old.close();
   });
 });
 
@@ -1408,7 +1458,7 @@ test.describe('librerie degli enti', () => {
       '/library.html?id=usr_biblio_sanita'
     );
     await page.waitForURL(/\/library\.html\?id=usr_biblio_sanita$/);
-    await page.getByRole('button', { name: 'Personalizza' }).click();
+    await page.getByRole('button', { name: 'Aspetto' }).click();
     const panel = page.locator('dialog.customize');
     await expect(panel.locator('input[name="background"]')).toHaveCount(11);
     await expect(panel.locator('input[name="viewMode"]')).toHaveCount(4);

@@ -2299,14 +2299,14 @@ export const UI = {
           <span class="nav-avatar__menu-name"></span>
           <span class="nav-avatar__menu-user"></span>
         </div>
-        <a href="profile.html" class="nav-avatar__menu-item" role="menuitem">
-          <span aria-hidden="true">◆</span> Vai al profilo
+        <a href="profile.html" class="nav-avatar__menu-item" role="menuitem" id="nav-library-item">
+          <span aria-hidden="true">◆</span> La tua libreria
         </a>
         <a href="loans.html" class="nav-avatar__menu-item" role="menuitem">
           <span aria-hidden="true">↪</span> I miei prestiti
         </a>
-        <a href="profile-setup.html" class="nav-avatar__menu-item" role="menuitem">
-          <span aria-hidden="true">⚙</span> Personalizza profilo
+        <a href="profile.html" class="nav-avatar__menu-item" role="menuitem">
+          <span aria-hidden="true">⚙</span> Studio
         </a>
         <a href="diventa-ente.html" class="nav-avatar__menu-item" role="menuitem"
            id="nav-org-item" hidden>
@@ -2357,6 +2357,8 @@ export const UI = {
       button.title = me.displayName || me.username || '';
       nameEl.textContent = me.displayName || '';
       userEl.textContent = '@' + (me.username || '');
+      // La propria libreria: la pagina pubblica, con gli strumenti di chi la cura
+      wrap.querySelector('#nav-library-item').href = `library.html?id=${encodeURIComponent(me.id)}`;
       // «Diventa un ente» solo per le persone; «Nuovo» finche' non si apre
       // la pagina (ricordato in questo browser)
       const isPerson = me.accountType !== 'organization' && !me.isAdmin;
@@ -2583,8 +2585,11 @@ export const UI = {
     const hrefFor = (n) => {
       if (n.loanId) return `loans.html#loan-${n.loanId}`;
       if ((n.type || '').startsWith('loan_')) return 'loans.html';
-      if (n.type === 'new_review') return 'profile.html#panel-reviews';
-      if (n.type === 'post_reaction') return 'profile.html#panel-posts';
+      // Recensioni e reazioni ai post: nella propria libreria
+      const mine = window.LB_UI.currentUser();
+      const myLibrary = mine ? `library.html?id=${encodeURIComponent(mine.id)}` : 'profile.html';
+      if (n.type === 'new_review') return `${myLibrary}#recensioni`;
+      if (n.type === 'post_reaction') return `${myLibrary}#posts`;
       // Segnalazioni ricevute e loro esito: scheda Moderazione del profilo
       if (
         [

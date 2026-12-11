@@ -2,7 +2,7 @@
 // src/routes/library.js — Aggregato per profile page
 // =============================================================================
 // Endpoint pesante che restituisce in un'unica request tutto cio' che serve
-// per renderizzare profile.html: user + org profile + prefs + stats.
+// per la pagina della libreria e lo Studio: user + org profile + prefs + stats.
 //
 // Sostituisce il legacy API.getLibraryData (localStorage).
 // Route:
