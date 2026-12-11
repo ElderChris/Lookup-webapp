@@ -71,6 +71,18 @@ test.describe('pagine da ospite', () => {
     test(path, async ({ page }) => checkPage(page, path));
   }
 
+  test('barra da ospite: niente preferiti, prestiti e pubblica; solo mappa e accesso', async ({
+    page,
+  }) => {
+    await page.goto('/index.html');
+    const nav = page.locator('.site-nav');
+    await expect(nav.locator('a[href="explore.html"]')).toBeVisible();
+    await expect(nav.locator('a[href="register.html"]')).toBeVisible();
+    for (const href of ['preferiti.html', 'loans.html', 'add-book.html']) {
+      await expect(nav.locator(`a.nav-icon[href="${href}"]`)).toBeHidden();
+    }
+  });
+
   test('statistiche: il dettaglio di un libro si apre con i suoi numeri', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/stats.html');
