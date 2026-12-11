@@ -63,6 +63,15 @@
 
       <h1 class="register-title">Crea la tua <em>libreria</em></h1>
 
+      <!-- Chi arriva da «Avvisami» su un volume in prestito -->
+      <div class="intent-banner" id="watch-banner" role="status" hidden>
+        <span class="intent-banner__icon" aria-hidden="true">🔔</span>
+        <div>
+          <strong>Ti avvisiamo quando il volume torna disponibile.</strong>
+          Dopo la conferma dell'email torni al volume e l'avviso si attiva: una email
+          al rientro, una volta sola.
+        </div>
+      </div>
       <!-- Chi arriva dal cuore di un volume: iscrizione normale, poi il
            volume finisce fra i salvati -->
       <div class="intent-banner" id="like-banner" role="status" hidden>
@@ -492,15 +501,24 @@
       // Dal cuore di un volume (?intent=like): iscrizione completa, poi il
       // volume fra i salvati (book-detail.html?like=1)
       const likedBookId = params.get('intent') === 'like' ? parseInt(params.get('book'), 10) || null : null;
-      const pendingBookId = likedBookId
+      // Da «Avvisami» su un volume in prestito (?intent=watch): dopo la
+      // conferma si torna al volume e l'avviso si attiva (book-detail.html?watch=1)
+      const watchBookId = params.get('intent') === 'watch' ? parseInt(params.get('book'), 10) || null : null;
+      const pendingBookId = likedBookId || watchBookId
         ? null
         : parseInt(params.get('book'), 10) || parseInt(sessionStorage.getItem('pending_loan_book'), 10) || null;
       // Pagina in cui proseguire dopo la conferma dell'email
       const nextPath = likedBookId
         ? `/book-detail.html?id=${likedBookId}&like=1`
-        : pendingBookId
+        : watchBookId
+          ? `/book-detail.html?id=${watchBookId}&watch=1`
+          : pendingBookId
           ? `/book-detail.html?id=${pendingBookId}&loan=1`
           : '/profile.html';
+      if (watchBookId) {
+        document.getElementById('watch-banner').hidden = false;
+        document.getElementById('login-link').href = `login.html?next=${encodeURIComponent(nextPath)}`;
+      }
       if (likedBookId) {
         document.getElementById('like-banner').hidden = false;
         document.getElementById('login-link').href = `login.html?next=${encodeURIComponent(nextPath)}`;

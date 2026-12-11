@@ -22,6 +22,7 @@
 import { requireUserId } from '../lib/authHelpers.js';
 import {
   notifyBookAvailable,
+  notifyBookLent,
   notifyLoanRequested,
   notifyLoanStatusChange,
   notifyNewLoanMessage,
@@ -260,7 +261,7 @@ function requireParticipant(loan, userId) {
 /**
  * Applica una transizione gia' validata (stato e ruolo): stato e data,
  * scadenza alla consegna, disponibilita' del volume, metrica, notifica
- * all'altra persona, avviso a chi ha messo «mi piace» quando torna.
+ * all'altra persona, avvisi a chi segue la disponibilita' del volume.
  * Usata da PATCH /api/loans/:id e dal debug (che agisce al posto di chi
  * dovrebbe fare il passo: `actorRole`/`actorId`).
  */
@@ -325,9 +326,16 @@ async function applyTransition(fastify, request, { loan, action, actorRole, acto
     }
   );
 
-  // Volume di nuovo disponibile: avviso a chi gli ha messo "mi piace"
+  // Avvisi di disponibilita': chi l'ha tra i preferiti sa quando va in
+  // prestito e quando torna; chi ha chiesto l'avviso, quando torna
   if (action === 'mark_returned') {
     await notifyBookAvailable(
+      { prisma: fastify.prisma, log: request.log },
+      { bookId: loan.bookId, excludeUserIds: [loan.requesterId] }
+    );
+  }
+  if (action === 'mark_borrowed') {
+    await notifyBookLent(
       { prisma: fastify.prisma, log: request.log },
       { bookId: loan.bookId, excludeUserIds: [loan.requesterId] }
     );

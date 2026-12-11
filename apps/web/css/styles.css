@@ -3033,13 +3033,6 @@ a:hover { color: var(--color-burgundy-dk); }
 .like-chip svg { width: 18px; height: 18px; }
 .like-chip.is-liked svg { animation: heart-pop 0.4s cubic-bezier(.34,1.56,.64,1); }
 
-/* badge "ti avviseremo" sui preferiti in prestito */
-.like-waiting {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 0.68rem; color: var(--color-gold-text);
-  font-weight: 600;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .notif__bell.has-unread svg,
   .like-btn.is-liked .like-btn__heart,
@@ -8473,3 +8466,48 @@ body.has-aspect-editor main { padding-bottom: min(48vh, 470px); }
   .studio__tabs .tab-btn { white-space: nowrap; }
 }
 .studio__crumb { font-size: var(--fs-sm); margin: 0 0 var(--sp-3); }
+
+/* ---- Volume in prestito: etichetta che risponde e «Avvisami» ------ */
+/* Sulla scheda: al tocco l'etichetta «in prestito» pulsa (la pagina si
+   apre subito) */
+.book-card__status.is-pulsing { animation: lent-pulse 0.5s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes lent-pulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22); box-shadow: 0 0 0 5px rgba(176, 136, 64, 0.45); }
+  100% { transform: scale(1); }
+}
+/* Nel dettaglio: l'etichetta e' un pulsante che vibra e accende il box */
+.lent-badge {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  font: inherit; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--color-gold-text); background: rgba(176, 136, 64, 0.08);
+  border: 1.5px solid var(--color-gold); border-radius: var(--radius); padding: 0.55rem 0.8rem;
+}
+.lent-badge::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+  animation: lent-breathe 2.4s ease-in-out infinite;
+}
+@keyframes lent-breathe { 50% { opacity: 0.35; } }
+.lent-badge.is-nudging { animation: lent-nudge 0.55s cubic-bezier(.36, .07, .19, .97); }
+@keyframes lent-nudge {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(3px); }
+  30%, 50%, 70% { transform: translateX(-5px); }
+  40%, 60% { transform: translateX(5px); }
+}
+.watch-box {
+  margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4);
+  border: 1px dashed var(--color-gold); border-radius: var(--radius); background: rgba(255, 255, 255, 0.55);
+}
+.watch-box p { margin: 0; font-size: 0.92rem; }
+.watch-box p + .btn, .watch-box p + .link-button { margin-top: var(--sp-2); }
+.watch-box__done { color: var(--color-sage-text); font-weight: 600; }
+.watch-box.is-glowing { animation: watch-glow 1.2s ease; }
+@keyframes watch-glow {
+  0% { box-shadow: 0 0 0 0 rgba(176, 136, 64, 0.6); background: #fff6e2; }
+  100% { box-shadow: 0 0 0 14px rgba(176, 136, 64, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-card__status.is-pulsing, .lent-badge.is-nudging, .lent-badge::before, .watch-box.is-glowing { animation: none; }
+  .watch-box.is-glowing { outline: 2px solid var(--color-gold); }
+}

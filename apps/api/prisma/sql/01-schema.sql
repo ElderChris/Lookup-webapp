@@ -2,7 +2,7 @@
 -- Lookup — struttura del database (PostgreSQL 16 + PostGIS)
 -- =============================================================================
 -- Generato da apps/api/scripts/export-sql.mjs a partire dalle migrazioni in
--- apps/api/prisma/migrations (25, fino a 20261212100000_book_unused_fields). Non modificare a mano:
+-- apps/api/prisma/migrations (26, fino a 20261213100000_book_watches). Non modificare a mano:
 -- si rigenera con lo script.
 --
 -- Contiene estensioni (postgis, pg_trgm, citext), tabelle, campi geografici
@@ -196,6 +196,16 @@ CREATE TABLE public.book_view_days (
     book_id integer NOT NULL,
     day date NOT NULL,
     count integer DEFAULT 0 NOT NULL
+);
+
+--
+-- Name: book_watches; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.book_watches (
+    user_id text NOT NULL,
+    book_id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
 --
@@ -872,6 +882,13 @@ ALTER TABLE ONLY public.book_view_days
     ADD CONSTRAINT book_view_days_pkey PRIMARY KEY (book_id, day);
 
 --
+-- Name: book_watches book_watches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.book_watches
+    ADD CONSTRAINT book_watches_pkey PRIMARY KEY (user_id, book_id);
+
+--
 -- Name: books books_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1099,6 +1116,12 @@ CREATE INDEX book_categories_category_id_idx ON public.book_categories USING btr
 --
 
 CREATE INDEX book_likes_book_id_idx ON public.book_likes USING btree (book_id);
+
+--
+-- Name: book_watches_book_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX book_watches_book_id_idx ON public.book_watches USING btree (book_id);
 
 --
 -- Name: books_available_idx; Type: INDEX; Schema: public; Owner: -
@@ -1435,6 +1458,20 @@ ALTER TABLE ONLY public.book_likes
 
 ALTER TABLE ONLY public.book_view_days
     ADD CONSTRAINT book_view_days_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.books(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- Name: book_watches book_watches_book_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.book_watches
+    ADD CONSTRAINT book_watches_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.books(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- Name: book_watches book_watches_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.book_watches
+    ADD CONSTRAINT book_watches_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
 
 --
 -- Name: books books_owner_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

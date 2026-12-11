@@ -116,6 +116,7 @@ model User {
   storyViewedBy       LibraryStoryView[]   @relation("StoryLibrary")
   libraryPicks        LibraryPick[]
   likes               Like[]
+  bookWatches         BookWatch[]
   notifications       Notification[]       @relation("NotificationRecipient")
   notificationsActor  Notification[]       @relation("NotificationActor")
   posts               Post[]
@@ -243,6 +244,7 @@ model Book {
   categories    BookCategory[]
   loanRequests  LoanRequest[]
   likes         Like[]
+  watches       BookWatch[]
   picks         LibraryPick[]
   viewDays      BookViewDay[]
   notifications Notification[]
@@ -457,6 +459,21 @@ model Like {
   @@id([userId, bookId])
   @@index([bookId])
   @@map("book_likes")
+}
+
+/// Avviso via email al prossimo rientro di un volume in prestito, chiesto da
+/// chi non l'ha tra i preferiti. Vale una volta: si cancella all'invio.
+model BookWatch {
+  userId    String   @map("user_id")
+  bookId    Int      @map("book_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@id([userId, bookId])
+  @@index([bookId])
+  @@map("book_watches")
 }
 
 model Notification {

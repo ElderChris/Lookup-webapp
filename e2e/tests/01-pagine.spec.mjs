@@ -1530,3 +1530,57 @@ test.describe('vista mobile (375 px) da amministratore', () => {
     test(path, async ({ page }) => checkMobile(page, path));
   }
 });
+
+test.describe('volume in prestito: etichetta e «Avvisami»', () => {
+  /** Un volume in prestito dei dati di prova (di un'altra città: nessuno lo segue) */
+  async function lentBookId(request) {
+    const res = await request.get('/api/books?limit=100&lat=41.12&lng=16.87');
+    const book = (await res.json()).data.find((b) => !b.available);
+    expect(book, 'un volume in prestito nei dati di prova').toBeTruthy();
+    return book.id;
+  }
+
+  test("da ospite: l'etichetta vibra, il box si accende, «Avvisami» porta all'iscrizione", async ({
+    page,
+  }) => {
+    const id = await lentBookId(page.request);
+    await page.goto(`/book-detail.html?id=${id}`);
+    const badge = page.locator('#lent-badge');
+    await expect(badge).toHaveText('In prestito');
+    await badge.click();
+    await expect(badge).toHaveClass(/is-nudging/);
+    const box = page.locator('#watch-box');
+    await expect(box).toHaveClass(/is-glowing/);
+    await expect(box).toContainText('È in prestito, ti avviseremo quando torna disponibile');
+    await box.getByRole('button', { name: 'Avvisami via email' }).click();
+    await page.waitForURL(new RegExp(`register\\.html\\?intent=watch&book=${id}`));
+    await expect(page.locator('#watch-banner')).toBeVisible();
+  });
+
+  test("con accesso: l'avviso si attiva e si annulla", async ({ page }) => {
+    await loginWithForm(page, 'l.esposito@mail.it', 'Lookup2026!', '/index.html');
+    const id = await lentBookId(page.request);
+    await page.goto(`/book-detail.html?id=${id}`);
+    const box = page.locator('#watch-box');
+    try {
+      await box.getByRole('button', { name: 'Avvisami via email' }).click();
+      await expect(box).toContainText('Avviso attivo');
+      await page.reload();
+      await expect(box).toContainText('Avviso attivo');
+      await box.getByRole('button', { name: "Annulla l'avviso" }).click();
+      await expect(box.getByRole('button', { name: 'Avvisami via email' })).toBeVisible();
+    } finally {
+      await page.request.delete(`/api/books/${id}/watch`);
+    }
+  });
+
+  test("sulla scheda l'etichetta «in prestito» pulsa al tocco", async ({ page }) => {
+    const id = await lentBookId(page.request);
+    const owner = (await (await page.request.get(`/api/books/${id}`)).json()).owner.id;
+    await page.goto(`/library.html?id=${owner}`);
+    const card = page.locator(`.book-card--unavailable[href="book-detail.html?id=${id}"]`);
+    // Solo il tocco (pointerdown): il clic aprirebbe subito il dettaglio
+    await card.dispatchEvent('pointerdown');
+    await expect(card.locator('.book-card__status')).toHaveClass(/is-pulsing/);
+  });
+});

@@ -29,6 +29,7 @@ export async function buildUserExport(prisma, userId) {
     following,
     followers,
     likes,
+    watches,
     postReactions,
     notifications,
     reportsFiled,
@@ -89,6 +90,7 @@ export async function buildUserExport(prisma, userId) {
       },
     }),
     prisma.like.findMany({ where: { userId }, select: { bookId: true } }),
+    prisma.bookWatch.findMany({ where: { userId }, select: { bookId: true, createdAt: true } }),
     prisma.postReaction.findMany({
       where: { userId },
       select: { postId: true, emoji: true, createdAt: true },
@@ -224,6 +226,8 @@ export async function buildUserExport(prisma, userId) {
       followers: followers.map((f) => f.follower),
     },
     likes: likes.map((l) => l.bookId),
+    // Avvisi «Avvisami» ancora attivi (volume e data della richiesta)
+    availabilityAlerts: watches,
     postReactions,
     notifications,
     moderation: {
