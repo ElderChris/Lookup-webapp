@@ -1137,6 +1137,51 @@ test.describe('pagine da amministratore', () => {
     await expect(page.locator('#nearby-libraries')).toBeHidden();
   });
 
+  test('home senza posizione nel profilo: la chiede al browser e mostra le distanze', async ({
+    page,
+    context,
+  }) => {
+    // Profilo senza posizione (solo per questa prova) e browser che la concede
+    await page.route('**/api/auth/get-session*', async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      if (body?.user) Object.assign(body.user, { lat: null, lng: null });
+      await route.fulfill({ response: res, json: body });
+    });
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 40.8466, longitude: 14.2525 });
+    const withPosition = page.waitForRequest(
+      (req) => req.url().includes('/api/books/for-you') && req.url().includes('lat=40.8466')
+    );
+    await page.goto('/index.html');
+    await withPosition;
+    await expect(page.locator('#for-you .book-card__distance').first()).toHaveText(
+      /^\d+(,\d)? (km|m)$/
+    );
+    await expect(page.locator('#for-you-position')).toBeHidden();
+  });
+
+  test('home senza posizione e permesso negato: invito a usarla o a impostarla', async ({
+    page,
+  }) => {
+    await page.route('**/api/auth/get-session*', async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      if (body?.user) Object.assign(body.user, { lat: null, lng: null });
+      await route.fulfill({ response: res, json: body });
+    });
+    // Nessun permesso concesso: il browser rifiuta la posizione
+    await page.goto('/index.html');
+    const hint = page.locator('#for-you-position');
+    await expect(hint).toBeVisible();
+    await expect(hint.getByRole('button', { name: 'Usa la mia posizione' })).toBeVisible();
+    await expect(hint.getByRole('link', { name: /impostala nel profilo/ })).toHaveAttribute(
+      'href',
+      'profile-setup.html#sec-location'
+    );
+    await expect(page.locator('#for-you .book-card').first()).toBeVisible();
+  });
+
   test('preferiti: icona libro-cuore nella barra, volumi con il cuore; statistiche nelle Impostazioni', async ({
     page,
   }) => {
