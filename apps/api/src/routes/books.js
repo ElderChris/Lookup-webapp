@@ -53,15 +53,12 @@ export function toDto(book) {
     year: book.year,
     language: book.language,
     isbn: book.isbn,
-    publisher: book.publisher,
     pages: book.pages,
     description: book.description,
-    tags: book.tags,
     // Copertina caricata (null se manca: l'interfaccia prova Open Library)
     ...coverUrls(book.coverKey),
     condition: book.condition,
     available: book.available,
-    loanPolicy: book.loanPolicy,
     viewCount: book.viewCount,
     requestCount: book.requestCount,
     status: book.status,
@@ -641,10 +638,8 @@ export default async function booksRoutes(fastify) {
             year: { type: 'integer', minimum: 1400, maximum: 2100 },
             language: { type: 'string', maxLength: 50 },
             isbn: { type: 'string', maxLength: 13 },
-            publisher: { type: 'string', maxLength: 200 },
             pages: { type: 'integer', minimum: 1 },
             description: { type: 'string', maxLength: 5000 },
-            tags: { type: 'array', items: { type: 'string', maxLength: 50 }, maxItems: 20 },
             condition: {
               type: 'string',
               enum: [
@@ -656,7 +651,6 @@ export default async function booksRoutes(fastify) {
               ],
             },
             available: { type: 'boolean', default: true },
-            loanPolicy: { type: 'string', enum: ['loan', 'consult', 'display'], default: 'loan' },
             categoryIds: {
               type: 'array',
               items: { type: 'integer', minimum: 1 },
@@ -726,10 +720,8 @@ export default async function booksRoutes(fastify) {
             language: { type: 'string', maxLength: 50 },
             // null svuota i campi facoltativi (modifica dal proprietario)
             isbn: { type: ['string', 'null'], pattern: '^(\\d{10}|\\d{13})?$' },
-            publisher: { type: ['string', 'null'], maxLength: 200 },
             pages: { type: ['integer', 'null'], minimum: 1 },
             description: { type: ['string', 'null'], maxLength: 5000 },
-            tags: { type: 'array', items: { type: 'string', maxLength: 50 }, maxItems: 20 },
             condition: {
               type: 'string',
               enum: [
@@ -740,7 +732,6 @@ export default async function booksRoutes(fastify) {
                 'da restauro',
               ],
             },
-            loanPolicy: { type: 'string', enum: ['loan', 'consult', 'display'] },
             categoryIds: {
               type: 'array',
               items: { type: 'integer', minimum: 1 },

@@ -2,7 +2,7 @@
 -- Lookup — struttura del database (PostgreSQL 16 + PostGIS)
 -- =============================================================================
 -- Generato da apps/api/scripts/export-sql.mjs a partire dalle migrazioni in
--- apps/api/prisma/migrations (24, fino a 20261211100000_library_appearance). Non modificare a mano:
+-- apps/api/prisma/migrations (25, fino a 20261212100000_book_unused_fields). Non modificare a mano:
 -- si rigenera con lo script.
 --
 -- Contiene estensioni (postgis, pg_trgm, citext), tabelle, campi geografici
@@ -210,13 +210,10 @@ CREATE TABLE public.books (
     year integer,
     language character varying(50) DEFAULT 'Italiano'::character varying NOT NULL,
     isbn character varying(13),
-    publisher character varying(200),
     pages integer,
     description text,
-    tags text[],
     condition character varying(30) DEFAULT 'buone condizioni'::character varying NOT NULL,
     available boolean DEFAULT true NOT NULL,
-    loan_policy character varying(20) DEFAULT 'loan'::character varying NOT NULL,
     view_count integer DEFAULT 0 NOT NULL,
     request_count integer DEFAULT 0 NOT NULL,
     status character varying(20) DEFAULT 'active'::character varying NOT NULL,

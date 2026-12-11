@@ -373,7 +373,6 @@ export default async function loansRoutes(fastify) {
           id: true,
           ownerId: true,
           status: true,
-          loanPolicy: true,
           available: true,
           owner: { select: { status: true, acceptsLoans: true } },
         },
@@ -382,14 +381,6 @@ export default async function loansRoutes(fastify) {
       if (!book || book.status !== 'active' || book.owner.status !== 'active') {
         return reply.status(404).send({
           error: { code: 'NOT_FOUND', message: `Libro con id ${bookId} non trovato` },
-        });
-      }
-      if (book.loanPolicy !== 'loan') {
-        return reply.status(400).send({
-          error: {
-            code: 'NOT_LOANABLE',
-            message: `Questo libro non è prestabile (policy: ${book.loanPolicy})`,
-          },
         });
       }
       if (book.ownerId === requesterId) {

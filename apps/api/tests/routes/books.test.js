@@ -91,6 +91,8 @@ describe('GET /api/books/:id', () => {
     expect(body.owner.id).toBe(SEED.USER_CHIARA);
     expect(body.categories.length).toBeGreaterThan(0);
     expect(body).toHaveProperty('likesCount');
+    // Campi tolti: editore, tag e tipo di prestito
+    for (const gone of ['publisher', 'tags', 'loanPolicy']) expect(body).not.toHaveProperty(gone);
   });
 
   it('ritorna 404 per id inesistente', async () => {

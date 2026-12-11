@@ -40,10 +40,8 @@ export const BookListItemDto = z.object({
 
 /** Versione "dettaglio" del libro */
 export const BookDetailDto = BookListItemDto.extend({
-  publisher: z.string().nullable(),
   pages: z.number().int().positive().nullable(),
   description: z.string().nullable(),
-  tags: z.array(z.string()),
   isbn: z.string().nullable(),
   status: BookStatus,
   isLikedByMe: z.boolean().optional(),
@@ -62,21 +60,18 @@ export const CreateBookBody = z.object({
   title: z.string().min(1).max(300),
   author: z.string().min(1).max(200),
   year: z.number().int().min(1000).max(2100).optional(),
-  publisher: z.string().max(200).optional(),
   pages: z.number().int().positive().optional(),
   language: z.string().max(20).optional(),
   isbn: z.string().max(20).optional(),
   description: z.string().max(2000).optional(),
   coverUrl: z.url().optional(),
   categoryIds: z.array(IntId).min(1).max(5),
-  tags: z.array(z.string().max(40)).max(10).optional(),
 });
 
 export const UpdateBookBody = z.object({
   title: z.string().min(1).max(300).optional(),
   author: z.string().min(1).max(200).optional(),
   year: z.number().int().min(1000).max(2100).optional(),
-  publisher: z.string().max(200).optional(),
   pages: z.number().int().positive().optional(),
   language: z.string().max(20).optional(),
   description: z.string().max(2000).optional(),
@@ -84,7 +79,6 @@ export const UpdateBookBody = z.object({
   status: BookStatus.optional(),
   available: z.boolean().optional(),
   categoryIds: z.array(IntId).min(1).max(5).optional(),
-  tags: z.array(z.string().max(40)).max(10).optional(),
 });
 
 // -----------------------------------------------------------------------------
