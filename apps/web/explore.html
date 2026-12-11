@@ -302,6 +302,7 @@
             : ref.source === 'profile'
               ? 'Distanza dalla posizione indicata nelle impostazioni.'
               : 'Distanza dalla posizione attuale del dispositivo.';
+        if (v > 0 && !searchStarted) radiusRef.textContent += ' Premi «Cerca» per vedere i volumi.';
         // Stato sotto il pulsante: da quale posizione si misura, con il
         // ritorno a quella del profilo se si sta usando quella del dispositivo
         if (ref && ref.source === 'browser') {
@@ -325,7 +326,8 @@
           clearArea();
           if (map) map.setView([pos.lat, pos.lng], 13);
           paintRadius();
-          scheduleSearch();
+          // Prima di una ricerca la posizione centra solo la mappa
+          if (searchStarted) scheduleSearch();
         } catch (err) {
           // Il motivo compare al centro della pagina; sotto il pulsante resta lo stato
           paintRadius();
@@ -340,7 +342,7 @@
         const ref = window.LB_UI.referencePosition();
         if (map && ref) map.setView([ref.lat, ref.lng], 13);
         paintRadius();
-        scheduleSearch();
+        if (searchStarted) scheduleSearch();
       });
 
       paintRadius();
@@ -348,7 +350,10 @@
         // Un raggio sostituisce l'area della mappa
         if (+radiusEl.value > 0) clearArea();
         paintRadius();
-        scheduleSearch();
+        // Prima di una ricerca il raggio si vede solo sulla mappa (che resta
+        // grande); la ricerca parte con «Cerca». Durante una ricerca i
+        // risultati si aggiornano.
+        if (searchStarted) scheduleSearch();
       });
       document.getElementById('search-available').addEventListener('change', () => scheduleSearch());
 
@@ -802,7 +807,10 @@
     /** Ricerca sul server (testo su titolo, autore e luogo; generi con i
         loro sottogeneri; raggio esatto sulle posizioni pubbliche) */
     async function runSearch() {
+      const firstSearch = !searchStarted;
       searchStarted = true;
+      // Il testo sotto il raggio non invita piu' a premere «Cerca»
+      if (firstSearch) document.getElementById('search-radius').dispatchEvent(new Event('lb:repaint'));
       const query = document.getElementById('site-search-q').value.trim();
       syncUrl(query);
       const tagsBox = document.getElementById('search-tags');
