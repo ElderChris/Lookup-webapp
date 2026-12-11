@@ -8572,3 +8572,60 @@ body.has-aspect-editor main { padding-bottom: min(48vh, 470px); }
   .customize[open] { animation: none; }
   .lib-avatar--editable::after, .customize__photo-plus { transition: none; }
 }
+
+/* ---- Testata della libreria: medaglie dei numeri e «Segui» ------- */
+.lib-mag__meta, .lib-org__meta { display: block; }
+.lib-medals {
+  list-style: none; margin: var(--sp-4) auto 0; padding: 0;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-3);
+}
+.lib-medal { opacity: 0; transform: translateY(8px); animation: medal-rise 0.5s ease forwards; }
+.lib-medal:nth-child(2) { animation-delay: 0.08s; }
+.lib-medal:nth-child(3) { animation-delay: 0.16s; }
+.lib-medal:nth-child(4) { animation-delay: 0.24s; }
+@keyframes medal-rise { to { opacity: 1; transform: none; } }
+.lib-medal__box {
+  display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 1rem 0.55rem 0.55rem;
+  background: rgba(251, 248, 242, 0.92); border: 1px solid var(--color-line); border-radius: 999px;
+  color: var(--color-ink); text-decoration: none; text-align: left;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+a.lib-medal__box:hover, a.lib-medal__box:focus-visible { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(26, 21, 18, 0.14); }
+.lib-medal__disc {
+  width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff;
+}
+.lib-medal__disc svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lib-medal--reviews .lib-medal__disc { background: var(--color-gold); }
+.lib-medal--reviews .lib-medal__disc svg { fill: currentColor; }
+.lib-medal--followers .lib-medal__disc { background: var(--color-burgundy); }
+.lib-medal--books .lib-medal__disc { background: var(--color-sage); }
+.lib-medal--loans .lib-medal__disc { background: var(--color-ink-soft); }
+.lib-medal__text strong { display: block; font-family: var(--font-display); font-weight: 600; font-size: 1.45rem; line-height: 1; font-variant-numeric: lining-nums; }
+.lib-medal__text small {
+  font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-ink-soft);
+}
+.lib-medal__text strong.is-bumping { animation: medal-bump 0.5s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes medal-bump { 35% { transform: translateY(-6px); color: var(--color-burgundy); } }
+.lib-mag__since { margin: var(--sp-3) 0 0; font-size: var(--fs-sm); color: var(--color-ink-soft); text-align: center; }
+.lib-bg--notte .lib-mag__since { color: rgba(244, 239, 230, 0.86); }
+
+.btn--follow { position: relative; overflow: visible; }
+.btn--follow.btn--following { background: var(--color-sage-text); border-color: var(--color-sage-text); color: var(--color-paper); }
+.btn--follow.btn--following:hover { background: rgba(122, 30, 43, 0.08); border-color: var(--color-burgundy); color: var(--color-burgundy); }
+.btn--follow.is-popping { animation: follow-pop 0.45s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes follow-pop { 40% { transform: scale(1.12); } }
+.follow-spark {
+  position: absolute; left: calc(50% - 3px); top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%;
+  background: var(--color-gold); pointer-events: none; animation: follow-spark 0.6s ease-out forwards;
+}
+@keyframes follow-spark { to { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; } }
+@media (max-width: 640px) {
+  .lib-medals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+  .lib-medal__box { padding: 0.45rem 0.7rem 0.45rem 0.45rem; gap: 0.5rem; }
+  .lib-medal__disc { width: 34px; height: 34px; }
+  .lib-medal__text strong { font-size: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lib-medal { opacity: 1; transform: none; animation: none; }
+  .lib-medal__box, .lib-medal__text strong.is-bumping, .btn--follow.is-popping { transition: none; animation: none; }
+}

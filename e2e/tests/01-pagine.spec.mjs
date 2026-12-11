@@ -1490,6 +1490,57 @@ test.describe('pannello «Aspetto» più reattivo', () => {
   });
 });
 
+test.describe('testata della libreria: medaglie e «Segui»', () => {
+  const medals = (page) => page.locator('.lib-medals .lib-medal');
+
+  test("da ospite: quattro medaglie in ordine e «Segui» porta all'iscrizione", async ({ page }) => {
+    await page.goto('/library.html?id=usr_rm_libreria_gatta');
+    await expect(medals(page)).toHaveCount(4);
+    const kinds = await medals(page).evaluateAll((els) =>
+      els.map((el) => el.className.match(/lib-medal--(\w+)/)[1])
+    );
+    expect(kinds).toEqual(['reviews', 'followers', 'books', 'loans']);
+    await expect(medals(page).nth(0)).toContainText('recension');
+    await expect(medals(page).nth(0).locator('a')).toHaveAttribute('href', '#recensioni');
+    await expect(medals(page).nth(2)).toContainText('disponibili');
+    const follow = page.locator('.lib-mag__actions').getByRole('link', { name: 'Segui' });
+    await expect(follow).toBeVisible();
+    await follow.click();
+    await page.waitForURL(/register\.html\?intent=follow&library=usr_rm_libreria_gatta$/);
+    await expect(page.locator('#follow-banner')).toBeVisible();
+    await expect(page.locator('#login-link')).toHaveAttribute(
+      'href',
+      `login.html?next=${encodeURIComponent('/library.html?id=usr_rm_libreria_gatta&follow=1')}`
+    );
+  });
+
+  test('con accesso: «Segui» cambia stato e il numero dei follower sale; ?follow=1 segue al ritorno', async ({
+    page,
+  }) => {
+    await loginWithForm(page, 'm.devito@mail.it', 'Lookup2026!', '/library.html?id=usr_chiara');
+    await page.waitForURL(/\/library\.html\?id=usr_chiara$/);
+    await page.request.delete('/api/users/usr_chiara/follow');
+    await page.reload();
+    try {
+      const count = page.locator('#follower-count');
+      const before = Number(await count.innerText());
+      await page.locator('#follow-btn').click();
+      await expect(page.locator('#follow-btn')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('#follow-btn')).toContainText('Segui già');
+      await expect(count).toHaveText(String(before + 1));
+      await page.locator('#follow-btn').click();
+      await expect(page.locator('#follow-btn')).toHaveAttribute('aria-pressed', 'false');
+      await expect(count).toHaveText(String(before));
+
+      await page.goto('/library.html?id=usr_chiara&follow=1');
+      await expect(page.locator('#follow-btn')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page).toHaveURL(/\/library\.html\?id=usr_chiara$/);
+    } finally {
+      await page.request.delete('/api/users/usr_chiara/follow');
+    }
+  });
+});
+
 test.describe('libreria e impostazioni in una pagina', () => {
   test('chi cura la libreria scrive gli aggiornamenti da lì; indice fisso e Impostazioni', async ({
     page,
