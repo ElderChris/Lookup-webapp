@@ -10,6 +10,9 @@ build/
 apps/api/prisma/migrations/.migration_lock.toml.bak
 # Copertine caricate in sviluppo (MEDIA_DIR di default)
 apps/api/data/
+# Immagini di lavoro (es. volti scaricati da cui si scelgono quelli del seed):
+# quelli usati sono ridotti in apps/api/prisma/seed-assets/
+media/
 
 # Editor / OS
 .DS_Store
