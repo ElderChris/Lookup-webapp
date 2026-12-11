@@ -67,8 +67,21 @@ export const UpdateOrgProfileBody = z
 // -----------------------------------------------------------------------------
 
 /** DTO letto dal backend (allineato al modello Prisma UserPreference) */
-const Background = z.enum(['carta', 'quaderno', 'legno', 'damasco', 'mappa', 'lino', 'notte']);
-const ViewMode = z.enum(['grid', 'shelf', 'showcase']);
+// tufo, marmo, mattoni, intonaco e catalog (schedario): solo per gli enti
+const Background = z.enum([
+  'carta',
+  'quaderno',
+  'legno',
+  'damasco',
+  'mappa',
+  'lino',
+  'notte',
+  'tufo',
+  'marmo',
+  'mattoni',
+  'intonaco',
+]);
+const ViewMode = z.enum(['grid', 'shelf', 'showcase', 'catalog']);
 
 export const UserPreferencesDto = z.object({
   userId: UserId,

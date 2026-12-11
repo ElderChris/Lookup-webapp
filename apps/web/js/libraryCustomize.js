@@ -22,12 +22,26 @@ const BACKGROUNDS = [
   ['lino', 'Lino', 'salvia e oro'],
   ['notte', 'Notte', 'notturno'],
 ];
+// Solo per gli enti
+const ORG_BACKGROUNDS = [
+  ['tufo', 'Tufo', 'bordeaux e oro'],
+  ['marmo', 'Marmo', 'bordeaux e oro'],
+  ['mattoni', 'Mattoni', 'bordeaux scuro'],
+  ['intonaco', 'Intonaco', 'salvia e oro'],
+];
 
 const LAYOUTS = [
   ['grid', 'Griglia', 'copertine in colonne'],
   ['shelf', 'Scaffale', 'dorsi su ripiani di legno'],
   ['showcase', 'Vetrina', 'il primo volume in grande'],
 ];
+const ORG_LAYOUTS = [['catalog', 'Schedario', 'schede di catalogo']];
+
+/** Sfondi e disposizioni disponibili: gli enti ne hanno di propri */
+const backgroundsFor = (user) =>
+  window.LB_UI.isOrganization(user) ? [...BACKGROUNDS, ...ORG_BACKGROUNDS] : BACKGROUNDS;
+const layoutsFor = (user) =>
+  window.LB_UI.isOrganization(user) ? [...LAYOUTS, ...ORG_LAYOUTS] : LAYOUTS;
 
 const SORTS = [
   ['recent', 'Più recenti prima'],
@@ -108,7 +122,7 @@ function build() {
           <div class="customize__swatches">
             ${radioGroup(
               'background',
-              BACKGROUNDS,
+              backgroundsFor(user),
               s.prefs.background,
               (value, label) => `
               <span class="customize__swatch lib-bg--${value}" aria-hidden="true"></span>
@@ -123,7 +137,7 @@ function build() {
           <div class="customize__layouts">
             ${radioGroup(
               'viewMode',
-              LAYOUTS,
+              layoutsFor(user),
               s.prefs.viewMode,
               (value, label, desc) => `
               <span class="customize__layout-icon customize__layout-icon--${value}" aria-hidden="true"></span>
@@ -175,7 +189,7 @@ function build() {
 }
 
 function updateHint() {
-  const bg = BACKGROUNDS.find(([v]) => v === ctx.state.prefs.background);
+  const bg = backgroundsFor(ctx.opts.user).find(([v]) => v === ctx.state.prefs.background);
   dialog.querySelector('#bg-hint').textContent = bg
     ? `Lo sfondo decide anche il colore della copertina della libreria: ${bg[2]}.`
     : '';
@@ -299,7 +313,7 @@ function open(opts) {
   const saved = {
     prefs: {
       background: opts.prefs.background || 'carta',
-      viewMode: ['grid', 'shelf', 'showcase'].includes(opts.prefs.viewMode)
+      viewMode: layoutsFor(opts.user).some(([v]) => v === opts.prefs.viewMode)
         ? opts.prefs.viewMode
         : 'grid',
       sortBy: opts.prefs.sortBy || 'recent',

@@ -131,7 +131,7 @@
 
       const esc = (v) => UI._escapeHtml(v);
       const BACKGROUNDS = window.LB_UI.LIBRARY_BACKGROUNDS;
-      const VIEW_MODES = ['grid', 'shelf', 'showcase'];
+      const VIEW_MODES = ['grid', 'shelf', 'showcase', 'catalog'];
       // Stato della pagina, letto anche dal pannello «Personalizza»
       let page = null;
       // Filtro dei volumi attivo (testo, generi, disponibilita')
@@ -286,14 +286,8 @@
         const hasMap = user.lat != null && user.lng != null;
         const orgPanel = (isOrganization && orgProfile) ? renderOrgPanel(orgProfile) : '';
 
-        root.innerHTML = `
-          <header class="lib-mag">
-            <div id="lib-avatar">${avatarHtml(user, prefs)}</div>
-            <p class="lib-mag__eyebrow">${esc(typeLabel)}${user.city ? ` · ${esc(user.city)}` : ''}</p>
-            <h1 class="lib-mag__name">${esc(user.displayName)}</h1>
-            ${legalRow}
-            <p class="lib-mag__bio">${user.bio ? esc(user.bio) : 'Questa libreria non ha ancora una descrizione.'}</p>
-            <div class="lib-mag__meta">
+        /* Dati in comune fra la testata a rivista e quelle degli enti */
+        const metaHtml = `
               <span class="lib-mag__stars">${UI.renderStars(stats.avgRatingReceived || 0, {
                 count: stats.reviewsReceivedCount, asLink: '#recensioni', size: 'md',
               })}</span>
@@ -303,11 +297,23 @@
                    ${completed === 1 ? 'prestito completato' : 'prestiti completati'}</span>`
                 : ''}
               <span><strong id="follower-count">${followerCount}</strong> follower</span>
-              <span>su Lookup da <strong>${formatDate(user.createdAt)}</strong></span>
-            </div>
+              <span>su Lookup da <strong>${formatDate(user.createdAt)}</strong></span>`;
+        const header = (isOrganization && orgProfile)
+          ? orgHeaderHtml({ user, prefs, orgProfile, typeLabel, metaHtml, actions, reportBtn })
+          : `
+          <header class="lib-mag">
+            <div id="lib-avatar">${avatarHtml(user, prefs)}</div>
+            <p class="lib-mag__eyebrow">${esc(typeLabel)}${user.city ? ` · ${esc(user.city)}` : ''}</p>
+            <h1 class="lib-mag__name">${esc(user.displayName)}</h1>
+            ${legalRow}
+            <p class="lib-mag__bio">${user.bio ? esc(user.bio) : 'Questa libreria non ha ancora una descrizione.'}</p>
+            <div class="lib-mag__meta">${metaHtml}</div>
             <div class="lib-mag__actions">${actions}</div>
             ${reportBtn}
-          </header>
+          </header>`;
+
+        root.innerHTML = `
+          ${header}
 
           ${user.acceptsLoans === false ? `
           <p class="alert alert--info library-paused lib-panel" role="note">
@@ -655,6 +661,77 @@
       /* =========================================================
          PANNELLO INFORMATIVO DELL'ENTE
          ========================================================= */
+      /* Testata della libreria di un ente, secondo il tipo:
+         istituzionale (biblioteche, scuole, centri studi), insegna
+         (librerie), bacheca (associazioni). Solo i dati dell'ente. */
+      function orgHeaderHtml({ user, prefs, orgProfile: org, typeLabel, metaHtml, actions, reportBtn }) {
+        const style = window.LB_UI.orgHeaderStyle(org.orgCategory);
+        const where = org.publicAddress || user.city || '';
+        const contact = org.publicEmail
+          ? `<a href="mailto:${esc(org.publicEmail)}">${esc(org.publicEmail)}</a>`
+          : org.publicPhone ? esc(org.publicPhone) : '';
+        const fact = (label, value) => value
+          ? `<div><dt>${label}</dt><dd>${value}</dd></div>` : '';
+        const facts = `<dl class="lib-org__facts">
+            ${fact('Orari', org.openingHours && esc(org.openingHours))}
+            ${fact('Dove', where && esc(where))}
+            ${fact('Contatti', contact)}
+          </dl>`;
+        const eyebrow = `${esc(typeLabel)}${user.city ? ` · ${esc(user.city)}` : ''}`;
+        const legal = org.legalName && org.legalName !== user.displayName
+          ? `<p class="lib-mag__legal">${esc(org.legalName)}</p>` : '';
+        const bio = user.bio ? `<p class="lib-org__bio">${esc(user.bio)}</p>` : '';
+        const tail = `
+            <div class="lib-org__meta lib-mag__meta">${metaHtml}</div>
+            <div class="lib-mag__actions">${actions}</div>
+            ${reportBtn}`;
+        if (style === 'insegna') {
+          return `
+          <header class="lib-org lib-org--insegna">
+            <div class="lib-org__sign">
+              <div class="lib-org__emblem" id="lib-avatar">${avatarHtml(user, prefs)}</div>
+              <div>
+                <p class="lib-org__eyebrow">${eyebrow}</p>
+                <h1 class="lib-org__name">${esc(user.displayName)}</h1>
+                ${bio}
+              </div>
+            </div>
+            <div class="lib-org__awning" aria-hidden="true"></div>
+            ${legal}${facts}${tail}
+          </header>`;
+        }
+        if (style === 'bacheca') {
+          return `
+          <header class="lib-org lib-org--bacheca">
+            <div class="lib-org__board">
+              <div class="lib-org__note lib-org__note--main">
+                <div class="lib-org__pin-avatar" id="lib-avatar">${avatarHtml(user, prefs)}</div>
+                <p class="lib-org__eyebrow">${eyebrow}</p>
+                <h1 class="lib-org__name">${esc(user.displayName)}</h1>
+                ${bio}
+              </div>
+              ${org.openingHours ? `<div class="lib-org__note"><h2>Quando ci trovi</h2><p>${esc(org.openingHours)}</p></div>` : ''}
+              ${where || contact ? `<div class="lib-org__note"><h2>Dove e contatti</h2>
+                ${where ? `<p>${esc(where)}</p>` : ''}${contact ? `<p>${contact}</p>` : ''}</div>` : ''}
+            </div>
+            ${legal}${tail}
+          </header>`;
+        }
+        return `
+          <header class="lib-org lib-org--istituzionale">
+            <div class="lib-org__band">
+              <div id="lib-avatar">${avatarHtml(user, prefs)}</div>
+              <div>
+                <p class="lib-org__eyebrow">Ente · ${eyebrow}</p>
+                <h1 class="lib-org__name">${esc(user.displayName)}</h1>
+                ${bio}
+              </div>
+              <div class="lib-org__stamp" aria-hidden="true"><span>Ente<b>${esc(typeLabel)}</b>su Lookup</span></div>
+            </div>
+            ${facts}${legal}${tail}
+          </header>`;
+      }
+
       function renderOrgPanel(org) {
         // value: HTML gia' pronto (link) o testo da proteggere con esc()
         const field = (label, value) => value
