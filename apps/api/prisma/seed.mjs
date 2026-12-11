@@ -256,7 +256,8 @@ const ORG_PROFILES = [
 // Aspetto delle librerie: ogni libreria con una combinazione diversa di
 // sfondo, disposizione e ordine dei volumi, icona del profilo e volumi
 // consigliati (con una breve descrizione), come le sceglierebbe chi la cura
-// dal pannello «Personalizza». Il colore della copertina viene dallo sfondo.
+// dal pannello «Personalizza» (gli enti con gli sfondi e lo schedario
+// riservati a loro). Il colore della copertina viene dallo sfondo.
 // -----------------------------------------------------------------------------
 const APPEARANCE = {
   usr_chiara: {
@@ -314,8 +315,8 @@ const APPEARANCE = {
     picks: [[14, 'Il classico delle distopie: oggi fa ancora più paura.']],
   },
   usr_biblio_sanita: {
-    background: 'legno',
-    viewMode: 'showcase',
+    background: 'marmo',
+    viewMode: 'catalog',
     sortBy: 'recent',
     avatarIcon: 'colonnato',
     picks: [
@@ -324,14 +325,14 @@ const APPEARANCE = {
     ],
   },
   usr_lettori_erranti: {
-    background: 'mappa',
+    background: 'mattoni',
     viewMode: 'grid',
     sortBy: 'title',
     avatarIcon: 'lanterna',
     picks: [[17, 'Montagna, amicizia e silenzio: il libro che fa girare di più fra i soci.']],
   },
   usr_libreria_spacca: {
-    background: 'damasco',
+    background: 'tufo',
     viewMode: 'shelf',
     sortBy: 'author',
     avatarIcon: 'bottega',
@@ -341,8 +342,8 @@ const APPEARANCE = {
     ],
   },
   usr_centro_mezzo: {
-    background: 'legno',
-    viewMode: 'showcase',
+    background: 'intonaco',
+    viewMode: 'catalog',
     sortBy: 'year',
     avatarIcon: 'scaffale',
     picks: [[20, 'Il grande romanzo del Sud: la famiglia Uzeda e il potere che non cambia.']],

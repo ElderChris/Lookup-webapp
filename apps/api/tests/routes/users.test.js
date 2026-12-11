@@ -524,6 +524,46 @@ describe('PATCH /api/me/prefs: aspetto della libreria', () => {
     }
   });
 
+  it('sfondi Tufo, Marmo, Mattoni, Intonaco e schedario: solo per gli enti', async () => {
+    const app = await buildTestApp();
+    const person = await authHeaders(SEED.USER_LUCA);
+    for (const payload of [{ background: 'tufo' }, { viewMode: 'catalog' }]) {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/me/prefs',
+        headers: person,
+        payload,
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error.code).toBe('ORG_ONLY');
+    }
+    const org = await authHeaders(SEED.USER_BIBLIOTECA_SANITA);
+    const before = await prisma.userPreference.findUnique({
+      where: { userId: SEED.USER_BIBLIOTECA_SANITA },
+    });
+    try {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/api/me/prefs',
+        headers: org,
+        payload: { background: 'mattoni', viewMode: 'catalog' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toMatchObject({
+        background: 'mattoni',
+        theme: 'bordeaux',
+        viewMode: 'catalog',
+      });
+    } finally {
+      if (before) {
+        await prisma.userPreference.update({
+          where: { userId: SEED.USER_BIBLIOTECA_SANITA },
+          data: { background: before.background, theme: before.theme, viewMode: before.viewMode },
+        });
+      }
+    }
+  });
+
   it("il colore non si sceglie: theme da un client di una versione precedente e' ignorato", async () => {
     const app = await buildTestApp();
     const headers = await authHeaders(SEED.USER_LUCA);

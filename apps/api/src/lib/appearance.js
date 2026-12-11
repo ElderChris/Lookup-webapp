@@ -16,12 +16,21 @@ export const THEME_OF_BACKGROUND = Object.freeze({
   mappa: 'sage',
   lino: 'sage',
   notte: 'midnight',
+  // Riservati agli enti
+  tufo: 'classic',
+  marmo: 'classic',
+  mattoni: 'bordeaux',
+  intonaco: 'sage',
 });
 
 export const BACKGROUNDS = Object.freeze(Object.keys(THEME_OF_BACKGROUND));
 
-/** Disposizioni dei volumi: griglia, scaffale, vetrina */
-export const VIEW_MODES = Object.freeze(['grid', 'shelf', 'showcase']);
+/** Sfondi e disposizioni che solo gli enti possono scegliere */
+export const ORG_BACKGROUNDS = Object.freeze(['tufo', 'marmo', 'mattoni', 'intonaco']);
+export const ORG_VIEW_MODES = Object.freeze(['catalog']);
+
+/** Disposizioni dei volumi: griglia, scaffale, vetrina, schedario (enti) */
+export const VIEW_MODES = Object.freeze(['grid', 'shelf', 'showcase', 'catalog']);
 
 export const SORT_OPTIONS = Object.freeze(['recent', 'title', 'author', 'year']);
 

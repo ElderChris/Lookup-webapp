@@ -87,8 +87,26 @@ export const THEME_OF_BACKGROUND = Object.freeze({
   mappa: 'sage',
   lino: 'sage',
   notte: 'midnight',
+  // Riservati agli enti
+  tufo: 'classic',
+  marmo: 'classic',
+  mattoni: 'bordeaux',
+  intonaco: 'sage',
 });
 export const LIBRARY_BACKGROUNDS = Object.freeze(Object.keys(THEME_OF_BACKGROUND));
+
+/**
+ * Testata della libreria di un ente, secondo il tipo: biblioteche, scuole e
+ * centri studi istituzionale (timbro e fascia con orari e contatti),
+ * librerie con l'insegna, associazioni con la bacheca.
+ * @param {string|null|undefined} orgCategory
+ * @returns {'istituzionale'|'insegna'|'bacheca'}
+ */
+export function orgHeaderStyle(orgCategory) {
+  if (orgCategory === 'libreria_indipendente') return 'insegna';
+  if (orgCategory === 'associazione_culturale') return 'bacheca';
+  return 'istituzionale';
+}
 
 /** @param {string} background */
 export function themeOfBackground(background) {

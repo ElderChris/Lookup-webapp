@@ -2077,7 +2077,8 @@ export const UI = {
   /* -------------------------------------------------------------
      Volumi di una libreria nella disposizione scelta dal curatore
      (pannello «Personalizza» della pagina della libreria):
-     grid (griglia) | shelf (scaffale) | showcase (vetrina).
+     grid (griglia) | shelf (scaffale) | showcase (vetrina) |
+     catalog (schedario, solo enti).
      ------------------------------------------------------------- */
   renderBooksInMode(container, books, mode) {
     if (!books.length) {
@@ -2108,6 +2109,22 @@ export const UI = {
             </a>`;
         };
         container.innerHTML = `<div class="shelf">${books.map(item).join('')}</div>`;
+        break;
+      }
+
+      case 'catalog': {
+        /* Schedario (solo enti): ogni volume una scheda di catalogo con
+           genere, anno, titolo, autore e disponibilita' */
+        const card = (b) => {
+          const genre = (b.categories || []).find((c) => c.isPrimary) || (b.categories || [])[0];
+          return `<a href="book-detail.html?id=${b.id}" class="catalog-card${b.available ? '' : ' catalog-card--loan'}">
+              <span class="catalog-card__head"><span>${esc(genre ? genre.name : 'Volume')}</span><span>${b.year || ''}</span></span>
+              <span class="catalog-card__title">${esc(b.title)}</span>
+              <span class="catalog-card__author">${esc(b.author)}</span>
+              <span class="catalog-card__status">● ${b.available ? 'disponibile' : 'in prestito'}</span>
+            </a>`;
+        };
+        container.innerHTML = `<div class="catalog-drawer">${books.map(card).join('')}</div>`;
         break;
       }
 

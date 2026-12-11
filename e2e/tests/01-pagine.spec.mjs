@@ -1369,6 +1369,59 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
   });
 });
 
+test.describe('librerie degli enti', () => {
+  test('testata secondo il tipo: istituzionale, insegna, bacheca, con orari e contatti', async ({
+    page,
+  }) => {
+    await page.goto('/library.html?id=usr_biblio_sanita');
+    const inst = page.locator('header.lib-org--istituzionale');
+    await expect(inst.locator('.lib-org__name')).toHaveText('Biblioteca di Comunità Rione Sanità');
+    await expect(inst.locator('.lib-org__facts')).toContainText('Lun–Ven 16:00–20:00');
+    await expect(inst.locator('.lib-org__facts a[href^="mailto:"]')).toHaveCount(1);
+    // Disposizione riservata agli enti: schedario
+    await expect(page.locator('#books-container .catalog-card').first()).toContainText(
+      'disponibile'
+    );
+
+    await page.goto('/library.html?id=usr_libreria_spacca');
+    await expect(page.locator('header.lib-org--insegna .lib-org__sign h1')).toHaveText(
+      'Libreria Indipendente Spaccanapoli'
+    );
+    await expect(page.locator('main#main')).toHaveClass(/lib-bg--tufo/);
+
+    await page.goto('/library.html?id=usr_lettori_erranti');
+    const board = page.locator('header.lib-org--bacheca .lib-org__board');
+    await expect(board.locator('.lib-org__note')).toHaveCount(3);
+    await expect(board).toContainText('Quando ci trovi');
+
+    // Le persone restano con la testata a rivista
+    await page.goto('/library.html?id=usr_chiara');
+    await expect(page.locator('header.lib-mag')).toBeVisible();
+    await expect(page.locator('header.lib-org')).toHaveCount(0);
+  });
+
+  test('«Personalizza» di un ente: sfondi e schedario riservati', async ({ page }) => {
+    await loginWithForm(
+      page,
+      'info@bibliosanita.org',
+      'Lookup2026!',
+      '/library.html?id=usr_biblio_sanita'
+    );
+    await page.waitForURL(/\/library\.html\?id=usr_biblio_sanita$/);
+    await page.getByRole('button', { name: 'Personalizza' }).click();
+    const panel = page.locator('dialog.customize');
+    await expect(panel.locator('input[name="background"]')).toHaveCount(11);
+    await expect(panel.locator('input[name="viewMode"]')).toHaveCount(4);
+    await panel.locator('input[name="background"][value="mattoni"]').check({ force: true });
+    await expect(page.locator('main#main')).toHaveClass(/lib-bg--mattoni/);
+    await panel.locator('input[name="viewMode"][value="grid"]').check({ force: true });
+    await expect(page.locator('#books-container .books-grid')).toHaveCount(1);
+    await panel.getByRole('button', { name: 'Annulla' }).click();
+    await expect(page.locator('main#main')).toHaveClass(/lib-bg--marmo/);
+    await expect(page.locator('#books-container .catalog-card').first()).toBeVisible();
+  });
+});
+
 test.describe('vista mobile (375 px)', () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   for (const path of PUBLIC_PAGES) {

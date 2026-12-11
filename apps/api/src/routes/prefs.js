@@ -17,6 +17,8 @@
 import { requireUserId } from '../lib/authHelpers.js';
 import {
   BACKGROUNDS,
+  ORG_BACKGROUNDS,
+  ORG_VIEW_MODES,
   MAX_PICKS,
   PICK_NOTE_MAX,
   SORT_OPTIONS,
@@ -81,9 +83,24 @@ export default async function prefsRoutes(fastify) {
         },
       },
     },
-    async (request) => {
+    async (request, reply) => {
       const userId = await requireUserId(request);
       const patch = { ...request.body };
+      // Sfondi e schedario riservati agli enti
+      if (ORG_BACKGROUNDS.includes(patch.background) || ORG_VIEW_MODES.includes(patch.viewMode)) {
+        const me = await fastify.prisma.user.findUnique({
+          where: { id: userId },
+          select: { accountType: true },
+        });
+        if (me?.accountType !== 'organization') {
+          return reply.status(400).send({
+            error: {
+              code: 'ORG_ONLY',
+              message: 'Questo sfondo o questa disposizione sono riservati agli enti',
+            },
+          });
+        }
+      }
       if (patch.background) patch.theme = THEME_OF_BACKGROUND[patch.background];
 
       // Upsert: crea il record se manca, altrimenti aggiorna solo i campi passati
