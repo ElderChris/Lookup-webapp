@@ -2089,24 +2089,25 @@ export const UI = {
 
     switch (mode) {
       case 'shelf': {
-        /* Dorsi in fila su ripiani di legno: altezza dal volume (sempre la
-           stessa per lo stesso volume), spessore dalle pagine se ci sono;
-           i volumi in prestito sono sbiaditi. Dieci dorsi per ripiano. */
-        const spine = (b) => {
-          const height = 140 + ((b.id * 37) % 45);
-          const width = b.pages
-            ? Math.max(26, Math.min(48, Math.round(b.pages / 14)))
-            : 30 + (b.id % 4) * 4;
-          const label = `${b.title}, ${b.author}${b.available ? '' : ' (in prestito)'}`;
-          return `<a href="book-detail.html?id=${b.id}" class="shelf-spine${b.available ? '' : ' shelf-spine--loan'}"
-               style="height:${height}px;width:${width}px;background:${window.LB_UI.bookCoverGradient(b)};"
-               aria-label="${esc(label)}" title="${esc(label)}"><span aria-hidden="true">${esc(b.title)}</span></a>`;
+        /* Scaffale da libreria: le copertine stanno di fronte sui ripiani
+           di legno, ciascuna con un cartellino di carta sotto (titolo e
+           disponibilita'). I ripiani vanno a capo con la larghezza. */
+        const item = (b) => {
+          const status = b.available ? 'disponibile' : 'in prestito';
+          // Il nome del link e' il testo del cartellino (con l'autore per
+          // gli screen reader)
+          return `<a href="book-detail.html?id=${b.id}" class="shelf-book${b.available ? '' : ' shelf-book--loan'}">
+              <span class="shelf-book__cover book-card__cover book-card__cover--placeholder"
+                    style="background:${window.LB_UI.bookCoverGradient(b)};" aria-hidden="true">
+                ${this.bookCoverImg(b, { sizes: '140px' })}
+                <span class="book-card__cover-title">${esc(b.title)}</span>
+              </span>
+              <span class="shelf-book__label">
+                <b>${esc(b.title)}</b><span class="sr-only">, ${esc(b.author)}, </span><span>${status}</span>
+              </span>
+            </a>`;
         };
-        const rows = [];
-        for (let i = 0; i < books.length; i += 10) rows.push(books.slice(i, i + 10));
-        container.innerHTML = `<div class="shelf">${rows
-          .map((r) => `<div class="shelf__board">${r.map(spine).join('')}</div>`)
-          .join('')}</div>`;
+        container.innerHTML = `<div class="shelf">${books.map(item).join('')}</div>`;
         break;
       }
 

@@ -168,7 +168,7 @@ test.describe('accessibilità degli stati aperti', () => {
     await expectAccessible(page, 'libreria: Notte e vetrina');
     look = { background: 'quaderno', viewMode: 'shelf' };
     await open(page, 'library.html?id=usr_chiara');
-    await expect(page.locator('.shelf-spine').first()).toBeVisible();
+    await expect(page.locator('.shelf-book').first()).toBeVisible();
     await expectAccessible(page, 'libreria: Quaderno e scaffale');
   });
 

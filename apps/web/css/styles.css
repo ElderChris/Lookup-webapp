@@ -8016,38 +8016,66 @@ body.is-offline .offline-badge {
 .lib-picks--empty { text-align: center; }
 .lib-picks--empty p { color: var(--color-ink-soft); margin: 0 auto var(--sp-4); max-width: 52ch; }
 
-/* ---- Scaffale: dorsi su ripiani di legno ---- */
+/* ---- Scaffale: copertine in esposizione su ripiani di legno, con un
+   cartellino sotto. Copertine di misura fissa, cosi' ogni riga ha la
+   stessa altezza e i ripiani (lo sfondo dello scaffale, a righe) corrono
+   per tutta la larghezza anche con pochi volumi. ---- */
 .shelf {
-  padding: var(--sp-4) var(--sp-4) 2px;
-  background: linear-gradient(180deg, #5a3d28, #4a3020);
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.4);
+  --shelf-cover-w: 112px;
+  --shelf-row: 174px;   /* copertina (3:2) + 6px */
+  --shelf-gap: 54px;    /* ripiano + cartellino */
+  --shelf-pad: 24px;    /* spazio minimo fra le copertine */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--shelf-cover-w) + var(--shelf-pad)), 1fr));
+  grid-auto-rows: var(--shelf-row);
+  row-gap: var(--shelf-gap);
+  padding-bottom: 30px;
+  background-image: repeating-linear-gradient(180deg,
+    transparent 0 var(--shelf-row),
+    #7a5638 var(--shelf-row),
+    #4e3524 calc(var(--shelf-row) + 16px),
+    rgba(0, 0, 0, 0.18) calc(var(--shelf-row) + 16px),
+    transparent calc(var(--shelf-row) + 22px),
+    transparent calc(var(--shelf-row) + var(--shelf-gap)));
 }
-.shelf__board {
-  display: flex; align-items: flex-end; gap: 3px;
-  min-height: 196px; padding: 0 var(--sp-3);
-  border-bottom: 12px solid #7a5638;
-  box-shadow: 0 6px 6px -4px rgba(0, 0, 0, 0.5);
-  margin-bottom: var(--sp-5);
-  overflow-x: auto; scrollbar-width: thin;
+.shelf-book {
+  position: relative; display: flex; justify-content: center; align-items: flex-end;
+  padding-bottom: 6px; text-decoration: none; color: var(--color-ink);
 }
-.shelf-spine {
-  flex: none; display: flex; align-items: center; justify-content: center;
-  border-radius: 2px 2px 0 0; padding: 8px 0;
-  color: rgba(244, 239, 230, 0.95); text-decoration: none;
-  font-family: var(--font-display); font-size: 0.8rem; line-height: 1.1;
-  writing-mode: vertical-rl; transform: rotate(180deg);
-  box-shadow: inset -3px 0 4px rgba(0, 0, 0, 0.25), inset 2px 0 2px rgba(255, 255, 255, 0.12);
-  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  transition: transform 0.2s ease;
+.shelf-book__cover {
+  display: grid; place-items: center; overflow: hidden; position: relative;
+  width: var(--shelf-cover-w); aspect-ratio: 2 / 3;
+  border-radius: 2px 4px 4px 2px;
+  box-shadow: 4px 6px 10px -4px rgba(0, 0, 0, 0.6), inset 6px 0 0 rgba(0, 0, 0, 0.15);
+  transform-origin: bottom center; transition: transform 0.2s ease;
 }
-.shelf-spine span { overflow: hidden; text-overflow: ellipsis; max-height: 100%; }
-.shelf-spine:hover, .shelf-spine:focus-visible { transform: rotate(180deg) translateY(8px); }
-.shelf-spine:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
-.shelf-spine--loan { opacity: 0.5; }
+.shelf-book:hover .shelf-book__cover,
+.shelf-book:focus-visible .shelf-book__cover { transform: translateY(-6px) rotate(-1deg); }
+.shelf-book:focus-visible { outline: none; }
+.shelf-book:focus-visible .shelf-book__label { outline: 2px solid var(--color-burgundy); outline-offset: 2px; }
+.shelf-book__label {
+  position: absolute; z-index: 2; left: 50%; bottom: -30px; transform: translateX(-50%);
+  width: calc(var(--shelf-cover-w) - 8px);
+  background: #fbf8f2; border: 1px solid #cdbf9f; border-radius: 2px;
+  padding: 2px 6px 3px; text-align: center; line-height: 1.15;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.2);
+}
+.shelf-book__label b {
+  display: block; font-family: var(--font-display); font-size: 0.86rem; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.shelf-book__label span {
+  font-family: var(--font-mono); font-size: 0.56rem; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--color-sage-text);
+}
+.shelf-book--loan .shelf-book__cover { filter: grayscale(0.7) brightness(0.85); }
+.shelf-book--loan .shelf-book__label span { color: #5f574d; }
+@media (max-width: 640px) {
+  .shelf { --shelf-cover-w: 80px; --shelf-row: 126px; --shelf-gap: 50px; --shelf-pad: 10px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .shelf-spine { transition: none; }
-  .shelf-spine:hover, .shelf-spine:focus-visible { transform: rotate(180deg); }
+  .shelf-book__cover { transition: none; }
+  .shelf-book:hover .shelf-book__cover, .shelf-book:focus-visible .shelf-book__cover { transform: none; }
 }
 
 /* ---- Vetrina: il primo volume grande ---- */
