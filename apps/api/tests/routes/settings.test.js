@@ -262,3 +262,88 @@ describe('Volume di nuovo disponibile', () => {
     }
   });
 });
+
+describe('Avvisi: volume in prestito e «Avvisami»', () => {
+  it('preferiti avvisati alla consegna e al rientro; «Avvisami» vale una volta', async () => {
+    const app = await buildTestApp();
+    const book = SEED.BOOK_GATTOPARDO;
+    await prisma.like.create({ data: { userId: SEED.USER_ANNA, bookId: book } });
+    const before = new Date();
+    try {
+      const marco = await authHeaders(SEED.USER_MARCO);
+      const chiara = await authHeaders(SEED.USER_CHIARA);
+      const luca = await authHeaders(SEED.USER_LUCA);
+      const watch = (headers, method = 'POST') =>
+        app.inject({ method, url: `/api/books/${book}/watch`, headers });
+
+      // Volume disponibile: l'avviso non serve; il proprio volume nemmeno
+      expect((await watch(luca)).statusCode).toBe(409);
+      const req = await app.inject({
+        method: 'POST',
+        url: `/api/books/${book}/loan-requests`,
+        headers: marco,
+        payload: {},
+      });
+      const id = req.json().id;
+      const step = (headers, action) =>
+        app.inject({ method: 'PATCH', url: `/api/loans/${id}`, headers, payload: { action } });
+      expect((await step(chiara, 'accept')).statusCode).toBe(200);
+      expect((await step(chiara, 'mark_borrowed')).statusCode).toBe(200);
+
+      const lent = await prisma.notification.findMany({
+        where: { type: 'book_lent', bookId: book, createdAt: { gte: before } },
+      });
+      expect(lent.map((n) => n.userId)).toEqual([SEED.USER_ANNA]);
+
+      expect((await watch(chiara)).statusCode).toBe(400);
+      expect(
+        (await app.inject({ method: 'POST', url: `/api/books/${book}/watch` })).statusCode
+      ).toBe(401);
+      const on = await watch(luca);
+      expect(on.statusCode).toBe(200);
+      expect(on.json()).toEqual({ watching: true, bookId: book });
+      expect((await watch(luca)).statusCode).toBe(200); // idempotente
+      const detail = await app.inject({ method: 'GET', url: `/api/books/${book}`, headers: luca });
+      expect(detail.json().watchedByMe).toBe(true);
+
+      expect((await step(marco, 'mark_returning')).statusCode).toBe(200);
+      expect((await step(chiara, 'mark_returned')).statusCode).toBe(200);
+      const back = await prisma.notification.findMany({
+        where: { type: 'book_available', bookId: book, createdAt: { gte: before } },
+        orderBy: { userId: 'asc' },
+      });
+      expect(back.map((n) => n.userId)).toEqual([SEED.USER_ANNA, SEED.USER_LUCA]);
+      // L'avviso di Luca si e' chiuso con l'invio
+      expect(await prisma.bookWatch.count({ where: { bookId: book } })).toBe(0);
+      const after = await app.inject({ method: 'GET', url: `/api/books/${book}`, headers: luca });
+      expect(after.json().watchedByMe).toBe(false);
+    } finally {
+      await prisma.notification.deleteMany({
+        where: { type: { in: ['book_available', 'book_lent'] } },
+      });
+      await prisma.bookWatch.deleteMany({ where: { bookId: book } });
+      await prisma.like.deleteMany({ where: { bookId: book, userId: SEED.USER_ANNA } });
+      await prisma.book.update({ where: { id: book }, data: { available: true } });
+    }
+  });
+
+  it("DELETE annulla l'avviso", async () => {
+    const app = await buildTestApp();
+    const book = SEED.BOOK_GADDA;
+    await prisma.book.update({ where: { id: book }, data: { available: false } });
+    try {
+      const luca = await authHeaders(SEED.USER_LUCA);
+      await app.inject({ method: 'POST', url: `/api/books/${book}/watch`, headers: luca });
+      const off = await app.inject({
+        method: 'DELETE',
+        url: `/api/books/${book}/watch`,
+        headers: luca,
+      });
+      expect(off.json()).toEqual({ watching: false, bookId: book });
+      expect(await prisma.bookWatch.count({ where: { bookId: book } })).toBe(0);
+    } finally {
+      await prisma.bookWatch.deleteMany({ where: { bookId: book } });
+      await prisma.book.update({ where: { id: book }, data: { available: true } });
+    }
+  });
+});

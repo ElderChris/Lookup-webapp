@@ -155,4 +155,19 @@ export const books = {
   unlike(id) {
     return apiClient.delete(`/api/books/${encodeURIComponent(id)}/like`);
   },
+
+  /**
+   * POST /api/books/:id/watch — email al prossimo rientro di un volume in
+   * prestito (una volta sola, richiede auth). Idempotente.
+   */
+  watch(id) {
+    return apiClient.post(`/api/books/${encodeURIComponent(id)}/watch`);
+  },
+
+  /**
+   * DELETE /api/books/:id/watch — annulla l'avviso.
+   */
+  unwatch(id) {
+    return apiClient.delete(`/api/books/${encodeURIComponent(id)}/watch`);
+  },
 };

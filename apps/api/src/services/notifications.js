@@ -19,7 +19,9 @@
 //   - loan_borrowed | loan_returning | loan_returned
 //   - loan_message
 //   - post_reaction
-//   - book_available (volume con il proprio "mi piace" di nuovo disponibile)
+//   - book_available (volume tra i preferiti, o con l'avviso chiesto, di nuovo
+//     disponibile)
+//   - book_lent (volume tra i preferiti appena dato in prestito)
 //   - moderation_report (la propria libreria e' stata segnalata; senza attore)
 //   - moderation_warning | moderation_dismissed (esito, alla libreria)
 //   - moderation_outcome (esito, a chi ha segnalato; attore = la libreria)
@@ -39,7 +41,7 @@
 
 import { publishToUser } from '../lib/eventBus.js';
 import { notificationsSent } from '../lib/metrics.js';
-import { sendBookAvailableEmail } from '../lib/availabilityEmails.js';
+import { sendBookAvailableEmail, sendBookLentEmail } from '../lib/availabilityEmails.js';
 import { itDate } from '../lib/italianDate.js';
 
 /**
@@ -226,43 +228,111 @@ export async function notifyPostReaction(
   });
 }
 
+/** Volume e proprietario che possono generare avvisi di disponibilita' */
+const AVAILABILITY_SELECT = {
+  id: true,
+  title: true,
+  author: true,
+  status: true,
+  available: true,
+  ownerId: true,
+  owner: { select: { displayName: true, status: true, acceptsLoans: true } },
+  likes: {
+    where: { user: { status: 'active' } },
+    select: { user: { select: { id: true, email: true, displayName: true } } },
+  },
+};
+
+function canNotifyAvailability(book) {
+  return (
+    book && book.status === 'active' && book.owner.status === 'active' && book.owner.acceptsLoans
+  );
+}
+
+/** Email dopo la risposta all'utente che ha fatto il passo del prestito */
+function sendLater(ctx, bookId, label, jobs) {
+  setImmediate(() => {
+    Promise.allSettled(jobs.map((job) => job())).then((results) => {
+      const failed = results.filter((r) => r.status === 'rejected').length;
+      if (failed) ctx.log.warn({ bookId, failed }, `[notifications] ${label} email failed`);
+    });
+  });
+}
+
 /**
  * Un volume torna disponibile (prestito restituito): notifica nell'app ed
- * email a chi gli ha messo "mi piace", tranne il proprietario e chi lo
- * aveva in prestito. Niente avvisi se il volume non e' pubblicato o se il
- * proprietario ha messo in pausa i prestiti.
+ * email a chi l'ha tra i preferiti e a chi ha chiesto l'avviso dal box
+ * «Avvisami» (che vale una volta: l'iscrizione si cancella qui). Esclusi il
+ * proprietario e chi lo aveva in prestito. Niente avvisi se il volume non e'
+ * pubblicato o se il proprietario ha messo in pausa i prestiti: in quel caso
+ * gli avvisi chiesti restano per il rientro successivo.
  * Non bloccante: le email partono dopo la risposta.
  *
  * @param {object} ctx - { prisma, log }
  * @param {{ bookId: number, excludeUserIds?: string[] }} args
+ * @returns {Promise<number>} persone avvisate
  */
 export async function notifyBookAvailable(ctx, { bookId, excludeUserIds = [] }) {
   try {
     const book = await ctx.prisma.book.findUnique({
       where: { id: bookId },
       select: {
-        id: true,
-        title: true,
-        author: true,
-        status: true,
-        available: true,
-        ownerId: true,
-        owner: { select: { displayName: true, status: true, acceptsLoans: true } },
-        likes: {
+        ...AVAILABILITY_SELECT,
+        watches: {
           where: { user: { status: 'active' } },
           select: { user: { select: { id: true, email: true, displayName: true } } },
         },
       },
     });
-    if (
-      !book ||
-      !book.available ||
-      book.status !== 'active' ||
-      book.owner.status !== 'active' ||
-      !book.owner.acceptsLoans
-    ) {
-      return 0;
+    if (!canNotifyAvailability(book) || !book.available) return 0;
+    const skip = new Set([book.ownerId, ...excludeUserIds]);
+    const likers = book.likes.map((l) => l.user).filter((u) => !skip.has(u.id));
+    const likerIds = new Set(likers.map((u) => u.id));
+    // Chi l'ha anche tra i preferiti riceve un solo avviso
+    const watchers = book.watches
+      .map((w) => w.user)
+      .filter((u) => !skip.has(u.id) && !likerIds.has(u.id));
+    await ctx.prisma.bookWatch.deleteMany({ where: { bookId } });
+    const message = `"${book.title}" è di nuovo disponibile nella libreria di ${book.owner.displayName}`;
+    for (const user of [...likers, ...watchers]) {
+      await emit(ctx, {
+        userId: user.id,
+        actorId: book.ownerId,
+        bookId: book.id,
+        type: 'book_available',
+        message,
+      });
     }
+    sendLater(ctx, bookId, 'book_available', [
+      ...likers.map((u) => () => sendBookAvailableEmail(u, book, book.owner.displayName, ctx.log)),
+      ...watchers.map(
+        (u) => () =>
+          sendBookAvailableEmail(u, book, book.owner.displayName, ctx.log, { watch: true })
+      ),
+    ]);
+    return likers.length + watchers.length;
+  } catch (err) {
+    ctx.log.warn({ err: err.message, bookId }, 'book_available notification failed');
+    return 0;
+  }
+}
+
+/**
+ * Un volume tra i preferiti passa in prestito (consegnato): notifica
+ * nell'app ed email a chi l'ha tra i preferiti, tranne il proprietario e
+ * chi lo riceve. Non bloccante.
+ *
+ * @param {object} ctx - { prisma, log }
+ * @param {{ bookId: number, excludeUserIds?: string[] }} args
+ * @returns {Promise<number>} persone avvisate
+ */
+export async function notifyBookLent(ctx, { bookId, excludeUserIds = [] }) {
+  try {
+    const book = await ctx.prisma.book.findUnique({
+      where: { id: bookId },
+      select: AVAILABILITY_SELECT,
+    });
+    if (!canNotifyAvailability(book) || book.available) return 0;
     const skip = new Set([book.ownerId, ...excludeUserIds]);
     const likers = book.likes.map((l) => l.user).filter((u) => !skip.has(u.id));
     for (const user of likers) {
@@ -270,22 +340,19 @@ export async function notifyBookAvailable(ctx, { bookId, excludeUserIds = [] }) 
         userId: user.id,
         actorId: book.ownerId,
         bookId: book.id,
-        type: 'book_available',
-        message: `"${book.title}" è di nuovo disponibile nella libreria di ${book.owner.displayName}`,
+        type: 'book_lent',
+        message: `"${book.title}" è appena andato in prestito: ti avviseremo quando torna disponibile`,
       });
     }
-    // Email dopo la risposta all'utente che ha confermato la restituzione
-    setImmediate(() => {
-      Promise.allSettled(
-        likers.map((u) => sendBookAvailableEmail(u, book, book.owner.displayName, ctx.log))
-      ).then((results) => {
-        const failed = results.filter((r) => r.status === 'rejected').length;
-        if (failed) ctx.log.warn({ bookId, failed }, '[notifications] book_available email failed');
-      });
-    });
+    sendLater(
+      ctx,
+      bookId,
+      'book_lent',
+      likers.map((u) => () => sendBookLentEmail(u, book, book.owner.displayName, ctx.log))
+    );
     return likers.length;
   } catch (err) {
-    ctx.log.warn({ err: err.message, bookId }, 'book_available notification failed');
+    ctx.log.warn({ err: err.message, bookId }, 'book_lent notification failed');
     return 0;
   }
 }

@@ -1646,6 +1646,26 @@ export const UI = {
     setTimeout(() => form.querySelector('input[name="reason"]').focus(), 50);
   },
 
+  /**
+   * Volume in prestito: al tocco della scheda l'etichetta «in prestito»
+   * pulsa, senza fermare l'apertura del dettaglio. Delegato sul documento,
+   * vale per tutte le schede (anche quelle aggiunte dopo).
+   */
+  initLentCardFeedback() {
+    if (document.documentElement.dataset.lentFeedback) return;
+    document.documentElement.dataset.lentFeedback = '1';
+    document.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return; // cuore e «Ricarica» hanno il loro effetto
+      const status = e.target
+        .closest('.book-card--unavailable')
+        ?.querySelector('.book-card__status');
+      if (!status) return;
+      status.classList.remove('is-pulsing');
+      void status.offsetWidth;
+      status.classList.add('is-pulsing');
+    });
+  },
+
   initLikeChips() {
     if (this._likeChipsInit) return;
     this._likeChipsInit = true;
@@ -2536,6 +2556,7 @@ export const UI = {
       new_review: ['star', 'warning'],
       new_follower: ['userPlus', 'neutral'],
       book_available: ['checkCircle', 'success'],
+      book_lent: ['book', 'neutral'],
       post_reaction: ['heart', 'neutral'],
       moderation_report: ['flag', 'warning'],
       moderation_warning: ['alert', 'danger'],
@@ -2573,12 +2594,13 @@ export const UI = {
     const matchesFilter = (n) => {
       const t = n.type || '';
       if (activeFilter === 'all') return true;
-      if (activeFilter === 'loans') return t.startsWith('loan_') || t === 'book_available';
+      if (activeFilter === 'loans') return t.startsWith('loan_') || t.startsWith('book_');
       if (activeFilter === 'reviews') return t === 'new_review';
       if (activeFilter === 'social') return t === 'new_follower' || t === 'post_reaction';
       return (
         !t.startsWith('loan_') &&
-        !['new_review', 'new_follower', 'post_reaction', 'book_available'].includes(t)
+        !t.startsWith('book_') &&
+        !['new_review', 'new_follower', 'post_reaction'].includes(t)
       );
     };
 

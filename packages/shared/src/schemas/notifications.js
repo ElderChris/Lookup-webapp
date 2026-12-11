@@ -23,6 +23,8 @@ export const NotificationType = z.enum([
   'loan_returned', // marcato come restituito
   'loan_cancelled', // requester ha cancellato
   'loan_message', // nuovo messaggio sul prestito
+  'book_available', // volume tra i preferiti (o con l'avviso chiesto) di nuovo disponibile
+  'book_lent', // volume tra i preferiti andato in prestito
 ]);
 
 // -----------------------------------------------------------------------------

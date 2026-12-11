@@ -12,6 +12,8 @@
 //   PUT    /api/books/:id/cover Carica la copertina (corpo = immagine, owner only)
 //   DELETE /api/books/:id/cover Toglie la copertina caricata (owner only)
 //   GET    /api/media/covers/:file  File WebP delle copertine (pubblico)
+//   POST   /api/books/:id/watch  Avvisami al rientro (una volta, auth)
+//   DELETE /api/books/:id/watch  Annulla l'avviso
 //
 // Validazione: JSON Schema nativo di Fastify (verra' migrato a Zod in 1g).
 // Auth: sessione Better Auth (cookie), vedi lib/authHelpers.js.
@@ -618,6 +620,10 @@ export default async function booksRoutes(fastify) {
       dto.likedByMe = userId
         ? (await fastify.prisma.like.count({ where: { userId, bookId: id } })) > 0
         : false;
+      // Avviso al prossimo rientro chiesto dal box «Avvisami»
+      dto.watchedByMe = userId
+        ? (await fastify.prisma.bookWatch.count({ where: { userId, bookId: id } })) > 0
+        : false;
       return dto;
     }
   );
@@ -1128,4 +1134,56 @@ export default async function booksRoutes(fastify) {
       return { liked: false, bookId: id, likesCount };
     }
   );
+
+  // ===========================================================================
+  // POST /api/books/:id/watch — Avvisami quando torna disponibile
+  // ===========================================================================
+  // Per chi non ha il volume tra i preferiti: una email al prossimo rientro,
+  // poi l'avviso si chiude da solo. Solo per volumi in prestito di altri.
+  const watchParams = {
+    params: {
+      type: 'object',
+      properties: { id: { type: 'integer', minimum: 1 } },
+      required: ['id'],
+    },
+  };
+  fastify.post('/api/books/:id/watch', { schema: watchParams }, async (request, reply) => {
+    const { id } = request.params;
+    const userId = await requireUserId(request);
+    const book = await fastify.prisma.book.findUnique({
+      where: { id },
+      select: { id: true, status: true, available: true, ownerId: true },
+    });
+    if (!book || book.status !== 'active') {
+      return reply.status(404).send({
+        error: { code: 'NOT_FOUND', message: `Libro con id ${id} non trovato` },
+      });
+    }
+    if (book.ownerId === userId) {
+      return reply.status(400).send({
+        error: { code: 'OWN_BOOK', message: 'È un tuo volume: non serve un avviso' },
+      });
+    }
+    if (book.available) {
+      return reply.status(409).send({
+        error: { code: 'ALREADY_AVAILABLE', message: 'Il volume è già disponibile' },
+      });
+    }
+    await fastify.prisma.bookWatch.upsert({
+      where: { userId_bookId: { userId, bookId: id } },
+      create: { userId, bookId: id },
+      update: {},
+    });
+    return { watching: true, bookId: id };
+  });
+
+  // ===========================================================================
+  // DELETE /api/books/:id/watch — Annulla l'avviso (idempotente)
+  // ===========================================================================
+  fastify.delete('/api/books/:id/watch', { schema: watchParams }, async (request) => {
+    const { id } = request.params;
+    const userId = await requireUserId(request);
+    await fastify.prisma.bookWatch.deleteMany({ where: { userId, bookId: id } });
+    return { watching: false, bookId: id };
+  });
 }

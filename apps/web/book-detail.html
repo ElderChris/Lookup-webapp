@@ -246,9 +246,6 @@
               <span id="like-label">Mi piace</span>
               <span id="like-count" style="font-family:var(--font-mono);">(${book.likesCount ?? 0})</span>
             </button>
-            ${!book.available && !isOwner
-              ? '<span class="like-waiting">⏳ metti «mi piace»: quando torna disponibile ricevi un avviso nell\'app e via email</span>'
-              : ''}
             ${isOwner ? `
             <a href="add-book.html?id=${book.id}" class="btn btn--ghost btn--small" id="edit-book-btn">
               <span aria-hidden="true">✎</span> Modifica
@@ -295,9 +292,12 @@
                   ? '<span class="badge badge--pending">Prestiti in pausa</span>'
                   : book.available
                     ? '<button class="btn btn--primary" id="request-loan-btn">Richiedi prestito</button>'
-                    : '<span class="badge badge--pending">Attualmente in prestito</span>'}
+                    : '<button type="button" class="lent-badge" id="lent-badge" aria-controls="watch-box">In prestito</button>'}
               <a href="library.html?id=${encodeURIComponent(owner.id || '')}" class="btn btn--ghost">Vai alla libreria</a>
             </div>
+            ${!book.available && !isOwner && !loansPaused
+              ? '<div class="watch-box" id="watch-box" aria-live="polite"></div>'
+              : ''}
             ${loansPaused
               ? `<p class="form__help owner-box__note" role="note">${isOwner
                   ? 'Hai messo in pausa i prestiti: il volume non compare nelle ricerche e non si può chiedere. Riattivali dalle <a href="profile.html#panel-settings">impostazioni del profilo</a>.'
@@ -349,8 +349,11 @@
           liked = !!res.liked;
           likesCount = res.likesCount ?? likesCount;
           paintLike();
+          paintWatch();
           UI.toast(liked
-            ? (book.available ? 'Aggiunto ai preferiti.' : 'Aggiunto ai preferiti: ti avviseremo quando tornerà disponibile.')
+            ? (book.available
+              ? 'Aggiunto ai preferiti: ti avviseremo quando va in prestito e quando torna.'
+              : 'Aggiunto ai preferiti: ti avviseremo quando tornerà disponibile.')
             : 'Rimosso dai preferiti.', 'info');
         } catch (err) {
           UI.toast(err.message || 'Operazione non riuscita.', 'error');
@@ -358,6 +361,57 @@
           likeBtn.disabled = false;
         }
       }
+      // === Volume in prestito: etichetta che vibra e avviso al rientro ===
+      // Chi l'ha tra i preferiti e' gia' avvisato; gli altri lo chiedono qui
+      // (una email al prossimo rientro, una volta sola)
+      const watchBox = document.getElementById('watch-box');
+      let watching = !!book.watchedByMe;
+      function paintWatch() {
+        if (!watchBox) return;
+        if (liked) {
+          watchBox.innerHTML = '<p class="watch-box__done"><span aria-hidden="true">♥</span> È tra i tuoi preferiti: ti avviseremo quando torna disponibile.</p>';
+        } else if (watching) {
+          watchBox.innerHTML = `<p class="watch-box__done"><span aria-hidden="true">✓</span> Avviso attivo: ti scriveremo quando torna disponibile, una volta sola.</p>
+            <button type="button" class="link-button" id="unwatch-btn">Annulla l'avviso</button>`;
+        } else {
+          watchBox.innerHTML = `<p><span aria-hidden="true">🔔</span> È in prestito, ti avviseremo quando torna disponibile.</p>
+            <button type="button" class="btn btn--primary btn--small" id="watch-btn">Avvisami via email</button>`;
+        }
+      }
+      async function setWatch(on) {
+        try {
+          const res = on ? await window.LB_API.books.watch(id) : await window.LB_API.books.unwatch(id);
+          watching = !!res.watching;
+          paintWatch();
+          if (on) UI.toast('Avviso attivo: una email quando torna disponibile.', 'success');
+        } catch (err) {
+          UI.toast(err.message || 'Operazione non riuscita.', 'error');
+        }
+      }
+      watchBox?.addEventListener('click', (e) => {
+        if (e.target.closest('#watch-btn')) {
+          if (!me) {
+            UI.toast('Iscriviti per ricevere l\'avviso quando torna disponibile.', 'info');
+            setTimeout(() => (location.href = `register.html?intent=watch&book=${id}`), 1100);
+            return;
+          }
+          setWatch(true);
+        } else if (e.target.closest('#unwatch-btn')) {
+          setWatch(false);
+        }
+      });
+      const replay = (el, cls) => {
+        if (!el) return;
+        el.classList.remove(cls);
+        void el.offsetWidth;
+        el.classList.add(cls);
+      };
+      document.getElementById('lent-badge')?.addEventListener('click', (e) => {
+        replay(e.currentTarget, 'is-nudging');
+        replay(watchBox, 'is-glowing');
+      });
+      paintWatch();
+
       likeBtn.addEventListener('click', async () => {
         if (!me) {
           // Iscrizione normale (non quella rapida del prestito): dopo la
@@ -375,6 +429,12 @@
         returnParams.delete('like');
         history.replaceState(null, '', `${location.pathname}?${returnParams}`);
         if (me && !liked) toggleLike();
+      }
+      // Ritorno dall'iscrizione cominciata da «Avvisami» (?watch=1)
+      if (returnParams.get('watch') === '1') {
+        returnParams.delete('watch');
+        history.replaceState(null, '', `${location.pathname}?${returnParams}`);
+        if (me && watchBox && !liked && !watching) setWatch(true);
       }
 
       // === Eliminazione (solo proprietario; l'admin usa il pannello) ===
