@@ -196,18 +196,20 @@ test('un ospite chiede il prestito, si iscrive e dopo la conferma ritrova la ric
 
 test('chi si iscrive senza volumi ha già la libreria aperta: il primo volume si aggiunge subito', async () => {
   const page = await borrowerCtx.newPage();
-  await page.goto('/profile.html');
+  // Il vecchio indirizzo dei volumi del profilo porta alla propria libreria
+  await page.goto('/profile.html#panel-books');
+  await page.waitForURL(/\/library\.html\?id=/);
   // Niente più «Apri la tua libreria»: l'invito è ad aggiungere il primo volume
-  await expect(page.locator('#my-books')).toContainText('manca solo il primo volume');
-  await expect(page.locator('#my-books')).not.toContainText('lettore');
-  await expect(page.locator('#tab-stats')).toBeVisible();
-  // Dai post, «Aggiungi il primo volume» porta al modulo e ci resta
-  await page.click('#tab-posts');
-  await page.locator('#post-composer a[href="add-book.html"]').click();
+  await expect(page.locator('#books-container')).toContainText('manca solo il primo volume');
+  // Dagli aggiornamenti, «Aggiungi il primo volume» porta al modulo e ci resta
+  await page.locator('#library-post-composer a[href="add-book.html"]').click();
   await page.waitForURL(/\/add-book\.html$/);
   await page.waitForTimeout(2000);
   await expect(page).toHaveURL(/\/add-book\.html$/);
   await expect(page.locator('#book-form')).toBeVisible();
+  // Lo Studio c'è subito, con le statistiche
+  await page.goto('/profile.html');
+  await expect(page.locator('#tab-stats')).toBeVisible();
   await page.close();
 });
 

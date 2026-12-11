@@ -94,7 +94,7 @@
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="profile.html" class="auth-only">Studio della libreria</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -136,6 +136,8 @@
       let page = null;
       // Filtro dei volumi attivo (testo, generi, disponibilita')
       let currentFilter = (list) => list;
+      // Indice della pagina: osserva quale sezione si sta leggendo
+      let indexObserver = null;
       // Serve sapere chi guarda (proprietario o visitatore) prima del render
       await window.LB_UI.whenAuthReady();
 
@@ -260,16 +262,21 @@
           ? window.LB_UI.orgCategoryLabel(orgProfile && orgProfile.orgCategory)
           : 'Libreria personale';
 
-        /* Azioni: il proprietario personalizza e gestisce, il visitatore
-           sfoglia i volumi e — se autenticato — puo' seguire la libreria */
+        /* Azioni: chi cura la libreria pubblica volumi e aggiornamenti e
+           apre lo Studio (statistiche, impostazioni, aspetto); il
+           visitatore sfoglia i volumi e — se autenticato — puo' seguirla */
         const me = window.LB_UI.currentUser();
         const followBtn = (!canEdit && me) ? renderFollowButton(user.id, isFollowing) : '';
         const actions = canEdit
-          ? `<button type="button" class="btn btn--primary" data-customize="">
-               <span aria-hidden="true">✎</span> Personalizza
-             </button>
-             <a href="add-book.html" class="btn btn--ghost">Aggiungi un volume</a>
-             <a href="profile.html" class="btn btn--ghost">Vai al profilo</a>`
+          ? `<a href="add-book.html" class="btn btn--primary">
+               <span aria-hidden="true">+</span> Pubblica un volume
+             </a>
+             <a href="#posts" class="btn btn--ghost" data-write-post>
+               <span aria-hidden="true">✎</span> Scrivi un aggiornamento
+             </a>
+             <a href="profile.html" class="btn btn--ghost">
+               <span aria-hidden="true">⚙</span> Studio
+             </a>`
           : `<a href="#volumi" class="btn btn--primary">Sfoglia i ${stats.booksCount} volumi</a>
              ${followBtn}`;
         /* Segnalazione all'amministrazione: per gli utenti autenticati che
@@ -322,6 +329,23 @@
               : 'Questa libreria ha messo in pausa i prestiti: i volumi si possono consultare, ma non chiedere in prestito per ora.'}
           </p>` : ''}
 
+          <nav class="lib-index" aria-label="In questa pagina">
+            <a href="#lib-picks" data-index="lib-picks"${picks.length || (canEdit && stats.booksCount) ? '' : ' hidden'}>Consigliati</a>
+            <a href="#volumi" data-index="volumi">Volumi</a>
+            <a href="#posts" data-index="posts">Aggiornamenti</a>
+            <a href="#recensioni" data-index="recensioni">Recensioni</a>
+            ${hasMap || orgPanel ? `<a href="#info" data-index="info">${isOrganization ? 'Informazioni' : 'Dove si trova'}</a>` : ''}
+            ${canEdit ? `
+            <span class="lib-index__tools">
+              <button type="button" class="lib-index__btn" data-customize="">
+                <span aria-hidden="true">✎</span> Aspetto
+              </button>
+              <a class="lib-index__btn lib-index__btn--studio" href="profile.html">
+                <span aria-hidden="true">⚙</span> Studio
+              </a>
+            </span>` : ''}
+          </nav>
+
           <div id="lib-picks">${picksHtml(user, picks, canEdit, stats.booksCount)}</div>
 
           <section class="lib-panel" id="volumi" aria-labelledby="books-h">
@@ -358,6 +382,7 @@
           <!-- Post recenti del curatore, raggiungibili via #posts dalle notifiche -->
           <section id="posts" class="lib-panel posts-section" aria-labelledby="posts-h">
             <h2 id="posts-h">Aggiornamenti dalla libreria</h2>
+            ${canEdit ? '<div id="library-post-composer"></div>' : ''}
             <div id="library-posts-list"></div>
           </section>
 
@@ -371,7 +396,7 @@
           </section>
 
           ${hasMap || orgPanel ? `
-          <section class="lib-panel lib-info" aria-labelledby="info-h">
+          <section class="lib-panel lib-info" id="info" aria-labelledby="info-h">
             <h2 id="info-h">${isOrganization ? "Informazioni sull'ente" : 'Dove si trova'}</h2>
             ${hasMap ? `
             <div class="library-map-wrap" aria-label="Posizione della libreria sulla mappa">
@@ -385,10 +410,15 @@
           </section>` : ''}
         `;
 
-        /* render dei post del curatore (vista pubblica) */
+        /* Post del curatore; chi cura la libreria li scrive da qui (con
+           almeno un volume pubblicato), li modifica e li cancella */
         (function renderLibraryPosts() {
           const container = document.getElementById('library-posts-list');
+          const composer = document.getElementById('library-post-composer');
           async function paint() {
+            if (composer) {
+              UI.renderPostComposer(composer, { onPublished: paint, canPublish: stats.booksCount > 0 });
+            }
             let posts;
             try {
               const res = await window.LB_API.posts.list({ authorId: user.id, limit: 100 });
@@ -400,7 +430,11 @@
             }
             UI.renderPostsFeed(container, posts, {
               showAuthor: false,
-              emptyMessage: `${esc(user.displayName)} non ha ancora pubblicato aggiornamenti.`,
+              emptyMessage: canEdit
+                ? (stats.booksCount > 0
+                    ? 'Non hai ancora pubblicato aggiornamenti: scrivi il primo qui sopra.'
+                    : 'Pubblica almeno un volume per iniziare a scrivere aggiornamenti.')
+                : `${esc(user.displayName)} non ha ancora pubblicato aggiornamenti.`,
               onChange: paint
             });
           }
@@ -433,12 +467,21 @@
         // render delle recensioni (riepilogo + form + lista)
         renderReviewsSection(user);
 
-        // Pannello «Personalizza» (solo il proprietario); ?personalizza=1 lo apre
+        // Aspetto della libreria (solo il proprietario): pannello in basso,
+        // la pagina fa da anteprima. ?aspetto=1 (o ?personalizza=1) lo apre
         if (canEdit) {
           root.querySelectorAll('[data-customize]').forEach((btn) =>
             btn.addEventListener('click', () => openCustomize(btn.dataset.customize)));
-          if (params.get('personalizza') === '1') openCustomize('');
+          if (params.get('aspetto') === '1' || params.get('personalizza') === '1') openCustomize('');
+          // «Scrivi un aggiornamento»: alla sezione, con il cursore nel campo
+          root.querySelector('[data-write-post]')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            const section = document.getElementById('posts');
+            section.scrollIntoView({ behavior: window.LB_UI.scrollBehavior(), block: 'start' });
+            section.querySelector('#library-post-composer textarea')?.focus({ preventScroll: true });
+          });
         }
+        wireIndex();
       }
 
       /* Volumi filtrati e ordinati, nella disposizione corrente */
@@ -448,8 +491,16 @@
         const sorted = sortBooks(currentFilter(books), prefs.sortBy);
         const box = document.getElementById('books-container');
         if (!books.length) {
-          box.innerHTML = `<p style="color: var(--color-ink-soft); font-style: italic; padding: var(--sp-6) 0;">
-            Questa libreria non ha ancora volumi pubblicati.</p>`;
+          box.innerHTML = page.canEdit
+            ? `<div class="empty-state empty-state--first-book">
+                 <h3>La tua libreria è pronta: manca solo il primo volume.</h3>
+                 <p>Servono titolo, autore, anno, genere e una breve descrizione; con l'ISBN molti dati si compilano da soli.</p>
+                 <a href="add-book.html" class="btn btn--primary btn--lg">
+                   <span aria-hidden="true">+</span> Pubblica il primo volume
+                 </a>
+               </div>`
+            : `<p style="color: var(--color-ink-soft); font-style: italic; padding: var(--sp-6) 0;">
+                 Questa libreria non ha ancora volumi pubblicati.</p>`;
           return;
         }
         UI.renderBooksInMode(box, sorted, mode);
@@ -577,6 +628,33 @@
       }
 
       /* Filtro volumi della libreria — testo + generi + disponibilita' */
+      /* Indice fisso in cima: la voce della sezione che si sta leggendo
+         e' evidenziata (aria-current) */
+      function wireIndex() {
+        indexObserver?.disconnect();
+        // L'indice resta subito sotto la barra del sito, alta quanto serve
+        const header = document.querySelector('.site-header');
+        const setHeaderH = () => document.documentElement.style.setProperty(
+          '--site-header-h', `${header ? header.offsetHeight : 0}px`);
+        setHeaderH();
+        window.addEventListener('resize', setHeaderH, { passive: true });
+        const links = [...document.querySelectorAll('.lib-index [data-index]')];
+        if (!links.length || !('IntersectionObserver' in window)) return;
+        const visible = new Map();
+        indexObserver = new IntersectionObserver((entries) => {
+          entries.forEach((e) => visible.set(e.target.id, e.isIntersecting));
+          const current = links.find((a) => visible.get(a.dataset.index));
+          links.forEach((a) => {
+            if (a === current) a.setAttribute('aria-current', 'true');
+            else a.removeAttribute('aria-current');
+          });
+        }, { rootMargin: '-35% 0px -55% 0px' });
+        links.forEach((a) => {
+          const target = document.getElementById(a.dataset.index);
+          if (target) indexObserver.observe(target);
+        });
+      }
+
       function wireLibraryFilter() {
         const q = document.getElementById('lib-query');
         const tagsEl = document.getElementById('lib-tags');

@@ -7,6 +7,8 @@
 // consigliati con una breve descrizione. «Salva» manda tutto al server;
 // «Annulla», Esc o la chiusura tornano all'aspetto salvato.
 //
+// Pannello in basso, non modale, con scelte grandi: la pagina sopra fa da
+// anteprima mentre si sceglie.
 // USO: window.LB_CUSTOMIZE.open({ user, prefs, picks, books, focus,
 //                                 onPreview(state), onSaved(state) })
 //      state = { prefs: { background, viewMode, sortBy }, avatarIcon,
@@ -32,7 +34,7 @@ const ORG_BACKGROUNDS = [
 
 const LAYOUTS = [
   ['grid', 'Griglia', 'copertine in colonne'],
-  ['shelf', 'Scaffale', 'dorsi su ripiani di legno'],
+  ['shelf', 'Scaffale', 'copertine su ripiani di legno'],
   ['showcase', 'Vetrina', 'il primo volume in grande'],
 ];
 const ORG_LAYOUTS = [['catalog', 'Schedario', 'schede di catalogo']];
@@ -111,11 +113,11 @@ function build() {
   dialog.innerHTML = `
     <form method="dialog" class="customize__form" novalidate>
       <header class="customize__head">
-        <h2 id="customize-title">Personalizza la libreria</h2>
+        <h2 id="customize-title">Aspetto della libreria</h2>
         <button type="button" class="customize__close" data-act="cancel" aria-label="Chiudi senza salvare">×</button>
       </header>
       <div class="customize__body">
-        <p class="customize__lead">Le modifiche si vedono subito sulla pagina; diventano visibili agli altri quando salvi.</p>
+        <p class="customize__lead">La pagina qui sopra è l'anteprima: scorrila per guardare. Le scelte diventano visibili agli altri quando salvi.</p>
 
         <fieldset class="customize__group" aria-describedby="bg-hint">
           <legend>Sfondo della pagina</legend>
@@ -243,6 +245,8 @@ function onInput(e) {
   ctx.state = readForm();
   updateHint();
   ctx.opts.onPreview(ctx.state);
+  dialog.querySelector('.customize__status').textContent =
+    JSON.stringify(ctx.state) === JSON.stringify(ctx.saved) ? '' : 'Modifiche non salvate';
 }
 
 async function save() {
@@ -294,10 +298,18 @@ function ensureDialog() {
     e.preventDefault();
     save();
   });
+  // Pannello non modale (la pagina resta da guardare): Esc lo chiude
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      dialog.close();
+    }
+  });
   // Chiusura senza salvare (Annulla, ×, Esc): torna l'aspetto salvato
   dialog.addEventListener('close', () => {
     if (ctx.closing !== 'saved') ctx.opts.onPreview(ctx.saved);
     ctx.closing = null;
+    document.body.classList.remove('has-aspect-editor');
     ctx.opener?.focus({ preventScroll: true });
   });
   return dialog;
@@ -323,7 +335,9 @@ function open(opts) {
   };
   ctx = { opts, saved, state: saved, opener: document.activeElement, closing: null };
   build();
-  dialog.showModal();
+  // Pannello in basso, non modale: sopra resta la pagina come anteprima
+  dialog.show();
+  document.body.classList.add('has-aspect-editor');
   const target =
     opts.focus === 'picks'
       ? dialog.querySelector('#customize-picks select, #customize-picks')

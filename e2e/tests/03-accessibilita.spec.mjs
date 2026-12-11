@@ -174,7 +174,7 @@ test.describe('accessibilità degli stati aperti', () => {
 
   test('pannello «Personalizza» della propria libreria, aperto', async ({ page }) => {
     const me = await (await page.request.get('/api/users/me')).json();
-    await open(page, `library.html?id=${me.id}&personalizza=1`);
+    await open(page, `library.html?id=${me.id}&aspetto=1`);
     await expect(page.locator('dialog.customize')).toBeVisible();
     await expectAccessible(page, 'pannello Personalizza', 'dialog.customize');
   });

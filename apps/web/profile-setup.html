@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Lookup" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
 
-  <title>Personalizza il tuo profilo — Lookup</title>
+  <title>Profilo e account — Lookup</title>
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/auth-hint.js"></script>
   <!-- Leaflet per scegliere la posizione sulla mappa -->
@@ -57,14 +57,15 @@
   <main id="main">
 
     <section class="section container">
-      <span class="eyebrow">crea e personalizza</span>
+      <p class="studio__crumb"><a href="profile.html">← Studio</a></p>
+      <span class="eyebrow">Studio · impostazioni</span>
       <h1 style="font-size: 2.75rem; margin-bottom: 1rem;">
-        La tua <em style="color: var(--color-burgundy);">scrivania</em> di lettore
+        Profilo e <em style="color: var(--color-burgundy);">account</em>
       </h1>
       <p style="max-width: 60ch; color: var(--color-ink-soft); margin-bottom: 2rem;">
         Nome, descrizione, posizione e sicurezza dell'account. L'aspetto della tua
         libreria (sfondo, disposizione dei volumi, icona, volumi consigliati) si
-        cambia direttamente sulla pagina della libreria, con «Personalizza».
+        sceglie sulla libreria stessa, che fa da anteprima.
       </p>
 
       <div class="profile-builder">
@@ -90,7 +91,7 @@
 
           <div style="margin-top: var(--sp-5); display: flex; gap: var(--sp-2); flex-wrap: wrap;">
             <button class="btn btn--primary btn--small" id="save-btn">Salva modifiche</button>
-            <a href="profile.html" class="btn btn--ghost btn--small">Vai al profilo</a>
+            <a href="profile.html" class="btn btn--ghost btn--small">Vai allo Studio</a>
           </div>
           <!-- Solo persone: avvio della trasformazione in ente -->
           <p class="profile-preview__switch" id="org-switch" hidden>
@@ -199,7 +200,7 @@
               vedendo subito il risultato.
             </p>
             <a class="btn btn--ghost" id="customize-link" href="library.html" hidden>
-              <span aria-hidden="true">✎</span> Personalizza la libreria
+              <span aria-hidden="true">✎</span> Scegli l'aspetto della libreria
             </a>
           </section>
 
@@ -387,7 +388,7 @@
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="profile.html" class="auth-only">Studio della libreria</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -527,7 +528,7 @@
 
       // Il link compare solo con l'indirizzo della propria libreria
       const customizeLink = document.getElementById('customize-link');
-      customizeLink.href = `library.html?id=${encodeURIComponent(userId)}&personalizza=1`;
+      customizeLink.href = `library.html?id=${encodeURIComponent(userId)}&aspetto=1`;
       customizeLink.hidden = false;
       document.getElementById('org-switch').hidden = isOrg || !!currentUser.isAdmin;
       if (isOrg) {
