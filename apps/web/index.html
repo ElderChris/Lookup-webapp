@@ -451,6 +451,7 @@
             try {
               await window.LB_UI.requestBrowserPosition();
               renderNearby();
+              renderFeatured();
             } catch (err) {
               UI.toast(err.message, 'error');
             }
@@ -505,11 +506,17 @@
          Calcolato dal server: GET /api/stats/featured. */
       async function renderFeatured() {
         const featuredBox = document.getElementById('featured-books');
+        // Con la posizione data da «Usa la mia posizione» ogni volume ha la distanza
+        const ref = window.LB_UI.referencePosition();
+        const where = ref ? { lat: ref.lat, lng: ref.lng } : {};
         try {
-          const res = await window.LB_API.stats.featured({ limit: 4, days: 7 }, {
-            cache: { ttlMs: window.LB_API.CACHE_TTL.STATS, key: 'stats:featured:4:7' },
+          const res = await window.LB_API.stats.featured({ limit: 4, days: 7, ...where }, {
+            cache: {
+              ttlMs: window.LB_API.CACHE_TTL.STATS,
+              key: ref ? `stats:featured:4:7:${ref.lat},${ref.lng}` : 'stats:featured:4:7',
+            },
           });
-          UI.renderBooksGrid(featuredBox, res.data);
+          UI.renderBooksGrid(featuredBox, res.data, { distance: !!ref });
         } catch (_err) {
           featuredBox.innerHTML = `<p style="color:var(--color-ink-soft);font-style:italic;">
             Server non raggiungibile: selezione non disponibile.</p>`;

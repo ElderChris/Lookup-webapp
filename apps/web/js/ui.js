@@ -873,7 +873,8 @@ export const UI = {
       ? '<span class="book-card__recent-badge" aria-label="Aggiunto di recente">✦ Novità</span>'
       : '';
     const yearPart = book.year ? `, ${book.year}` : '';
-    // Quartiere del proprietario, distanza (selezione «per te») e stato
+    // Quartiere del proprietario, distanza (selezione «per te», libri in
+    // evidenza con la posizione del visitatore) e stato
     // Il quartiere basta: «Napoli, Vomero» → «Vomero» (il resto nel suggerimento)
     const fullCity = book.owner?.city || '';
     const city = fullCity.includes(', ')

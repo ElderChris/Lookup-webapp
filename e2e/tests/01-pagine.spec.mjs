@@ -671,6 +671,25 @@ test.describe('pagine da ospite', () => {
     // Posizione simulata del dispositivo: Napoli, piazza Dante
     test.use({ geolocation: { latitude: 40.8489, longitude: 14.2502 } });
 
+    test('home: «Usa la mia posizione» aggiunge i km ai libri in evidenza', async ({
+      page,
+      context,
+    }) => {
+      await context.grantPermissions(['geolocation']);
+      await page.goto('/index.html');
+      const cards = page.locator('#featured-books .book-card');
+      await expect(cards).toHaveCount(4);
+      // Senza posizione solo il quartiere
+      await expect(cards.locator('.book-card__distance')).toHaveCount(0);
+      const withPosition = page.waitForRequest(
+        (req) => req.url().includes('/api/stats/featured') && req.url().includes('lat=40.8489')
+      );
+      await page.click('#nearby-use-position');
+      await withPosition;
+      await expect(cards.locator('.book-card__distance')).toHaveCount(4);
+      await expect(cards.locator('.book-card__distance').first()).toHaveText(/^\d+(,\d)? (km|m)$/);
+    });
+
     test('con il permesso: raggio attivo, cerchio sulla mappa, risultati vicini', async ({
       page,
       context,
