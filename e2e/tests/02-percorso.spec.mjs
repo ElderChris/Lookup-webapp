@@ -90,7 +90,8 @@ test("un lettore si iscrive con un volume, non entra finché non conferma l'emai
     'verify-email.html'
   );
   await page.goto(link);
-  await page.waitForURL(/\/profile\.html$/);
+  // Dopo la conferma si arriva alla propria libreria
+  await page.waitForURL(/\/library\.html\?id=[^&#]+$/);
   const shown = await page.request.get(`/api/books?q=${encodeURIComponent(book.title)}`);
   const { data } = await shown.json();
   expect(data).toHaveLength(1);
@@ -207,7 +208,7 @@ test('chi si iscrive senza volumi ha già la libreria aperta: il primo volume si
   await page.waitForTimeout(2000);
   await expect(page).toHaveURL(/\/add-book\.html$/);
   await expect(page.locator('#book-form')).toBeVisible();
-  // Lo Studio c'è subito, con le statistiche
+  // Le impostazioni ci sono subito, con le statistiche
   await page.goto('/profile.html');
   await expect(page.locator('#tab-stats')).toBeVisible();
   await page.close();

@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Lookup" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
 
-  <title>Studio — Lookup</title>
+  <title>Impostazioni — Lookup</title>
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/auth-hint.js"></script>
 </head>
@@ -54,12 +54,12 @@
   <main id="main">
 
     <section class="section container studio">
-      <!-- Studio: gli strumenti di chi cura la libreria. La libreria stessa
+      <!-- Impostazioni: gli strumenti di chi cura la libreria. La libreria stessa
            (volumi, aggiornamenti, recensioni) e' la pagina pubblica. -->
       <div class="studio__head" id="profile-header"></div>
 
       <div class="studio__body">
-      <div role="tablist" aria-label="Sezioni dello Studio" aria-orientation="vertical" class="studio__tabs">
+      <div role="tablist" aria-label="Sezioni delle impostazioni" aria-orientation="vertical" class="studio__tabs">
         <button role="tab" aria-selected="true" aria-controls="panel-stats" id="tab-stats"
                 class="tab-btn active" data-tab="stats">Statistiche</button>
         <button role="tab" aria-selected="false" aria-controls="panel-reviews" id="tab-reviews"
@@ -70,7 +70,7 @@
         <button role="tab" aria-selected="false" aria-controls="panel-jury" id="tab-jury"
                 class="tab-btn" data-tab="jury">Giuria</button>
         <button role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings"
-                class="tab-btn" data-tab="settings">Impostazioni</button>
+                class="tab-btn" data-tab="settings">Preferenze</button>
       </div>
       <div class="studio__panels">
 
@@ -253,7 +253,7 @@
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Studio della libreria</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -334,7 +334,7 @@
         return;
       }
 
-      // Intestazione dello Studio: chi cura la libreria, con il ritorno
+      // Intestazione delle impostazioni: chi cura la libreria, con il ritorno
       // alla pagina pubblica e l'aspetto (scelto sulla libreria stessa)
       const initials = esc(user.displayName.split(' ').map(w => w[0]).join('').slice(0, 2));
       // Foto, icona del profilo o iniziali; un clic cambia la foto
@@ -355,7 +355,7 @@
           </span>
         </div>
         <div class="studio__who">
-          <p class="studio__eyebrow">Studio della libreria</p>
+          <p class="studio__eyebrow">Impostazioni della libreria</p>
           <h1 class="profile-name">${esc(user.displayName)}</h1>
           <p class="profile-meta">@${esc(user.username)}${user.city ? ` · ${esc(user.city)}` : ''}
             · ${books.length} volum${books.length === 1 ? 'e' : 'i'} pubblicat${books.length === 1 ? 'o' : 'i'}

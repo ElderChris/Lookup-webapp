@@ -1391,8 +1391,8 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
   });
 });
 
-test.describe('libreria e Studio in una pagina', () => {
-  test('chi cura la libreria scrive gli aggiornamenti da lì; indice fisso e Studio', async ({
+test.describe('libreria e impostazioni in una pagina', () => {
+  test('chi cura la libreria scrive gli aggiornamenti da lì; indice fisso e Impostazioni', async ({
     page,
     browser,
   }) => {
@@ -1402,32 +1402,34 @@ test.describe('libreria e Studio in una pagina', () => {
     for (const name of ['Volumi', 'Aggiornamenti', 'Recensioni']) {
       await expect(index.getByRole('link', { name })).toBeVisible();
     }
-    await expect(index.getByRole('link', { name: /Studio/ })).toHaveAttribute(
-      'href',
-      'profile.html'
-    );
+    // Un solo pulsante «Impostazioni», in testata (non più nell'indice)
+    await expect(index.getByRole('link', { name: /Studio|Impostazioni/ })).toHaveCount(0);
+    await expect(
+      page.locator('.lib-mag__actions').getByRole('link', { name: /Impostazioni/ })
+    ).toHaveAttribute('href', 'profile.html');
+    await expect(page.getByRole('link', { name: /Studio/ })).toHaveCount(0);
     // «Scrivi un aggiornamento» porta al campo della sezione
     await page.getByRole('link', { name: /Scrivi un aggiornamento/ }).click();
     await expect(page.locator('#library-post-composer textarea')).toBeFocused();
-    // Un visitatore vede gli stessi aggiornamenti, senza campo né Studio
+    // Un visitatore vede gli stessi aggiornamenti, senza campo né Impostazioni
     const guest = await (await browser.newContext()).newPage();
     await guest.goto('/library.html?id=usr_chiara');
     await expect(
       guest.locator('nav.lib-index').getByRole('link', { name: 'Volumi' })
     ).toBeVisible();
     await expect(guest.locator('#library-post-composer')).toHaveCount(0);
-    await expect(guest.locator('nav.lib-index').getByRole('link', { name: /Studio/ })).toHaveCount(
-      0
-    );
+    await expect(guest.getByRole('link', { name: /⚙ Impostazioni/ })).toHaveCount(0);
     await guest.close();
 
-    // Lo Studio: statistiche e impostazioni, ritorno alla libreria
+    // Le impostazioni: statistiche e preferenze, ritorno alla libreria
     await page.goto('/profile.html');
     await expect(page.getByRole('tab', { name: 'Statistiche' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
-    // Statistiche, Recensioni, Giuria, Impostazioni (Moderazione solo con segnalazioni)
+    // Statistiche, Recensioni, Giuria, Preferenze (Moderazione solo con segnalazioni)
+    await expect(page).toHaveTitle('Impostazioni — Lookup');
+    await expect(page.getByRole('tab', { name: 'Preferenze' })).toBeVisible();
     await expect(page.getByRole('tab')).toHaveCount(4);
     await expect(page.getByRole('link', { name: /La tua libreria/ })).toHaveAttribute(
       'href',

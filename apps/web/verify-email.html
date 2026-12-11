@@ -33,7 +33,7 @@
           <strong>Email confermata.</strong> Il tuo account è attivo e hai già effettuato l'accesso.
         </div>
         <p style="margin-top: 1.5rem; text-align: center;">
-          <a href="profile.html" class="btn btn--primary" id="continue-link">Continua</a>
+          <a href="library.html" class="btn btn--primary" id="continue-link">Continua</a>
         </p>
       </div>
 
@@ -80,7 +80,7 @@
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Studio della libreria</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -134,7 +134,7 @@
         await auth.verifyEmail({ token });
         // Toglie il token dall'indirizzo (cronologia, condivisione)
         history.replaceState(null, '', location.pathname);
-        const target = next || 'profile.html';
+        const target = next || 'library.html';
         // Link gia' usato: l'email era confermata e non si apre una sessione
         const session = await auth.getSession({ fresh: true }).catch(() => null);
         if (!session) {

@@ -94,7 +94,7 @@
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Studio della libreria</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -123,7 +123,14 @@
       // Id utente del server (stringa)
       const libId = params.get('id');
 
+      // Senza ?id= la propria libreria (es. dopo la conferma dell'email)
       if (!libId) {
+        await window.LB_UI.whenAuthReady();
+        const meNow = window.LB_UI.currentUser();
+        if (meNow) {
+          location.replace(`library.html?id=${encodeURIComponent(meNow.id)}${location.hash}`);
+          return;
+        }
         root.innerHTML = errorBlock('Libreria non specificata',
           'Manca il parametro identificativo della libreria.');
         return;
@@ -263,7 +270,7 @@
           : 'Libreria personale';
 
         /* Azioni: chi cura la libreria pubblica volumi e aggiornamenti e
-           apre lo Studio (statistiche, impostazioni, aspetto); il
+           apre le impostazioni (statistiche, recensioni, preferenze); il
            visitatore sfoglia i volumi e — se autenticato — puo' seguirla */
         const me = window.LB_UI.currentUser();
         const followBtn = (!canEdit && me) ? renderFollowButton(user.id, isFollowing) : '';
@@ -275,7 +282,7 @@
                <span aria-hidden="true">✎</span> Scrivi un aggiornamento
              </a>
              <a href="profile.html" class="btn btn--ghost">
-               <span aria-hidden="true">⚙</span> Studio
+               <span aria-hidden="true">⚙</span> Impostazioni
              </a>`
           : `<a href="#volumi" class="btn btn--primary">Sfoglia i ${stats.booksCount} volumi</a>
              ${followBtn}`;
@@ -340,9 +347,6 @@
               <button type="button" class="lib-index__btn" data-customize="">
                 <span aria-hidden="true">✎</span> Aspetto
               </button>
-              <a class="lib-index__btn lib-index__btn--studio" href="profile.html">
-                <span aria-hidden="true">⚙</span> Studio
-              </a>
             </span>` : ''}
           </nav>
 
