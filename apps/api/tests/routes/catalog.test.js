@@ -7,6 +7,7 @@
 
 import { describe, it, expect, afterAll } from 'vitest';
 import { buildTestApp, authHeaders, createTestPrisma, SEED } from '../helpers.mjs';
+import { listLibraries } from '../../src/lib/libraries.js';
 
 const prisma = createTestPrisma();
 afterAll(async () => {
@@ -159,14 +160,12 @@ describe('GET /api/libraries', () => {
   });
 
   it("nascosta: nessuna citta' e nessuna distanza", async () => {
-    const app = await buildTestApp();
     await prisma.user.update({ where: { id: SEED.USER_CHIARA }, data: { locationPrecision: 0 } });
     try {
-      const res = await app.inject({
-        method: 'GET',
-        url: `/api/libraries?lat=${CHIAIA.lat}&lng=${CHIAIA.lng}&limit=50`,
-      });
-      const chiara = res.json().data.find((l) => l.id === SEED.USER_CHIARA);
+      // Tutte le librerie (l'API ne restituisce al massimo 50 e quelle
+      // senza distanza vanno in fondo)
+      const all = await listLibraries(prisma, { lat: CHIAIA.lat, lng: CHIAIA.lng });
+      const chiara = all.find((l) => l.id === SEED.USER_CHIARA);
       expect(chiara).toMatchObject({ city: null, distanceKm: null });
     } finally {
       await prisma.user.update({ where: { id: SEED.USER_CHIARA }, data: { locationPrecision: 2 } });

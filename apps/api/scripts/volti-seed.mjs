@@ -22,6 +22,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { EXTRA } from '../prisma/seed-cinque-citta.mjs';
+import { DEMO } from '../prisma/seed-dimostrativi.mjs';
 
 const SOURCE = 'https://thispersondoesnotexist.com/';
 const PEOPLE = [
@@ -33,6 +34,8 @@ const PEOPLE = [
   'usr_roberto',
   'usr_admin',
   ...EXTRA.users.filter((u) => u.accountType === 'person').map((u) => u.id),
+  // L'account appena iscritto resta senza foto
+  ...DEMO.users.filter((u) => u.accountType === 'person' && u.createdAt).map((u) => u.id),
 ];
 const PAUSE_MS = 5000;
 const SIZE = 256;

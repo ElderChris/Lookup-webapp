@@ -21,6 +21,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { THEME_OF_BACKGROUND } from '../src/lib/appearance.js';
 import { EXTRA } from './seed-cinque-citta.mjs';
+import { DEMO } from './seed-dimostrativi.mjs';
 
 const prisma = createPrismaClient();
 
@@ -746,17 +747,56 @@ const DAY = 24 * 60 * 60 * 1000;
 const SEED_NOW = new Date();
 const daysAgo = (n) => new Date(SEED_NOW.getTime() - n * DAY);
 
-USERS.push(...EXTRA.users.map((u) => ({ ...u, createdAt: new Date(u.createdAt) })));
-ORG_PROFILES.push(...EXTRA.orgProfiles);
-Object.assign(APPEARANCE, EXTRA.appearance);
-BOOKS.push(
-  ...EXTRA.books.map(({ cats, createdDaysAgo, ...b }) => {
-    const ids = cats.map((slug) => CATEGORY_ID.get(slug));
-    if (ids.some((id) => !id)) throw new Error(`Genere sconosciuto in «${b.title}»: ${cats}`);
-    return { ...b, createdAt: daysAgo(createdDaysAgo), categories: ids, primaryCategoryId: ids[0] };
-  })
-);
-POSTS.push(...EXTRA.posts);
+// Account dimostrativi di Bari (seed-dimostrativi.mjs): stesse strutture;
+// senza data d'iscrizione = appena iscritto
+for (const set of [EXTRA, DEMO]) {
+  USERS.push(
+    ...set.users.map((u) => ({ ...u, createdAt: u.createdAt ? new Date(u.createdAt) : SEED_NOW }))
+  );
+  ORG_PROFILES.push(...set.orgProfiles);
+  Object.assign(APPEARANCE, set.appearance);
+  BOOKS.push(
+    ...set.books.map(({ cats, createdDaysAgo, ...b }) => {
+      const ids = cats.map((slug) => CATEGORY_ID.get(slug));
+      if (ids.some((id) => !id)) throw new Error(`Genere sconosciuto in «${b.title}»: ${cats}`);
+      return {
+        ...b,
+        createdAt: daysAgo(createdDaysAgo),
+        categories: ids,
+        primaryCategoryId: ids[0],
+      };
+    })
+  );
+  POSTS.push(...set.posts);
+}
+const LOANS = [...EXTRA.loans, ...DEMO.loans];
+
+/** Date di un prestito secondo lo stato raggiunto (days = richiesta, giorni fa) */
+function loanData(l) {
+  const requestedAt = daysAgo(l.days);
+  const at = (d) => new Date(requestedAt.getTime() + d * DAY);
+  const data = {
+    id: l.id,
+    bookId: l.bookId,
+    requesterId: l.requesterId,
+    lenderId: l.lenderId,
+    status: l.status,
+    message: l.message ?? null,
+    daysRequested: l.dur,
+    requestedAt,
+  };
+  if (l.status === 'requested') return data;
+  data.confirmedAt = at(1);
+  if (l.status === 'confirmed') return data;
+  data.borrowedAt = at(2);
+  data.deadline = at(2 + l.dur);
+  if (l.status === 'returning') data.returningAt = daysAgo(1);
+  if (l.status === 'returned') {
+    data.returningAt = at(l.dur);
+    data.returnedAt = at(l.dur + 1);
+  }
+  return data;
+}
 
 async function main() {
   console.log('🌱 Seed Lookup');
@@ -882,36 +922,40 @@ async function main() {
     await prisma.post.create({ data: { id, authorId, content, createdAt } });
   }
 
-  // 7c. Prestiti (conclusi e in corso), recensioni e follow delle altre città
-  console.log(`🔁 Inserimento ${EXTRA.loans.length} prestiti...`);
-  for (const l of EXTRA.loans) {
-    const requestedAt = daysAgo(l.days);
-    const at = (d) => new Date(requestedAt.getTime() + d * DAY);
-    const borrowedAt = at(2);
-    const base = {
-      id: l.id,
-      bookId: l.bookId,
-      requesterId: l.requesterId,
-      lenderId: l.lenderId,
-      status: l.status,
-      daysRequested: l.dur,
-      requestedAt,
-      confirmedAt: at(1),
-      borrowedAt,
-      deadline: new Date(borrowedAt.getTime() + l.dur * DAY),
-    };
-    const done =
-      l.status === 'returned' ? { returningAt: at(l.dur), returnedAt: at(l.dur + 1) } : {};
-    await prisma.loanRequest.create({ data: { ...base, ...done } });
+  // 7c. Prestiti (in ogni stato), messaggi, recensioni, follow, preferiti,
+  // avvisi e notifiche delle altre città e degli account dimostrativi
+  console.log(`🔁 Inserimento ${LOANS.length} prestiti...`);
+  for (const l of LOANS) {
+    await prisma.loanRequest.create({ data: loanData(l) });
   }
-  console.log(`★ Inserimento ${EXTRA.reviews.length} recensioni...`);
-  for (const { daysAgo: d, ...r } of EXTRA.reviews) {
+  await prisma.loanMessage.createMany({
+    data: DEMO.messages.map(([loanId, senderId, d, body]) => ({
+      loanId,
+      senderId,
+      body,
+      createdAt: daysAgo(d),
+    })),
+  });
+  const reviews = [...EXTRA.reviews, ...DEMO.reviews];
+  console.log(`★ Inserimento ${reviews.length} recensioni...`);
+  for (const { daysAgo: d, ...r } of reviews) {
     await prisma.review.create({ data: { ...r, createdAt: daysAgo(d) } });
   }
-  console.log(`👥 Inserimento ${EXTRA.follows.length} follow...`);
+  const follows = [...EXTRA.follows, ...DEMO.follows];
+  console.log(`👥 Inserimento ${follows.length} follow...`);
   await prisma.follow.createMany({
-    data: EXTRA.follows.map(([followerId, followedId]) => ({ followerId, followedId })),
+    data: follows.map(([followerId, followedId]) => ({ followerId, followedId })),
+    skipDuplicates: true,
   });
+  await prisma.like.createMany({
+    data: DEMO.likes.map(([userId, bookId]) => ({ userId, bookId })),
+  });
+  await prisma.bookWatch.createMany({
+    data: DEMO.watches.map(([userId, bookId]) => ({ userId, bookId })),
+  });
+  for (const { daysAgo: d, ...n } of DEMO.notifications) {
+    await prisma.notification.create({ data: { ...n, createdAt: daysAgo(d) } });
+  }
 
   // 8. CRITICO: avanza le sequences Postgres a max(id)
   // -----------------------------------------------------------------------

@@ -61,7 +61,8 @@ npm run db:seed -w apps/api
 
 Il primo comando crea le tabelle, il secondo carica i dati di prova
 (utenti, libri, categorie): circa cinquanta librerie tra Napoli, Bari, Roma,
-Milano e Pisa, con volumi, prestiti, recensioni e aggiornamenti.
+Milano e Pisa, con volumi, prestiti, recensioni e aggiornamenti, e gli
+account dimostrativi (vedi «Account di prova»).
 
 > Il comando `db:seed` **azzera** i dati esistenti prima di ricaricare
 > quelli di prova. Va eseguito solo al primo avvio o dopo un reset, e mai in
@@ -78,7 +79,7 @@ stesse informazioni sono in tre file SQL in `apps/api/prisma/sql`:
 |---|---|
 | `01-schema.sql` | struttura completa: estensioni PostGIS, pg_trgm e citext; tabelle; campi geografici `geography(Point, 4326)` con indice GiST; funzioni, trigger, indici e vincoli |
 | `02-comuni.sql` | elenco dei comuni italiani usato dalla ricerca per luogo |
-| `03-dati-di-prova.sql` | dati di prova: generi, 51 utenti (persone, enti, amministratore), 369 volumi |
+| `03-dati-di-prova.sql` | dati di prova: generi, 55 utenti (persone, enti, amministratore), 393 volumi |
 
 Si caricano in ordine su un database vuoto (PostgreSQL 16 con PostGIS):
 
@@ -116,11 +117,31 @@ password, notifiche) non escono dal computer: si leggono in Mailpit.
 
 ## Account di prova
 
-Tutti gli account hanno la stessa password: **`Lookup2026!`**
+Tutti gli account hanno la stessa password: **`Lookup2026!`** (solo per i
+dati di prova: il seed non va mai eseguito in produzione).
+
+### Per una dimostrazione
+
+Account pensati per mostrare le funzioni principali, a Bari. I test
+automatici non li usano: restano come descritti qui finché qualcuno non li
+modifica a mano (`-Reseed` o `npm run db:seed -w apps/api` li riporta così).
+
+| Email | Tipo | Cosa mostra |
+|---|---|---|
+| `demo.lettrice@lookup.test` | Persona (Sofia) | Chi segue molte librerie: home con le storie delle librerie vicine e la selezione per te; preferiti, alcuni in prestito; un avviso «Avvisami» attivo; notifiche da leggere |
+| `demo.prestiti@lookup.test` | Persona (Davide) | I prestiti in ogni stato: richieste da accettare, volume da consegnare, restituzione da confermare («Tocca a te»), prestiti in corso con chat, uno scaduto, uno chiesto e uno ricevuto da un ente |
+| `demo.ente@lookup.test` | Ente (Biblioteca Popolare Madonnella) | La libreria di un ente: orari e contatti, schedario dei volumi, consigliati, aggiornamenti, follower e recensioni |
+| `demo.nuovo@lookup.test` | Persona (Giorgia) | Un account appena iscritto: nessun volume e nessuna libreria seguita, con gli inviti a cominciare (aspetto della libreria senza disposizioni finché non pubblica un volume) |
+| `admin@lookup.local` | Amministratore | Pannello di amministrazione: utenti, volumi, librerie e post segnalati (vuoti finché qualcuno non segnala), registro delle azioni, stato del sistema |
+
+### Altri account
+
+Le librerie di Napoli usate anche dai test automatici, e le quaranta di
+Bari, Roma, Milano e Pisa (email `nome.cognome@lettori.test` o dell'ente,
+elencate in `apps/api/prisma/seed-cinque-citta.mjs`).
 
 | Email | Tipo |
 |---|---|
-| `admin@lookup.local` | Amministratore |
 | `c.morandi@mail.it` | Persona |
 | `m.devito@mail.it` | Persona |
 | `a.russo@mail.it` | Persona |
@@ -325,7 +346,8 @@ rispettive licenze, incluse nelle loro cartelle.
   proposti a chi pubblica: [Open Library](https://openlibrary.org) (dati CC0)
   e [Google Books](https://books.google.it), chiesti dal server di Lookup e
   conservati in cache per qualche giorno.
-- **Volumi dei dati di prova di Bari, Roma, Milano e Pisa**: titoli,
+- **Volumi dei dati di prova di Bari, Roma, Milano e Pisa** (account
+  dimostrativi compresi): titoli,
   ISBN-13, anno dell'edizione e pagine delle edizioni italiane verificati su
   [Open Library](https://openlibrary.org) (dati CC0); le note sullo stato delle
   copie e le librerie sono inventate.
