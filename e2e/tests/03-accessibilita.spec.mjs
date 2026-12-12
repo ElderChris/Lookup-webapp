@@ -142,11 +142,11 @@ test.describe('accessibilità degli stati aperti', () => {
     }
   });
 
-  test('libreria con sfondo Notte, vetrina e consigliati; poi Quaderno e scaffale', async ({
+  test('libreria con sfondo Legno, vetrina e consigliati; poi Quaderno e scaffale', async ({
     page,
   }) => {
     // Aspetto e consigliati simulati sulla risposta vera del server
-    let look = { background: 'notte', viewMode: 'showcase' };
+    let look = { background: 'legno', viewMode: 'showcase' };
     await page.route('**/api/users/usr_chiara/library', async (route) => {
       const res = await route.fetch();
       const body = await res.json();
@@ -154,7 +154,7 @@ test.describe('accessibilità degli stati aperti', () => {
       body.prefs = {
         ...body.prefs,
         ...look,
-        theme: look.background === 'notte' ? 'midnight' : 'classic',
+        theme: look.background === 'legno' ? 'bordeaux' : 'classic',
       };
       body.picks = books.data.slice(0, 2).map((book, i) => ({
         position: i + 1,
@@ -164,8 +164,8 @@ test.describe('accessibilità degli stati aperti', () => {
       await route.fulfill({ response: res, json: body });
     });
     await open(page, 'library.html?id=usr_chiara');
-    await expect(page.locator('main#main')).toHaveClass(/lib-bg--notte/);
-    await expectAccessible(page, 'libreria: Notte e vetrina');
+    await expect(page.locator('main#main')).toHaveClass(/lib-bg--legno/);
+    await expectAccessible(page, 'libreria: Legno e vetrina');
     look = { background: 'quaderno', viewMode: 'shelf' };
     await open(page, 'library.html?id=usr_chiara');
     await expect(page.locator('.shelf-book').first()).toBeVisible();

@@ -714,7 +714,7 @@ export const EXTRA = {
       ],
     },
     usr_rm_daniele: {
-      background: 'notte',
+      background: 'legno',
       viewMode: 'grid',
       sortBy: 'recent',
       avatarIcon: 'occhiali',
@@ -825,14 +825,14 @@ export const EXTRA = {
       picks: [],
     },
     usr_pi_filippo: {
-      background: 'notte',
+      background: 'legno',
       viewMode: 'shelf',
       sortBy: 'recent',
       avatarIcon: 'poltrona',
       picks: [],
     },
     usr_pi_beatrice: {
-      background: 'notte',
+      background: 'mappa',
       viewMode: 'grid',
       sortBy: 'author',
       avatarIcon: 'libro',

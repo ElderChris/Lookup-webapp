@@ -86,7 +86,6 @@ export const THEME_OF_BACKGROUND = Object.freeze({
   damasco: 'bordeaux',
   mappa: 'sage',
   lino: 'sage',
-  notte: 'midnight',
   // Riservati agli enti
   tufo: 'classic',
   marmo: 'classic',

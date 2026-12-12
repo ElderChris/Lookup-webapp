@@ -75,7 +75,6 @@ const Background = z.enum([
   'damasco',
   'mappa',
   'lino',
-  'notte',
   'tufo',
   'marmo',
   'mattoni',

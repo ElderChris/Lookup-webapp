@@ -511,11 +511,12 @@ describe('PATCH /api/me/prefs: aspetto della libreria', () => {
     expect(pub.json()).not.toHaveProperty('viewMode');
   });
 
-  it('rifiuta sfondi e disposizioni sconosciuti, anche elenco e cronologia (400)', async () => {
+  it('rifiuta sfondi e disposizioni sconosciuti, anche Notte, elenco e cronologia (400)', async () => {
     const app = await buildTestApp();
     const headers = await authHeaders(SEED.USER_LUCA);
     for (const payload of [
       { background: 'verde' },
+      { background: 'notte' },
       { viewMode: 'list' },
       { viewMode: 'timeline' },
     ]) {

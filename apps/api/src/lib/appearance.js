@@ -2,9 +2,10 @@
 // src/lib/appearance.js — Aspetto della pagina della libreria
 // =============================================================================
 // Chi cura una libreria sceglie lo sfondo della pagina e come si dispongono i
-// volumi. Il colore non si sceglie: ogni sfondo porta uno dei quattro
-// accostamenti della palette di Lookup (theme), usato per la copertina della
-// libreria, l'avatar, le schede e le storie.
+// volumi. Il colore non si sceglie: ogni sfondo porta uno degli accostamenti
+// della palette di Lookup (theme), usato per la copertina della libreria,
+// l'avatar, le schede e le storie. Lo sfondo «Notte» (theme midnight) e'
+// stato tolto: stonava con il resto (migrazione 20261214100000).
 // =============================================================================
 
 /** Sfondo → colore della copertina */
@@ -15,7 +16,6 @@ export const THEME_OF_BACKGROUND = Object.freeze({
   damasco: 'bordeaux',
   mappa: 'sage',
   lino: 'sage',
-  notte: 'midnight',
   // Riservati agli enti
   tufo: 'classic',
   marmo: 'classic',
