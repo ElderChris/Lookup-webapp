@@ -1725,14 +1725,50 @@ test.describe('volume in prestito: etichetta e «Avvisami»', () => {
     }
   });
 
-  test("sulla scheda l'etichetta «in prestito» pulsa al tocco", async ({ page }) => {
+  test("da ospite in home: clic su un volume in prestito, l'etichetta pulsa e il dettaglio la fa vibrare", async ({
+    page,
+  }) => {
+    // Le animazioni partono solo senza «riduci il movimento»
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const id = await lentBookId(page.request);
     const owner = (await (await page.request.get(`/api/books/${id}`)).json()).owner.id;
+    // Disposizione a griglia per questa prova (schede cliccabili, non le
+    // copertine sullo scaffale o la vetrina scelte dal curatore)
+    await page.route(`**/api/users/${owner}/library*`, async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      body.prefs.viewMode = 'grid';
+      await route.fulfill({ response: res, json: body });
+    });
     await page.goto(`/library.html?id=${owner}`);
-    const card = page.locator(`.book-card--unavailable[href="book-detail.html?id=${id}"]`);
-    // Solo il tocco (pointerdown): il clic aprirebbe subito il dettaglio
-    await card.dispatchEvent('pointerdown');
-    await expect(card.locator('.book-card__status')).toHaveClass(/is-pulsing/);
+    const card = page.locator(`a[data-lent][href="book-detail.html?id=${id}"]`);
+    await card.click();
+    // La pagina resta un attimo: l'etichetta pulsa, poi si apre il dettaglio
+    await expect(card.locator('[data-lent-label]')).toHaveClass(/is-pulsing/);
+    await page.waitForURL(new RegExp(`book-detail\\.html\\?id=${id}$`));
+    await expect(page.locator('#lent-badge')).toHaveClass(/is-nudging/);
+    await expect(page.locator('#watch-box')).toHaveClass(/is-glowing/);
+  });
+
+  test('home da ospite: anche i libri in evidenza in prestito rispondono al clic', async ({
+    page,
+  }) => {
+    // Il primo libro in evidenza risulta in prestito (risposta ritoccata)
+    await page.route('**/api/stats/featured*', async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      body.data[0].available = false;
+      await route.fulfill({ response: res, json: body });
+    });
+    await page.goto('/index.html');
+    const lent = page.locator('#featured-books a[data-lent]').first();
+    await expect(lent.locator('[data-lent-label]')).toHaveText('in prestito');
+    const href = await lent.getAttribute('href');
+    // Con «riduci il movimento» (impostazione dei test) il link si apre subito
+    await lent.click();
+    await page.waitForURL((url) => url.href.endsWith(href));
+    // Il dettaglio usa (e toglie) il segno lasciato dal clic sulla scheda
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('lb_lent_card'))).toBeNull();
   });
 });
 

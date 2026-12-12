@@ -3514,19 +3514,10 @@ a:hover { color: var(--color-burgundy-dk); }
   .has-cover-retrying > .book-card__cover-img { animation: none; background: rgba(244, 239, 230, 0.12); }
 }
 
-/* ---- Stato "non disponibile" per le card libro -----------
-   Quando un volume è attualmente in prestito (book.available = false)
-   la card è visivamente smorzata e non risponde al click — l'utente
-   capisce subito che non può chiederlo. La pagina di dettaglio resta
-   raggiungibile dal pulsante "mi piace" (per ricevere l'avviso quando
-   torna disponibile), ma il link contenitore è disattivato. */
-.book-card--unavailable {
-  pointer-events: none;
-  cursor: not-allowed;
-}
-/* La scheda resta leggibile: si spegne la copertina, non il testo */
+/* Volume in prestito (book.available = false): la copertina si spegne, il
+   testo resta leggibile. La scheda resta cliccabile: l'etichetta «in
+   prestito» pulsa e il dettaglio offre «Avvisami» (initLentCardFeedback). */
 .book-card--unavailable .book-card__cover { filter: grayscale(0.75) brightness(0.8); }
-.book-card--unavailable .like-chip { pointer-events: auto; }     /* cuore ancora attivabile */
 
 /* Titolo di fallback sulla copertina (quando l'immagine OL non arriva) */
 .book-card__cover-title {
@@ -8452,9 +8443,10 @@ body.has-aspect-editor main { padding-bottom: min(48vh, 470px); }
 .studio__crumb { font-size: var(--fs-sm); margin: 0 0 var(--sp-3); }
 
 /* ---- Volume in prestito: etichetta che risponde e «Avvisami» ------ */
-/* Sulla scheda: al tocco l'etichetta «in prestito» pulsa (la pagina si
-   apre subito) */
-.book-card__status.is-pulsing { animation: lent-pulse 0.5s cubic-bezier(.34, 1.56, .64, 1); }
+/* Sulla scheda: al clic l'etichetta «in prestito» pulsa, poi si apre il
+   dettaglio */
+[data-lent-label] { display: inline-block; }
+[data-lent-label].is-pulsing { animation: lent-pulse 0.5s cubic-bezier(.34, 1.56, .64, 1); }
 @keyframes lent-pulse {
   0% { transform: scale(1); }
   40% { transform: scale(1.22); box-shadow: 0 0 0 5px rgba(176, 136, 64, 0.45); }
@@ -8492,7 +8484,7 @@ body.has-aspect-editor main { padding-bottom: min(48vh, 470px); }
   100% { box-shadow: 0 0 0 14px rgba(176, 136, 64, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .book-card__status.is-pulsing, .lent-badge.is-nudging, .lent-badge::before, .watch-box.is-glowing { animation: none; }
+  [data-lent-label].is-pulsing, .lent-badge.is-nudging, .lent-badge::before, .watch-box.is-glowing { animation: none; }
   .watch-box.is-glowing { outline: 2px solid var(--color-gold); }
 }
 

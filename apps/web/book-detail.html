@@ -494,11 +494,27 @@
         void el.offsetWidth;
         el.classList.add(cls);
       };
-      document.getElementById('lent-badge')?.addEventListener('click', (e) => {
-        replay(e.currentTarget, 'is-nudging');
+      const lentBadge = document.getElementById('lent-badge');
+      lentBadge?.addEventListener('click', () => {
+        replay(lentBadge, 'is-nudging');
         replay(watchBox, 'is-glowing');
       });
       paintWatch();
+      // Arrivati dal clic sulla scheda di un volume in prestito: l'etichetta
+      // vibra e l'avviso si accende una volta, senza un altro clic
+      let fromLentCard = null;
+      try {
+        fromLentCard = sessionStorage.getItem('lb_lent_card');
+        sessionStorage.removeItem('lb_lent_card');
+      } catch {
+        /* archiviazione non disponibile */
+      }
+      if (lentBadge && fromLentCard === `book-detail.html?id=${id}`) {
+        setTimeout(() => {
+          replay(lentBadge, 'is-nudging');
+          replay(watchBox, 'is-glowing');
+        }, 250);
+      }
 
       likeBtn.addEventListener('click', async () => {
         if (!me) {
