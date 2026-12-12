@@ -894,9 +894,9 @@ export const UI = {
       ? `<span class="book-card__distance">${esc(distance)}</span>`
       : '';
     // Disponibilita' (ed eventuale «Novità») in alto a sinistra sulla copertina
-    const status = `<span class="book-card__status">${book.available ? 'disponibile' : 'in prestito'}</span>`;
+    const status = `<span class="book-card__status"${book.available ? '' : ' data-lent-label'}>${book.available ? 'disponibile' : 'in prestito'}</span>`;
     return `
-      <a href="book-detail.html?id=${book.id}" class="${cardClasses.join(' ')}">
+      <a href="book-detail.html?id=${book.id}" class="${cardClasses.join(' ')}"${book.available ? '' : ' data-lent'}>
         <span class="book-card__flags">${status}${recentBadge}</span>
         ${likeChip}
         <div class="book-card__cover book-card__cover--placeholder" ${coverStyle}>
@@ -1666,22 +1666,39 @@ export const UI = {
   },
 
   /**
-   * Volume in prestito: al tocco della scheda l'etichetta «in prestito»
-   * pulsa, senza fermare l'apertura del dettaglio. Delegato sul documento,
-   * vale per tutte le schede (anche quelle aggiunte dopo).
+   * Volume in prestito: al clic sulla scheda (o sul volume nello scaffale,
+   * nello schedario, nei risultati di Esplora) l'etichetta «in prestito»
+   * pulsa e il dettaglio si apre subito dopo (450 ms, il tempo di vederla);
+   * nel dettaglio l'etichetta vibra e si accende l'avviso. Delegato sul
+   * documento, vale per tutte le schede (anche quelle aggiunte dopo). Con
+   * «riduci il movimento», o con Ctrl/Cmd/Maiusc/clic centrale, il link si
+   * apre come sempre.
    */
   initLentCardFeedback() {
     if (document.documentElement.dataset.lentFeedback) return;
     document.documentElement.dataset.lentFeedback = '1';
-    document.addEventListener('pointerdown', (e) => {
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0) return;
       if (e.target.closest('button')) return; // cuore e «Ricarica» hanno il loro effetto
-      const status = e.target
-        .closest('.book-card--unavailable')
-        ?.querySelector('.book-card__status');
+      // Schede, scaffale, schedario e risultati di Esplora segnano i volumi
+      // in prestito con data-lent (link) e data-lent-label (etichetta)
+      const card = e.target.closest('a[data-lent][href]');
+      if (!card) return;
+      const status = card.querySelector('[data-lent-label]');
+      try {
+        sessionStorage.setItem('lb_lent_card', card.getAttribute('href'));
+      } catch {
+        /* senza archiviazione il dettaglio non vibra: pazienza */
+      }
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      // Senza etichetta nel link (vetrina) si apre subito: vibra il dettaglio
       if (!status) return;
+      e.preventDefault();
       status.classList.remove('is-pulsing');
       void status.offsetWidth;
       status.classList.add('is-pulsing');
+      setTimeout(() => (location.href = card.href), 450);
     });
   },
 
@@ -1775,12 +1792,12 @@ export const UI = {
             ? `<span class="result-card__distance">${this.formatDistance(b.distanceMeters)}<span class="sr-only"> ${esc(options.distanceFrom)}</span></span>`
             : '';
         return `
-        <a href="book-detail.html?id=${b.id}" class="result-card" style="--i: ${i};">
+        <a href="book-detail.html?id=${b.id}" class="result-card" style="--i: ${i};"${b.available ? '' : ' data-lent'}>
           <div class="result-card__cover" style="background: ${window.LB_UI.bookCoverGradient(b)};" aria-hidden="true">
             ${this.bookCoverImg(b)}
             <span>${esc(b.title)}</span>
           </div>
-          ${b.available ? '' : '<span class="result-card__loan">In prestito</span>'}
+          ${b.available ? '' : '<span class="result-card__loan" data-lent-label>In prestito</span>'}
           <h3 class="result-card__title">${esc(b.title)}</h3>
           <p class="result-card__author">${esc(b.author)}${b.year ? ` · ${b.year}` : ''}</p>
           <p class="result-card__owner">${isOrg ? '<span aria-hidden="true">🏛 </span>' : ''}${esc(owner)}</p>
@@ -2137,14 +2154,14 @@ export const UI = {
           const status = b.available ? 'disponibile' : 'in prestito';
           // Il nome del link e' il testo del cartellino (con l'autore per
           // gli screen reader)
-          return `<a href="book-detail.html?id=${b.id}" class="shelf-book${b.available ? '' : ' shelf-book--loan'}">
+          return `<a href="book-detail.html?id=${b.id}" class="shelf-book${b.available ? '' : ' shelf-book--loan'}"${b.available ? '' : ' data-lent'}>
               <span class="shelf-book__cover book-card__cover book-card__cover--placeholder"
                     style="background:${window.LB_UI.bookCoverGradient(b)};" aria-hidden="true">
                 ${this.bookCoverImg(b, { sizes: '140px' })}
                 <span class="book-card__cover-title">${esc(b.title)}</span>
               </span>
               <span class="shelf-book__label">
-                <b>${esc(b.title)}</b><span class="sr-only">, ${esc(b.author)}, </span><span>${status}</span>
+                <b>${esc(b.title)}</b><span class="sr-only">, ${esc(b.author)}, </span><span${b.available ? '' : ' data-lent-label'}>${status}</span>
               </span>
             </a>`;
         };
@@ -2157,11 +2174,11 @@ export const UI = {
            genere, anno, titolo, autore e disponibilita' */
         const card = (b) => {
           const genre = (b.categories || []).find((c) => c.isPrimary) || (b.categories || [])[0];
-          return `<a href="book-detail.html?id=${b.id}" class="catalog-card${b.available ? '' : ' catalog-card--loan'}">
+          return `<a href="book-detail.html?id=${b.id}" class="catalog-card${b.available ? '' : ' catalog-card--loan'}"${b.available ? '' : ' data-lent'}>
               <span class="catalog-card__head"><span>${esc(genre ? genre.name : 'Volume')}</span><span>${b.year || ''}</span></span>
               <span class="catalog-card__title">${esc(b.title)}</span>
               <span class="catalog-card__author">${esc(b.author)}</span>
-              <span class="catalog-card__status">● ${b.available ? 'disponibile' : 'in prestito'}</span>
+              <span class="catalog-card__status"${b.available ? '' : ' data-lent-label'}>● ${b.available ? 'disponibile' : 'in prestito'}</span>
             </a>`;
         };
         container.innerHTML = `<div class="catalog-drawer">${books.map(card).join('')}</div>`;
@@ -2181,14 +2198,14 @@ export const UI = {
           : '';
         container.innerHTML = `<div class="showcase">
           <article class="showcase__hero">
-            <a class="showcase__cover book-card__cover book-card__cover--placeholder" href="book-detail.html?id=${first.id}"
+            <a class="showcase__cover book-card__cover book-card__cover--placeholder" href="book-detail.html?id=${first.id}"${first.available ? '' : ' data-lent'}
                style="background: ${window.LB_UI.bookCoverGradient(first)};" tabindex="-1" aria-hidden="true">
               ${this.bookCoverImg(first, { size: 'medium' })}
               <span class="book-card__cover-title">${esc(first.title)}</span>
             </a>
             <div class="showcase__text">
               <span class="eyebrow">in vetrina</span>
-              <h3 class="showcase__title"><a href="book-detail.html?id=${first.id}">${esc(first.title)}</a></h3>
+              <h3 class="showcase__title"><a href="book-detail.html?id=${first.id}"${first.available ? '' : ' data-lent'}>${esc(first.title)}</a></h3>
               <p class="showcase__author">${esc(first.author)}${first.year ? `, ${first.year}` : ''}</p>
               ${desc ? `<p class="showcase__desc">${desc}</p>` : ''}
               <p class="showcase__status">${first.available ? 'Disponibile al prestito' : 'In prestito'}</p>
