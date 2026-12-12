@@ -199,8 +199,9 @@ try {
 -- Lookup — dati di prova
 -- =============================================================================
 -- Generato da apps/api/scripts/export-sql.mjs eseguendo prisma/seed.mjs: 81
--- generi, 11 utenti (6 persone, 4 enti con il loro profilo e l'amministratore),
--- 20 volumi con i generi, le preferenze. Password di tutti gli account:
+-- generi, 55 utenti (persone, enti con il loro profilo, account dimostrativi
+-- e l'amministratore), 393 volumi, prestiti, recensioni, aggiornamenti,
+-- follow, preferiti e notifiche. Password di tutti gli account:
 -- Lookup2026! (solo per prove in locale). Da caricare dopo 01-schema.sql e
 -- 02-comuni.sql. --disable-triggers: le posizioni geografiche sono gia'
 -- calcolate nei dati, i trigger non devono ricalcolarle; serve un utente

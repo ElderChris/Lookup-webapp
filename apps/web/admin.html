@@ -1284,7 +1284,7 @@
       if (outcome === 'warn') {
         askConfirm(
           'Dare un avvertimento?',
-          `La libreria riceve la motivazione via email e nel profilo; l'avvertimento vale 12 mesi. Avvertimenti in corso di questa libreria: ${article.dataset.activeWarnings}.${Number(article.dataset.activeWarnings) >= 2 ? ' Con questo terzo avvertimento l\'account viene bloccato.' : ''}`,
+          `La libreria riceve la motivazione via email e nelle sue impostazioni; l'avvertimento vale 12 mesi. Avvertimenti in corso di questa libreria: ${article.dataset.activeWarnings}.${Number(article.dataset.activeWarnings) >= 2 ? ' Con questo terzo avvertimento l\'account viene bloccato.' : ''}`,
           run,
           { okLabel: 'Avvertimento' }
         );

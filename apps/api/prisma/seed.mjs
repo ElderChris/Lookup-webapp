@@ -3,16 +3,16 @@
 // =============================================================================
 // Esegue: npm run db:seed (da apps/api/) oppure cd apps/api && npx prisma db seed
 //
-// Popola il database con dati di prova derivati da quelli del prototipo
-// (archive/prototipo/js/data.js):
-//   - 11 utenti: 6 persone, 4 enti (biblioteca, associazione, libreria,
-//     centro culturale) e l'amministratore
+// Cancella i dati esistenti e carica i dati di prova:
 //   - Tassonomia BISAC completa (prisma/taxonomy.mjs, 81 generi)
-//   - 20 libri di esempio (subset di SAMPLE_BOOKS)
-//   - Preferenze utente (UserPreference) per chi le ha settate
-//   - Profili organizzazione (OrganizationProfile) per i 4 enti
-//
-// Idempotenza: lo script usa upsert dove possibile, e disconnette pulito alla fine.
+//   - Napoli (qui sotto, derivati dal prototipo): 6 persone, 4 enti e
+//     l'amministratore, 20 volumi, aspetto delle librerie, post
+//   - Bari, Roma, Milano e Pisa (seed-cinque-citta.mjs): 40 librerie con
+//     volumi, prestiti, recensioni, aggiornamenti e follow
+//   - Account dimostrativi di Bari (seed-dimostrativi.mjs): lettrice,
+//     prestiti in ogni stato, ente, nuovo iscritto
+// Totale: 55 utenti, 393 volumi. Mai in produzione: tutti gli account hanno
+// la stessa password nota.
 // =============================================================================
 
 import { CATEGORIES } from './taxonomy.mjs';
@@ -26,7 +26,7 @@ import { DEMO } from './seed-dimostrativi.mjs';
 const prisma = createPrismaClient();
 
 // =============================================================================
-// FASE 3.3: password comune per tutti i seed users
+// Password comune per tutti gli utenti dei dati di prova
 // =============================================================================
 // Tutti gli utenti seed hanno la stessa password: `Lookup2026!`. Questo
 // permette di fare login vero via Better Auth durante lo sviluppo e i test
@@ -258,7 +258,7 @@ const ORG_PROFILES = [
 // Aspetto delle librerie: ogni libreria con una combinazione diversa di
 // sfondo, disposizione e ordine dei volumi, icona del profilo e volumi
 // consigliati (con una breve descrizione), come le sceglierebbe chi la cura
-// dal pannello «Personalizza» (gli enti con gli sfondi e lo schedario
+// dal pannello «Aspetto» (gli enti con gli sfondi e lo schedario
 // riservati a loro). Il colore della copertina viene dallo sfondo.
 // -----------------------------------------------------------------------------
 const APPEARANCE = {

@@ -2984,8 +2984,6 @@ a:hover { color: var(--color-burgundy-dk); }
 .btn--following:hover .btn--following__on  { display: none; }
 .btn--following:hover .btn--following__off { display: inline; }
 
-.follower-count { font-size: var(--fs-xs); color: var(--color-ink-soft); }
-.follower-count strong { color: var(--color-ink); font-family: var(--font-mono); }
 
 /* ---- 30.3 Pulsante "like" (cuore) -------------------------------- */
 .like-btn {
@@ -8409,7 +8407,6 @@ body.has-aspect-editor main { padding-bottom: min(48vh, 470px); }
   padding: 3px 12px; border-radius: 999px; border: 1px solid var(--color-burgundy);
   background: transparent; color: var(--color-burgundy) !important; text-decoration: none;
 }
-.lib-index__btn--studio { background: var(--color-burgundy); color: var(--color-paper) !important; }
 .lib-page section[id], #lib-picks { scroll-margin-top: calc(var(--site-header-h, 87px) + 64px); }
 @media (max-width: 720px) {
   .lib-index {
@@ -8421,7 +8418,7 @@ body.has-aspect-editor main { padding-bottom: min(48vh, 470px); }
   .lib-index__tools { margin-left: var(--sp-2); }
 }
 
-/* ---- Studio (profile.html): strumenti di chi cura la libreria, con il
+/* ---- Impostazioni (profile.html): strumenti di chi cura la libreria, con il
    menu a sinistra come le impostazioni del prototipo ---- */
 .studio__head {
   display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-5); align-items: center;

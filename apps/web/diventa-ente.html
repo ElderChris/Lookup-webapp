@@ -176,7 +176,7 @@
             <legend class="sr-only">Posizione della sede</legend>
             <div class="form__check">
               <input type="radio" name="place" id="place-keep" value="keep" checked />
-              <label for="place-keep">Lascia la posizione come oggi: sposterò il punto sulla sede da Personalizza</label>
+              <label for="place-keep">Lascia la posizione come oggi: sposterò il punto sulla sede da «Profilo e account»</label>
             </div>
             <div class="form__check">
               <input type="radio" name="place" id="place-exact" value="exact" />
@@ -204,7 +204,7 @@
         <h2 id="done-title" tabindex="-1">Fatto: ora sei un ente</h2>
         <p id="done-text"></p>
         <div class="org-switch__actions">
-          <a href="profile-setup.html" class="btn btn--ghost">Personalizza</a>
+          <a href="profile-setup.html" class="btn btn--ghost">Profilo e account</a>
           <a href="profile.html" class="btn btn--primary">Vai alle impostazioni</a>
         </div>
       </section>
@@ -260,7 +260,7 @@
       if (me.accountType === 'organization' || me.isAdmin) {
         already.innerHTML = me.isAdmin
           ? "L'account di amministrazione non si trasforma in ente."
-          : 'Il tuo account è già un ente. Puoi modificarne i dati da <a href="profile-setup.html">Personalizza</a>.';
+          : 'Il tuo account è già un ente. Puoi modificarne i dati da <a href="profile-setup.html">Profilo e account</a>.';
         already.hidden = false;
         return;
       }
@@ -287,7 +287,7 @@
       $('intro-precision').textContent = PRECISION[precision];
       $('place-lead').textContent = hasPlace
         ? `Oggi la tua libreria compare sulla mappa con questa precisione: ${PRECISION[precision]}. Il punto è quello che hai scelto da persona: rendilo esatto solo se è davvero la sede dell'ente.`
-        : 'Non hai ancora scelto un punto sulla mappa: potrai indicare la sede da Personalizza, con la precisione che preferisci.';
+        : 'Non hai ancora scelto un punto sulla mappa: potrai indicare la sede da «Profilo e account», con la precisione che preferisci.';
       if (!hasPlace || precision === 3) $('place-choice').hidden = true;
 
       $('step-intro').hidden = false;

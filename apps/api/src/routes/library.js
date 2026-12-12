@@ -2,7 +2,7 @@
 // src/routes/library.js — Aggregato per profile page
 // =============================================================================
 // Endpoint pesante che restituisce in un'unica request tutto cio' che serve
-// per la pagina della libreria e lo Studio: user + org profile + prefs + stats.
+// per la pagina della libreria e le impostazioni: user + org profile + prefs + stats.
 //
 // Sostituisce il legacy API.getLibraryData (localStorage).
 // Route:
@@ -127,7 +127,7 @@ export default async function libraryRoutes(fastify) {
         city: isOwner ? user.city : user.publicCity,
         avatarUrl: user.avatarUrl,
         avatarIcon: user.avatarIcon ?? null,
-        // Prestiti in pausa (impostazioni del profilo): visibile a tutti,
+        // Prestiti in pausa (Impostazioni, «Preferenze»): visibile a tutti,
         // spiega perche' i volumi non si possono chiedere
         acceptsLoans: user.acceptsLoans,
         lat: isOwner ? user.lat : user.publicLat,

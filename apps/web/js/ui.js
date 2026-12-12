@@ -2116,7 +2116,7 @@ export const UI = {
 
   /* -------------------------------------------------------------
      Volumi di una libreria nella disposizione scelta dal curatore
-     (pannello «Personalizza» della pagina della libreria):
+     (pannello «Aspetto» della pagina della libreria):
      grid (griglia) | shelf (scaffale) | showcase (vetrina) |
      catalog (schedario, solo enti).
      ------------------------------------------------------------- */

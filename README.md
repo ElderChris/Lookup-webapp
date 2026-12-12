@@ -247,8 +247,8 @@ In caso di errore il report dettagliato è in `e2e/report/index.html`.
    la pagina**
 5. Accettare la richiesta e seguire il prestito fino alla restituzione
 6. Dalla pagina di una libreria scaricare il catalogo (CSV) e aprire la
-   versione da stampare; nel profilo del proprietario, scheda «Statistiche»,
-   i download compaiono accanto a visualizzazioni e richieste
+   versione da stampare; nelle impostazioni del proprietario, scheda
+   «Statistiche», i download compaiono accanto a visualizzazioni e richieste
 7. Da «Modifica» di un proprio volume caricare una foto della copertina:
    l'anteprima compare subito; dopo il salvataggio la scheda mostra la foto e
    gli elenchi la miniatura

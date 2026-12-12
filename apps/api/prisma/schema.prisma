@@ -675,7 +675,7 @@ model BannedEmail {
 }
 
 // =============================================================================
-// FASE 3.1 — Better Auth models (auto-generati da `npx @better-auth/cli generate`)
+// Modelli di Better Auth (generati con `npx @better-auth/cli generate`)
 // =============================================================================
 // Modelli richiesti da Better Auth v1.x. Nomi campo/tabella allineati con
 // il default della libreria per evitare custom mappings.

@@ -4,7 +4,7 @@
    Un disegno per ogni tipo di libreria, non scelto dall'utente: la copertina
    dice a colpo d'occhio chi c'e' dietro (una persona, una
    biblioteca, una bottega, una scuola...). Il colore di fondo viene dallo
-   sfondo scelto per la pagina della libreria (pannello «Personalizza»).
+   sfondo scelto per la pagina della libreria (pannello «Aspetto»).
 
    Disegni a tratto nello stesso stile dello scaffale delle versioni
    precedenti: linee color carta semitrasparenti (currentColor), qualche
