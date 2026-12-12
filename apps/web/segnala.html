@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- PWA meta tags -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#7a1e2b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lookup" />
+  <link rel="apple-touch-icon" href="/img/icon-180.png" />
+
+  <meta name="description" content="Informativa sulla privacy di Lookup." />
+  <title>Segnala un contenuto illegale — Lookup</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/auth-hint.js"></script>
+  <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%237a1e2b' stroke-width='2'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%237a1e2b'/%3E%3C/svg%3E" />
+</head>
+<body>
+
+  <a href="#main" class="skip-link">Vai al contenuto principale</a>
+
+  <header class="site-header" role="banner">
+    <div class="site-header__inner">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
+        <span class="site-logo__mark" aria-hidden="true"></span>
+        <span class="site-logo__text">Lookup</span>
+      </a>
+      <!-- Ricerca nel catalogo (in tutte le pagine): porta a Esplora con
+           ?q=; «Generi» apre le macro-aree (UI.initSiteSearch) -->
+      <form class="site-search" role="search" action="explore.html" method="get" aria-label="Cerca nel catalogo">
+        <div class="site-search__genres">
+          <button type="button" class="site-search__genres-btn" aria-expanded="false" aria-controls="site-search-genres">Generi</button>
+          <div class="site-search__menu" id="site-search-genres" hidden></div>
+        </div>
+        <label class="site-search__field">
+          <svg class="site-search__lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/></svg>
+          <span class="sr-only">Cerca titolo, autore, ISBN o comune</span>
+          <input type="search" name="q" id="site-search-q" placeholder="Cerca titolo, autore, ISBN o comune"
+                 autocomplete="off" enterkeyhint="search" maxlength="200" />
+        </label>
+        <button type="submit" class="site-search__go">Cerca</button>
+      </form>
+      <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="preferiti.html" class="auth-only nav-icon" aria-label="I tuoi preferiti"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="section container legal-page dsa-notice">
+      <header class="legal-page__head">
+        <span class="eyebrow">segnalazioni</span>
+        <h1>Segnala un contenuto illegale</h1>
+        <p class="legal-page__intro">
+          Chiunque, anche senza un account, può segnalare un volume, una libreria, una
+          recensione o un post che ritiene illegale (Regolamento UE 2022/2065, art. 16).
+          Per un comportamento scorretto che non è illegale usa invece «Segnala» nella
+          pagina della libreria.
+        </p>
+      </header>
+
+      <form class="form dsa-notice__form" id="dsa-form" novalidate>
+        <div class="form__group">
+          <label class="form__label" for="dsa-url">Indirizzo del contenuto *</label>
+          <input type="url" id="dsa-url" class="form__input" required maxlength="500"
+                 inputmode="url" placeholder="https://…" aria-describedby="dsa-url-help" />
+          <p class="form__help" id="dsa-url-help">Copia l'indirizzo della pagina dal browser: per un volume la sua scheda, per una recensione o un post la pagina della libreria.</p>
+        </div>
+        <div class="form__group">
+          <label class="form__label" for="dsa-category">Perché è illegale *</label>
+          <select id="dsa-category" class="form__select" required>
+            <option value="">Scegli…</option>
+          </select>
+        </div>
+        <div class="form__group">
+          <label class="form__label" for="dsa-explanation">Spiegazione *</label>
+          <textarea id="dsa-explanation" class="form__textarea" rows="6" required
+                    minlength="20" maxlength="4000" aria-describedby="dsa-explanation-help"></textarea>
+          <p class="form__help" id="dsa-explanation-help">Indica quale parte del contenuto è illegale e perché, con i riferimenti che conosci. Almeno 20 caratteri.</p>
+        </div>
+        <div class="form__row">
+          <div class="form__group">
+            <label class="form__label" for="dsa-name">Nome e cognome <span data-dsa-required>*</span></label>
+            <input type="text" id="dsa-name" class="form__input" required maxlength="120" autocomplete="name" />
+          </div>
+          <div class="form__group">
+            <label class="form__label" for="dsa-email">Email <span data-dsa-required>*</span></label>
+            <input type="email" id="dsa-email" class="form__input" required maxlength="254" autocomplete="email" />
+          </div>
+        </div>
+        <p class="form__help" id="dsa-identity-help">Ti scriviamo per confermare la ricezione e per comunicarti la decisione. Per gli abusi su minori nome ed email sono facoltativi.</p>
+        <div class="form__check">
+          <input type="checkbox" id="dsa-good-faith" required aria-required="true" />
+          <label for="dsa-good-faith">
+            Dichiaro di essere convinto in buona fede che le informazioni e le affermazioni della segnalazione siano precise e complete. *
+          </label>
+        </div>
+        <p class="form__help">
+          Trattiamo questi dati solo per gestire la segnalazione e li cancelliamo 12 mesi dopo
+          la decisione: vedi l'<a href="privacy.html#dati">informativa sulla privacy</a>.
+        </p>
+        <div id="dsa-error" class="alert alert--error" role="alert" hidden></div>
+        <button type="submit" class="btn btn--primary" id="dsa-submit">Invia la segnalazione</button>
+      </form>
+
+      <div class="alert alert--info dsa-notice__done" id="dsa-done" role="status" tabindex="-1" hidden></div>
+    </section>
+  </main>
+
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <div>
+        <h4>Lookup</h4>
+        <p style="color: rgba(244,239,230,.7); font-size: .9rem;">
+          Condivisione dei libri privati e delle biblioteche di comunità, fra vicini.
+        </p>
+      </div>
+      <div>
+        <h4>Esplora</h4>
+        <a href="explore.html">Mappa dei libri</a>
+        <a href="stats.html">Statistiche</a>
+        <a href="preferiti.html" class="auth-only">I tuoi preferiti</a>
+        <a href="loans.html" class="auth-only">I miei prestiti</a>
+      </div>
+      <div>
+        <h4>Partecipa</h4>
+        <a href="add-book.html" class="auth-only">Pubblica un libro</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
+        <a href="register.html" class="guest-only">Iscriviti</a>
+        <a href="login.html" class="guest-only">Accedi</a>
+      </div>
+      <div>
+        <h4>Informazioni</h4>
+        <a href="privacy.html">Informativa sulla privacy</a>
+        <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
+      </div>
+      <div class="site-footer__colophon">
+        <span>© 2026 Lookup</span>
+        <span>Codice con licenza GPL-3.0<span data-app-version></span></span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/api-bootstrap.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const $ = (id) => document.getElementById(id);
+      const CATEGORIES = {
+        copyright: "Violazione del diritto d'autore o di altri diritti",
+        privacy: 'Dati personali pubblicati senza consenso',
+        hate: "Incitamento all'odio o discriminazione",
+        defamation: 'Diffamazione',
+        violence: 'Violenza o minacce',
+        minors: 'Abusi su minori',
+        scam: 'Truffa o frode',
+        other: 'Altro contenuto illegale',
+      };
+      const cat = $('dsa-category');
+      Object.entries(CATEGORIES).forEach(([key, label]) => cat.add(new Option(label, key)));
+
+      // Indirizzo del contenuto passato dalla pagina di provenienza (?url=),
+      // solo se e' di questo sito
+      const fromUrl = new URLSearchParams(location.search).get('url');
+      if (fromUrl) {
+        try {
+          const u = new URL(fromUrl, location.origin);
+          if (u.origin === location.origin) $('dsa-url').value = u.href;
+        } catch (_) { /* indirizzo non valido: campo vuoto */ }
+      }
+
+      // Nome ed email facoltativi solo per gli abusi su minori
+      const identity = [$('dsa-name'), $('dsa-email')];
+      const syncRequired = () => {
+        const optional = cat.value === 'minors';
+        identity.forEach((f) => { f.required = !optional; });
+        document.querySelectorAll('[data-dsa-required]').forEach((s) => { s.hidden = optional; });
+      };
+      cat.addEventListener('change', syncRequired);
+
+      // Dati dell'account, se c'e' una sessione
+      window.addEventListener('lb-auth-ready', () => {
+        const me = window.LB_UI?.currentUser?.();
+        if (!me) return;
+        if (!$('dsa-name').value) $('dsa-name').value = me.displayName || me.name || '';
+        if (!$('dsa-email').value) $('dsa-email').value = me.email || '';
+      });
+
+      const form = $('dsa-form');
+      window.UI?.attachLiveValidation?.(form);
+      const errorBox = $('dsa-error');
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox.hidden = true;
+        form.querySelectorAll('input, select, textarea').forEach((f) => f.classList.add('touched'));
+        if (!form.checkValidity()) {
+          form.querySelector(':invalid')?.focus();
+          errorBox.textContent = 'Controlla i campi segnati: alcuni dati obbligatori mancano o non sono validi.';
+          errorBox.hidden = false;
+          return;
+        }
+        const body = {
+          contentUrl: $('dsa-url').value.trim(),
+          category: cat.value,
+          explanation: $('dsa-explanation').value.trim(),
+          goodFaith: true,
+        };
+        if ($('dsa-name').value.trim()) body.notifierName = $('dsa-name').value.trim();
+        if ($('dsa-email').value.trim()) body.notifierEmail = $('dsa-email').value.trim();
+        const btn = $('dsa-submit');
+        btn.disabled = true;
+        btn.textContent = 'Invio…';
+        try {
+          const res = await window.LB_API.dsa.notice(body);
+          form.hidden = true;
+          const done = $('dsa-done');
+          done.textContent = body.notifierEmail
+            ? `Segnalazione ricevuta (codice ${res.id}). Ti abbiamo scritto per confermarlo: la esaminiamo e ti comunichiamo la decisione via email.`
+            : `Segnalazione ricevuta (codice ${res.id}). La esaminiamo e interveniamo se il contenuto è illegale.`;
+          done.hidden = false;
+          done.focus();
+        } catch (err) {
+          const MESSAGES = {
+            NOTIFIER_REQUIRED: 'Indica nome ed email: sono facoltativi solo per gli abusi su minori.',
+            RATE_LIMITED: "Troppe segnalazioni in poco tempo: riprova tra un po'.",
+          };
+          errorBox.textContent = MESSAGES[err.code] || 'Invio non riuscito: controlla i dati e riprova.';
+          errorBox.hidden = false;
+          btn.disabled = false;
+          btn.textContent = 'Invia la segnalazione';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

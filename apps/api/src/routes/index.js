@@ -30,6 +30,8 @@ import adminRoutes from './admin.js';
 import moderationRoutes from './moderation.js';
 import accountBanRoutes from './accountBan.js';
 import juryRoutes from './jury.js';
+// Regolamento UE 2022/2065: segnalazioni aperte a tutti, destinatari attivi
+import dsaRoutes from './dsa.js';
 // Eventi in tempo reale (SSE)
 import eventsRoutes from './events.js';
 // Metriche Prometheus
@@ -61,6 +63,7 @@ export default async function routes(fastify) {
   await fastify.register(moderationRoutes);
   await fastify.register(accountBanRoutes);
   await fastify.register(juryRoutes);
+  await fastify.register(dsaRoutes);
   await fastify.register(eventsRoutes);
   await fastify.register(metricsRoutes);
 }

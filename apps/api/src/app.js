@@ -174,6 +174,11 @@ export async function buildApp(opts = {}) {
             'Segnalazioni di librerie, risposta della libreria segnalata, decisione e avvertimenti (12 mesi)',
         },
         {
+          name: 'DSA',
+          description:
+            'Segnalazioni di contenuti illegali aperte a chiunque (Reg. UE 2022/2065, art. 16) e destinatari attivi (art. 24)',
+        },
+        {
           name: 'Stats',
           description: 'Aggregazioni statistiche (featured, ridgeline, top, BISAC)',
         },

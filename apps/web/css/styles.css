@@ -8683,3 +8683,14 @@ main:has(.book-detail) { overflow-x: clip; }
   .ink-stamp.is-stamped { animation: none; opacity: 0.92; transform: rotate(-12deg); }
   .like-btn.is-liked .like-btn__heart { animation: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   Segnalazione di contenuti illegali (segnala.html) e decisione in admin
+   --------------------------------------------------------------------------- */
+.dsa-notice__form,
+.dsa-notice__done { max-width: 720px; }
+.dsa-notice__form .form__check { margin: var(--sp-4) 0 var(--sp-2); }
+.dsa-notice__form .btn { margin-top: var(--sp-4); }
+.dsa-decision { margin-top: var(--sp-3); }
+.dsa-decision .form__textarea { width: 100%; }
+.active-recipients__table { max-width: 420px; margin-top: var(--sp-4); }

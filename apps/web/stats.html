@@ -168,6 +168,19 @@
         <div id="ridgeline-data"></div>
       </div>
 
+      <!-- ============= DESTINATARI ATTIVI (Reg. UE 2022/2065, art. 24) ============= -->
+      <div class="stats-section-head" id="destinatari-attivi">
+        <h2>Destinatari attivi</h2>
+        <span class="stats-tag stats-tag--real">Regolamento UE 2022/2065</span>
+      </div>
+      <p class="stats-section-lede">
+        Media mensile degli account che hanno usato Lookup negli ultimi sei mesi conclusi.
+        Contiamo un account una volta al mese, quando lo usa con l'accesso fatto; i
+        visitatori senza account non sono contati, per non seguirli con cookie: il dato è
+        quindi una stima per difetto.
+      </p>
+      <div id="active-recipients" aria-live="polite"></div>
+
     </section>
 
   </main>
@@ -198,6 +211,7 @@
         <h4>Informazioni</h4>
         <a href="privacy.html">Informativa sulla privacy</a>
         <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
       </div>
       <div class="site-footer__colophon">
         <span>© 2026 Lookup</span>
@@ -804,6 +818,50 @@
           </div>`;
       }
 
+    });
+  </script>
+  <script>
+    // Destinatari attivi: dato indipendente dal resto della pagina
+    document.addEventListener('DOMContentLoaded', async () => {
+      const box = document.getElementById('active-recipients');
+      const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio',
+        'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+      const monthName = (ym) => {
+        const [y, m] = ym.split('-').map(Number);
+        return `${MONTHS[m - 1]} ${y}`;
+      };
+      let data;
+      try {
+        data = await window.LB_API.dsa.activeRecipients();
+      } catch (err) {
+        console.debug(`[stats] destinatari attivi non caricati: ${err.code || err.message}`);
+        box.innerHTML = '<p class="stats-section-lede">Dato non disponibile in questo momento.</p>';
+        return;
+      }
+      const n = (v) => Number(v).toLocaleString('it-IT');
+      const current = data.currentMonth;
+      if (data.average == null) {
+        box.innerHTML = `<p class="stats-section-lede">La raccolta è iniziata a ${monthName(data.since || current.month)}:
+          la media sarà disponibile alla fine del primo mese intero. Nel mese in corso, finora,
+          <strong>${n(current.count)}</strong> ${current.count === 1 ? 'account attivo' : 'account attivi'}.</p>`;
+        return;
+      }
+      const rows = data.months
+        .map((m) => `<tr><th scope="row">${monthName(m.month)}</th><td>${n(m.count)}</td></tr>`)
+        .join('');
+      box.innerHTML = `
+        <div class="stats-kpi-grid">
+          <div class="kpi-card kpi-card--real">
+            <div class="kpi-card__num">${n(data.average)}</div>
+            <div class="kpi-card__lbl">destinatari attivi al mese, in media</div>
+            <div class="kpi-card__sub">su ${data.months.length} ${data.months.length === 1 ? 'mese' : 'mesi'} · ${n(current.count)} nel mese in corso, finora</div>
+          </div>
+        </div>
+        <table class="data-table active-recipients__table">
+          <caption class="sr-only">Account attivi per mese</caption>
+          <thead><tr><th scope="col">Mese</th><th scope="col">Account attivi</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
     });
   </script>
 

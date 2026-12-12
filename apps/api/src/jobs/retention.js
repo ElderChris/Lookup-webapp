@@ -36,14 +36,17 @@ export async function processRetentionPurge(job, logger) {
   const pendingCutoff = new Date(Date.now() - pendingDays * 24 * 3600 * 1000);
   const now = new Date();
 
-  const [audit, pending, sessions, verifications] = await prisma.$transaction([
-    prisma.adminAuditLog.deleteMany({ where: { createdAt: { lt: cutoff } } }),
-    prisma.user.deleteMany({
-      where: { status: 'pending', emailVerified: false, createdAt: { lt: pendingCutoff } },
-    }),
-    prisma.session.deleteMany({ where: { expiresAt: { lt: now } } }),
-    prisma.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
-  ]);
+  const [audit, pending, sessions, verifications, notices, activeMonths] =
+    await prisma.$transaction([
+      prisma.adminAuditLog.deleteMany({ where: { createdAt: { lt: cutoff } } }),
+      prisma.user.deleteMany({
+        where: { status: 'pending', emailVerified: false, createdAt: { lt: pendingCutoff } },
+      }),
+      prisma.session.deleteMany({ where: { expiresAt: { lt: now } } }),
+      prisma.verification.deleteMany({ where: { expiresAt: { lt: now } } }),
+      prisma.dsaNotice.deleteMany({ where: { decidedAt: { lt: cutoff } } }),
+      prisma.userActiveMonth.deleteMany({ where: { month: { lt: cutoff } } }),
+    ]);
   const bannedAccounts = await deleteExpiredBans(prisma, logger, now);
   const bannedEmails = await prisma.bannedEmail.deleteMany({ where: { expiresAt: { lt: now } } });
   const orphanCovers = await sweepOrphanCovers(prisma).catch((err) => {
@@ -60,6 +63,8 @@ export async function processRetentionPurge(job, logger) {
       bannedAccounts,
       expiredBannedEmails: bannedEmails.count,
       orphanCovers,
+      dsaNotices: notices.count,
+      activeMonths: activeMonths.count,
       cutoff: cutoff.toISOString(),
       retentionMonths: months,
       pendingDays,
@@ -78,5 +83,7 @@ export async function processRetentionPurge(job, logger) {
     bannedAccounts,
     expiredBannedEmails: bannedEmails.count,
     orphanCovers,
+    dsaNotices: notices.count,
+    activeMonths: activeMonths.count,
   };
 }

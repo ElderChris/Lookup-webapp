@@ -124,3 +124,13 @@ export function revokeJuror(userId, note) {
     body: { note },
   });
 }
+
+/** Segnalazioni di contenuti illegali (Reg. UE 2022/2065, art. 16): { status?, limit?, offset? } */
+export function listDsaNotices(query = {}, options = {}) {
+  return apiClient.get('/api/admin/dsa/notices', { query, ...options });
+}
+
+/** Decisione su una segnalazione: { status: 'removed'|'rejected', decisionNote } */
+export function decideDsaNotice(noticeId, body) {
+  return apiClient.patch(`/api/admin/dsa/notices/${encodeURIComponent(noticeId)}`, { body });
+}

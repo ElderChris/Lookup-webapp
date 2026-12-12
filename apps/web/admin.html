@@ -78,6 +78,9 @@
         <button type="button" class="admin-tab" data-pane="reports" role="tab" aria-selected="false">
           Post segnalati <span class="admin-tab__badge" id="reports-count" hidden></span>
         </button>
+        <button type="button" class="admin-tab" data-pane="dsa" role="tab" aria-selected="false">
+          Contenuti illegali <span class="admin-tab__badge" id="dsa-count" hidden></span>
+        </button>
         <button type="button" class="admin-tab" data-pane="auditlog" role="tab" aria-selected="false">Log</button>
         <button type="button" class="admin-tab" data-pane="system" role="tab" aria-selected="false">Sistema</button>
       </div>
@@ -177,6 +180,25 @@
           <strong>eliminare</strong> il post.
         </p>
         <div id="reports-list" aria-live="polite"></div>
+      </div>
+
+      <!-- ====== CONTENUTI ILLEGALI (Reg. UE 2022/2065, art. 16) ====== -->
+      <div class="admin-pane" id="pane-dsa" role="tabpanel" hidden>
+        <div class="admin-pane__head">
+          <h3 style="font-family: var(--font-display); margin: 0;">Segnalazioni di contenuti illegali</h3>
+          <select id="dsa-state" class="form__input" style="max-width: 220px;" aria-label="Quali segnalazioni mostrare">
+            <option value="received">Da decidere</option>
+            <option value="removed">Contenuto rimosso</option>
+            <option value="rejected">Nessuna violazione</option>
+          </select>
+        </div>
+        <p style="color: var(--color-ink-soft); margin-bottom: var(--sp-4);">
+          Arrivano dal modulo «Segnala un contenuto illegale», aperto anche a chi non ha un
+          account. Esamina il contenuto; se è illegale rimuovilo dalle schede Volumi, Utenti o
+          Post segnalati (l'autore riceve la motivazione), poi registra qui l'esito con una
+          motivazione: chi ha segnalato la riceve via email, con i mezzi di ricorso.
+        </p>
+        <div id="dsa-list" aria-live="polite"></div>
       </div>
 
       <!-- ====== LOG ====== -->
@@ -395,6 +417,7 @@
         <h4>Informazioni</h4>
         <a href="privacy.html">Informativa sulla privacy</a>
         <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
       </div>
       <div class="site-footer__colophon">
         <span>© 2026 Lookup</span>
@@ -465,6 +488,7 @@
         ({
           books: () => loadBooks(),
           moderation: renderModeration,
+          dsa: renderDsaNotices,
           auditlog: renderAuditLog,
           system: renderJobsStatus,
         })[name]?.();
@@ -473,6 +497,9 @@
     document.querySelectorAll('.admin-tab').forEach((tab) =>
       tab.addEventListener('click', () => openPane(tab.dataset.pane))
     );
+    // Link diretto a una scheda (es. admin.html#dsa dall'email di avviso)
+    const hashPane = location.hash.slice(1);
+    if (document.getElementById('pane-' + hashPane)) setTimeout(() => openPane(hashPane));
 
     // ============= FINESTRE =============
     const openModal = (id) => (document.getElementById(id).hidden = false);
@@ -983,6 +1010,97 @@
             UI.toast('Eliminazione non riuscita: ' + errText(err), 'error');
           }
         }, { okLabel: 'Elimina', reason: true });
+      }
+    });
+
+    // ============= CONTENUTI ILLEGALI =============
+    const DSA_STATUS = {
+      received: ['Da decidere', 'review'],
+      removed: ['Contenuto rimosso', 'warned'],
+      rejected: ['Nessuna violazione', 'dismissed'],
+    };
+    async function renderDsaNotices() {
+      const list = document.getElementById('dsa-list');
+      const badge = document.getElementById('dsa-count');
+      const status = document.getElementById('dsa-state').value;
+      let res;
+      try {
+        res = await api.admin.listDsaNotices({ status, limit: 100 });
+      } catch (err) {
+        list.innerHTML = `<p>Segnalazioni non disponibili: ${esc(errText(err))}</p>`;
+        return;
+      }
+      badge.hidden = !res.open;
+      badge.textContent = res.open;
+      if (res.data.length === 0) {
+        list.innerHTML = '<p style="color: var(--color-ink-soft); padding: var(--sp-4);">Nessuna segnalazione.</p>';
+        return;
+      }
+      list.innerHTML = res.data.map((n) => {
+        const [label, tone] = DSA_STATUS[n.status] || [n.status, 'review'];
+        const who = n.notifierName
+          ? `${esc(n.notifierName)} &lt;${esc(n.notifierEmail || '')}&gt;`
+          : 'Anonima (abusi su minori)';
+        const safeUrl = /^https?:\/\//.test(n.contentUrl) ? n.contentUrl : '#';
+        const decision = n.status === 'received'
+          ? `<form class="dsa-decision" data-dsa-id="${esc(n.id)}">
+              <label class="form__label" for="dsa-note-${esc(n.id)}">Motivazione (la riceve chi ha segnalato)</label>
+              <textarea id="dsa-note-${esc(n.id)}" class="form__textarea" rows="3" minlength="10" maxlength="2000" required></textarea>
+              <div class="report-card__actions">
+                <button type="submit" class="btn btn--ghost btn--small" data-dsa-decide="rejected">Nessuna violazione</button>
+                <button type="submit" class="btn btn--ghost btn--small btn--danger" data-dsa-decide="removed">Contenuto rimosso</button>
+              </div>
+            </form>`
+          : `<p class="report-note"><strong>Esito del ${fmtDateTime(n.decidedAt)}:</strong> ${esc(n.decisionNote || '')}</p>`;
+        return `
+          <article class="report-card">
+            <header class="report-card__head">
+              <a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer"><strong>${esc(n.contentUrl)}</strong></a>
+              <span class="report-card__meta">${fmtDateTime(n.createdAt)}</span>
+              <span class="mod-case__state mod-case__state--${tone}">${esc(label)}</span>
+            </header>
+            <div class="report-card__reasons">
+              <strong>Motivo:</strong> ${esc(n.categoryLabel)} · <strong>Da:</strong> ${who}
+            </div>
+            <blockquote class="report-card__content">${esc(n.explanation).replace(/\n/g, '<br>')}</blockquote>
+            ${decision}
+          </article>`;
+      }).join('');
+    }
+    document.getElementById('dsa-state').addEventListener('change', renderDsaNotices);
+    // Contatore della scheda anche prima di aprirla
+    api.admin.listDsaNotices({ status: 'received', limit: 1 })
+      .then((r) => {
+        const badge = document.getElementById('dsa-count');
+        badge.hidden = !r.open;
+        badge.textContent = r.open;
+      })
+      .catch(() => {});
+    let dsaChoice = null;
+    document.getElementById('dsa-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-dsa-decide]');
+      if (btn) dsaChoice = btn.dataset.dsaDecide;
+    });
+    document.getElementById('dsa-list').addEventListener('submit', async (e) => {
+      const form = e.target.closest('.dsa-decision');
+      if (!form) return;
+      e.preventDefault();
+      const note = form.querySelector('textarea');
+      if (note.value.trim().length < 10) {
+        note.classList.add('touched');
+        note.focus();
+        UI.toast('Scrivi una motivazione di almeno 10 caratteri.', 'error');
+        return;
+      }
+      const status = dsaChoice || e.submitter?.dataset.dsaDecide;
+      dsaChoice = null;
+      if (!status) return;
+      try {
+        await api.admin.decideDsaNotice(form.dataset.dsaId, { status, decisionNote: note.value.trim() });
+        UI.toast('Esito registrato e comunicato a chi ha segnalato.', 'success');
+        await renderDsaNotices();
+      } catch (err) {
+        UI.toast('Operazione non riuscita: ' + errText(err), 'error');
       }
     });
 

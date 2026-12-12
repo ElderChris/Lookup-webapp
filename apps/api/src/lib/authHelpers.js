@@ -9,6 +9,7 @@
 // =============================================================================
 
 import { auth } from './auth.js';
+import { trackActiveMonth } from './dsa.js';
 
 /**
  * Estrae l'user id dalla sessione Better Auth (via cookie httpOnly firmato).
@@ -25,7 +26,11 @@ export async function getCurrentUserId(request) {
     // Senza la copia della sessione nel cookie: una sessione chiusa (uscita,
     // account sospeso o eliminato) smette di valere subito
     const session = await auth.api.getSession({ headers, query: { disableCookieCache: true } });
-    if (session?.user?.id && session.user.status === 'active') return session.user.id;
+    if (session?.user?.id && session.user.status === 'active') {
+      // Destinatari attivi del mese (Reg. UE 2022/2065, art. 24)
+      trackActiveMonth(session.user.id);
+      return session.user.id;
+    }
   } catch (err) {
     request.log?.debug({ err: err.message }, '[auth] session lookup failed');
   }

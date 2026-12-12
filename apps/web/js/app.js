@@ -48,6 +48,7 @@ function runInits() {
   UI.initProfileAvatar();
   UI.initLikeChips();
   UI.initLentCardFeedback();
+  UI.initIllegalContentLink();
   UI.initAdminLink();
   UI.initOfflineBadge(); // badge PWA offline
 }

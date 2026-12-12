@@ -32,6 +32,7 @@ const PUBLIC_PAGES = [
   'account-bloccato.html',
   'privacy.html',
   'terms.html',
+  'segnala.html',
 ];
 const ADMIN_PAGES = [
   'index.html',
@@ -45,6 +46,7 @@ const ADMIN_PAGES = [
   'loans.html',
   'add-book.html',
   'admin.html',
+  'admin.html#dsa',
 ];
 
 /** Violazioni in forma leggibile nel messaggio di errore */
