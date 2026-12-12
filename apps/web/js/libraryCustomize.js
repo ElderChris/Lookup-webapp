@@ -1,5 +1,5 @@
 // =============================================================================
-// apps/web/js/libraryCustomize.js — Pannello «Personalizza» della libreria
+// apps/web/js/libraryCustomize.js — Pannello «Aspetto» della libreria
 // =============================================================================
 // Si apre sulla propria pagina della libreria e mostra ogni scelta dal vivo:
 // sfondo della pagina (che decide anche il colore della copertina),
@@ -159,7 +159,7 @@ function build() {
 
         <fieldset class="customize__group">
           <legend>Icona del profilo</legend>
-          ${user.avatarUrl ? '<p class="form__help">Hai caricato una foto: si vede la foto. L\'icona compare se la togli dal profilo.</p>' : ''}
+          ${user.avatarUrl ? '<p class="form__help">Hai caricato una foto: si vede la foto. L\'icona compare se togli la foto (clic sull\'avatar della libreria).</p>' : ''}
           <div class="customize__icons">
             ${radioGroup(
               'avatarIcon',

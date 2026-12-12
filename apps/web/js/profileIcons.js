@@ -1,7 +1,7 @@
 /* =============================================================================
    profileIcons.js — Icone del profilo
    =============================================================================
-   Dieci icone per le persone e dieci per gli enti, scelte in Personalizza
+   Dieci icone per le persone e dieci per gli enti, scelte nel pannello «Aspetto»
    (stile «Tratto»). Linee color
    currentColor su viewBox 48x48, senza riempimento: prendono il colore del
    cerchio o della copertina su cui stanno. Le chiavi sono le stesse di

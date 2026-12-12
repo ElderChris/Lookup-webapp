@@ -200,7 +200,7 @@
 
       const owner = book.owner || {};
       const isOwner = !!me && me.id === owner.id;
-      // Il proprietario ha messo in pausa i prestiti (impostazioni del profilo)
+      // Il proprietario ha messo in pausa i prestiti (Impostazioni, «Preferenze»)
       const loansPaused = owner.acceptsLoans === false;
       const primaryCategory = window.LB_UI.bookCategory(book);
       const gradient = window.LB_UI.bookCoverGradient(book);
@@ -331,7 +331,7 @@
             ${owner.bio ? `<p class="owner-card__bio">${esc(owner.bio)}</p>` : ''}
             ${loansPaused
               ? `<p class="form__help owner-card__bio" role="note">${isOwner
-                  ? 'Hai messo in pausa i prestiti: il volume non compare nelle ricerche e non si può chiedere. Riattivali dalle <a href="profile.html#panel-settings">impostazioni del profilo</a>.'
+                  ? 'Hai messo in pausa i prestiti: il volume non compare nelle ricerche e non si può chiedere. Riattivali dalle <a href="profile.html#panel-settings">Impostazioni</a>, scheda «Preferenze».'
                   : 'Il proprietario non accetta richieste di prestito in questo periodo.'}</p>`
               : ''}
           </div>

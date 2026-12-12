@@ -139,7 +139,7 @@
       const esc = (v) => UI._escapeHtml(v);
       const BACKGROUNDS = window.LB_UI.LIBRARY_BACKGROUNDS;
       const VIEW_MODES = ['grid', 'shelf', 'showcase', 'catalog'];
-      // Stato della pagina, letto anche dal pannello «Personalizza»
+      // Stato della pagina, letto anche dal pannello «Aspetto»
       let page = null;
       // Filtro dei volumi attivo (testo, generi, disponibilita')
       let currentFilter = (list) => list;
@@ -362,7 +362,7 @@
           ${user.acceptsLoans === false ? `
           <p class="alert alert--info library-paused lib-panel" role="note">
             ${canEdit
-              ? 'Hai messo in pausa i prestiti: i tuoi volumi sono visibili solo qui e nessuno può chiederli. Riattivali dalle <a href="profile.html#panel-settings">impostazioni del profilo</a>.'
+              ? 'Hai messo in pausa i prestiti: i tuoi volumi sono visibili solo qui e nessuno può chiederli. Riattivali dalle <a href="profile.html#panel-settings">Impostazioni</a>, scheda «Preferenze».'
               : 'Questa libreria ha messo in pausa i prestiti: i volumi si possono consultare, ma non chiedere in prestito per ora.'}
           </p>` : ''}
 
@@ -627,14 +627,15 @@
             average: res.averageRating ?? 0,
             distribution: res.distribution,
           };
-          // Stelle in testa alla pagina allineate dopo una nuova recensione
-          const heroStars = document.querySelector('.lib-mag__stars > .stars');
-          if (heroStars) {
-            heroStars.outerHTML = UI.renderStars(s.average, {
-              count: s.count,
-              asLink: '#recensioni',
-              size: 'md'
-            });
+          // Medaglia delle recensioni in testata allineata dopo una nuova recensione
+          const reviewsMedal = document.querySelector('.lib-medal--reviews');
+          if (reviewsMedal) {
+            reviewsMedal.querySelector('strong').textContent = s.count
+              ? Number(s.average).toFixed(1).replace('.', ',')
+              : '—';
+            reviewsMedal.querySelector('small').innerHTML = s.count
+              ? `<span class="sr-only">voto medio, </span>${s.count} ${s.count === 1 ? 'recensione' : 'recensioni'}`
+              : 'nessuna recensione';
           }
           document.getElementById('reviews-summary').innerHTML = `
             <div class="reviews-summary">

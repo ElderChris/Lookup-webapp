@@ -126,7 +126,7 @@ export function libraryCoverData(user, prefs, opts = {}) {
   const letter = (user.displayName || user.username || '?').trim()[0].toUpperCase();
   const designKey = libraryCoverType(user, opts.orgCategory);
   const design = LIBRARY_COVER_DESIGN_MAP[designKey];
-  // Icona del profilo scelta in Personalizza, se c'e' (al posto dell'iniziale)
+  // Icona del profilo scelta nel pannello «Aspetto», se c'e' (al posto dell'iniziale)
   const icon = profileIconSvg(
     user.avatarIcon,
     user.accountType,

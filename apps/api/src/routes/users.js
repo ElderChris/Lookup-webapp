@@ -91,7 +91,7 @@ function userPrivateDto(u, counts = {}) {
     lat: u.lat,
     lng: u.lng,
     locationPrecision: u.locationPrecision,
-    // "Accetto richieste di prestito" (impostazioni del profilo)
+    // "Accetto richieste di prestito" (Impostazioni, «Preferenze»)
     acceptsLoans: u.acceptsLoans,
     email: u.email,
     emailVerified: u.emailVerified,

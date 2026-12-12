@@ -1009,7 +1009,7 @@ test.describe('pagine da amministratore', () => {
     expect(book.available).toBe(true);
   });
 
-  test('icona del profilo: scelta in «Personalizza» sulla libreria, compare nella barra e nel profilo', async ({
+  test('icona del profilo: scelta in «Aspetto» sulla libreria, compare nella barra e nel profilo', async ({
     page,
   }) => {
     // Le impostazioni del profilo non hanno piu' colori ne' icone: rimandano al pannello
@@ -1200,10 +1200,9 @@ test.describe('pagine da amministratore', () => {
     const hint = page.locator('#for-you-position');
     await expect(hint).toBeVisible();
     await expect(hint.getByRole('button', { name: 'Usa la mia posizione' })).toBeVisible();
-    await expect(hint.getByRole('link', { name: /impostala nel profilo/ })).toHaveAttribute(
-      'href',
-      'profile-setup.html#sec-location'
-    );
+    await expect(
+      hint.getByRole('link', { name: /impostala in «Profilo e account»/ })
+    ).toHaveAttribute('href', 'profile-setup.html#sec-location');
     await expect(page.locator('#for-you .book-card').first()).toBeVisible();
   });
 
@@ -1324,7 +1323,7 @@ test.describe('prestiti: «Tocca a te»', () => {
 test.describe('libreria: aspetto scelto dalla curatrice', () => {
   const CHIARA = { email: 'c.morandi@mail.it', password: 'Lookup2026!' };
 
-  test("«Personalizza»: anteprima dal vivo, Annulla torna com'era, Salva lo mostra a tutti", async ({
+  test("«Aspetto»: anteprima dal vivo, Annulla torna com'era, Salva lo mostra a tutti", async ({
     page,
     browser,
   }) => {
@@ -1624,7 +1623,7 @@ test.describe('librerie degli enti', () => {
     await expect(page.locator('header.lib-org')).toHaveCount(0);
   });
 
-  test('«Personalizza» di un ente: sfondi e schedario riservati', async ({ page }) => {
+  test('«Aspetto» di un ente: sfondi e schedario riservati', async ({ page }) => {
     await loginWithForm(
       page,
       'info@bibliosanita.org',

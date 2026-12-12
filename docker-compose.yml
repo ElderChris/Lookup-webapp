@@ -265,5 +265,3 @@ volumes:
     name: lookup-prometheus-data
   grafana-data:
     name: lookup-grafana-data
-  # uploads-data:           # TODO(fase4): per i file caricati (avatar, cover)
-  #   name: lookup-uploads

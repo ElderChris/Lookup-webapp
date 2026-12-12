@@ -247,6 +247,18 @@ test('ciclo del prestito: accettato, consegnato, restituito', async () => {
   await act(lenderPage, '✓ Conferma restituzione');
   await expect.poll(status).toBe('returned');
 
+  // Dopo il prestito chi l'ha ricevuto recensisce la libreria: la medaglia
+  // delle recensioni in testata si aggiorna senza ricaricare
+  const lenderId = (await (await lenderPage.request.get('/api/users/me')).json()).id;
+  await borrowerPage.goto(`/library.html?id=${lenderId}`);
+  const reviewsMedal = borrowerPage.locator('.lib-medal--reviews');
+  await expect(reviewsMedal).toContainText('nessuna recensione');
+  await borrowerPage.locator('.review-form__star[data-value="4"]').click();
+  await borrowerPage.fill('#review-text', 'Prestito puntuale e volume in ottime condizioni.');
+  await borrowerPage.locator('#review-form-container button[type="submit"]').click();
+  await expect(reviewsMedal.locator('strong')).toHaveText('4,0');
+  await expect(reviewsMedal).toContainText('1 recensione');
+
   // Prestito concluso: il volume si elimina, ma resta nello storico di chi
   // l'ha preso (ritirato)
   await lenderPage.goto(`/book-detail.html?id=${bookId}`);
@@ -262,8 +274,7 @@ test('ciclo del prestito: accettato, consegnato, restituito', async () => {
   await lenderPage.click('#app-confirm-ok');
   await lenderPage.waitForURL(/\/profile\.html$/);
   expect((await borrowerPage.request.get(`/api/books/${bookId}`)).status()).toBe(404);
-  // La pagina e' gia' su questo indirizzo: va ricaricata
-  await borrowerPage.reload();
+  await borrowerPage.goto(`/loans.html#loan-${loanId}`);
   await expect(borrowerPage.locator(`#loan-${loanId} .loan-card__retired`)).toBeVisible();
 });
 
@@ -382,7 +393,7 @@ test('il lettore trasforma il profilo in ente dal menu del profilo', async () =>
   expect(me.displayName).toBe('Biblioteca di prova APS');
   expect(me.organizationProfile.orgCategory).toBe('biblioteca_comunita');
 
-  // Da ente: niente voce nel menu ne' collegamento in Personalizza
+  // Da ente: niente voce nel menu ne' collegamento in «Profilo e account»
   await page.goto('/profile-setup.html');
   await expect(page.locator('#preview-type')).toHaveText('Ente');
   await expect(page.locator('#org-switch')).toBeHidden();

@@ -53,7 +53,7 @@ export function sendCaseDecidedEmail(user, { outcome, note, expiresAt, activeWar
   const main = warned
     ? `la segnalazione sulla tua libreria è stata accolta: hai ricevuto un avvertimento, valido fino ${itDate('al', expiresAt)}. ` +
       `Avvertimenti in corso: ${activeWarnings} su 3: al terzo l'account viene bloccato. ` +
-      `Se non sei d'accordo puoi chiedere un riesame, una volta, entro 14 giorni dal profilo.`
+      `Se non sei d'accordo puoi chiedere un riesame, una volta, entro 14 giorni dalle impostazioni (scheda «Moderazione»).`
     : 'la segnalazione sulla tua libreria è stata esaminata e archiviata: nessuna violazione.';
   const reason = note ? `Motivazione: ${note}` : '';
   return sendEmail({
@@ -62,11 +62,11 @@ export function sendCaseDecidedEmail(user, { outcome, note, expiresAt, activeWar
     text:
       `Ciao ${user.displayName || ''},\n\n${main}\n` +
       (reason ? `${reason}\n` : '') +
-      `\nDettagli nel tuo profilo:\n${PANEL_URL}`,
+      `\nDettagli nelle tue impostazioni:\n${PANEL_URL}`,
     html:
       `<p>Ciao ${escapeHtml(user.displayName)},</p><p>${escapeHtml(main)}</p>` +
       (reason ? `<p>${escapeHtml(reason)}</p>` : '') +
-      `<p><a href="${PANEL_URL}">Apri i dettagli nel profilo</a></p>`,
+      `<p><a href="${PANEL_URL}">Apri i dettagli nelle impostazioni</a></p>`,
     logger,
   });
 }

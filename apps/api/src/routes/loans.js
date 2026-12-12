@@ -396,7 +396,7 @@ export default async function loansRoutes(fastify) {
           error: { code: 'SELF_LOAN', message: 'Non puoi richiedere in prestito un tuo libro' },
         });
       }
-      // Il proprietario ha messo in pausa i prestiti (impostazioni del profilo)
+      // Il proprietario ha messo in pausa i prestiti (Impostazioni, «Preferenze»)
       if (!book.owner.acceptsLoans) {
         return reply.status(409).send({
           error: {
