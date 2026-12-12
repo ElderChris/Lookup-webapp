@@ -1676,6 +1676,19 @@ export const UI = {
    * «riduci il movimento», o con Ctrl/Cmd/Maiusc/clic centrale, il link si
    * apre come sempre.
    */
+  /**
+   * Nelle pagine di un volume o di una libreria il link «Segnala un
+   * contenuto illegale» del piede porta l'indirizzo della pagina, cosi' il
+   * modulo lo trova gia' compilato.
+   */
+  initIllegalContentLink() {
+    const page = location.pathname.split('/').pop();
+    if (!['book-detail.html', 'library.html'].includes(page)) return;
+    document.querySelectorAll('a[href="segnala.html"]').forEach((a) => {
+      a.href = `segnala.html?url=${encodeURIComponent(location.href)}`;
+    });
+  },
+
   initLentCardFeedback() {
     if (document.documentElement.dataset.lentFeedback) return;
     document.documentElement.dataset.lentFeedback = '1';

@@ -28,6 +28,7 @@ const PUBLIC_PAGES = [
   'account-bloccato.html',
   'privacy.html',
   'terms.html',
+  'segnala.html',
 ];
 const PRIVATE_PAGES = [
   'index.html',
@@ -1817,5 +1818,59 @@ test.describe('pagina del volume: copertina che si apre e piccole animazioni', (
     } finally {
       await page.request.delete('/api/books/1/like');
     }
+  });
+});
+
+test.describe('segnalazione di un contenuto illegale (Reg. UE 2022/2065)', () => {
+  test('da ospite dalla scheda del volume, poi la decisione in amministrazione', async ({
+    page,
+    browser,
+  }) => {
+    await page.goto('/book-detail.html?id=1');
+    const link = page.locator('.site-footer a', { hasText: 'Segnala un contenuto illegale' });
+    await expect(link).toHaveAttribute('href', /segnala\.html\?url=.*book-detail\.html/);
+    await link.click();
+    await expect(page.locator('#dsa-url')).toHaveValue(/\/book-detail\.html\?id=1$/);
+
+    // Senza nome ed email non parte, tranne per gli abusi su minori
+    await page.locator('#dsa-category').selectOption('copyright');
+    const explanation = `Prova e2e ${Date.now()}: la descrizione copia un testo protetto.`;
+    await page.locator('#dsa-explanation').fill(explanation);
+    await page.locator('#dsa-good-faith').check();
+    await page.locator('#dsa-submit').click();
+    await expect(page.locator('#dsa-error')).toBeVisible();
+    await expect(page.locator('#dsa-name')).toBeFocused();
+
+    await page.locator('#dsa-name').fill('Persona di prova');
+    await page.locator('#dsa-email').fill('prova.segnalazione@example.com');
+    await page.locator('#dsa-submit').click();
+    await expect(page.locator('#dsa-done')).toContainText('Segnalazione ricevuta');
+    await expect(page.locator('#dsa-form')).toBeHidden();
+
+    // L'amministrazione la trova nella scheda e registra l'esito
+    const ctx = await browser.newContext({ storageState: ADMIN_STATE });
+    const admin = await ctx.newPage();
+    try {
+      await admin.goto('/admin.html#dsa');
+      const card = admin.locator('#dsa-list .report-card', { hasText: explanation });
+      await expect(card).toBeVisible();
+      await card.locator('textarea').fill('Nessuna violazione: testo scritto da chi presta.');
+      await card.getByRole('button', { name: 'Nessuna violazione' }).click();
+      await expect(card).toBeHidden();
+      await admin.locator('#dsa-state').selectOption('rejected');
+      await expect(admin.locator('#dsa-list .report-card', { hasText: explanation })).toContainText(
+        'Nessuna violazione: testo scritto da chi presta.'
+      );
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test('statistiche: sezione dei destinatari attivi', async ({ page }) => {
+    await page.goto('/stats.html');
+    await expect(page.locator('#destinatari-attivi')).toBeVisible();
+    await expect(page.locator('#active-recipients')).toContainText(
+      /account attivi|destinatari attivi/
+    );
   });
 });

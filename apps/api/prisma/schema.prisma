@@ -130,6 +130,8 @@ model User {
   juror               Juror?               @relation("JurorProfile")
   // Cataloghi della libreria scaricati, per giorno (anonimi)
   catalogDownloadDays CatalogDownloadDay[]
+  // Mesi in cui l'account ha usato il servizio (destinatari attivi, DSA)
+  activeMonths        UserActiveMonth[]
 
   // relazioni Better Auth (sessioni + account credential/OAuth)
   sessions Session[]
@@ -768,6 +770,47 @@ model AdminAuditLog {
   @@index([targetType, targetId])
   @@index([createdAt])
   @@map("admin_audit_log")
+}
+
+// =============================================================================
+// Segnalazioni di contenuti illegali (Reg. UE 2022/2065, art. 16)
+// =============================================================================
+// Aperte a chiunque, anche senza account. Nome ed email di chi segnala sono
+// obbligatori tranne per gli abusi sui minori (art. 16, par. 2, lett. c).
+// status: 'received' (in esame), 'removed' (contenuto rimosso o disattivato),
+// 'rejected' (nessuna violazione). Cancellate 12 mesi dopo la decisione
+// (job di retention).
+// =============================================================================
+
+model DsaNotice {
+  id            String    @id @default(cuid())
+  contentUrl    String    @map("content_url") @db.VarChar(500)
+  category      String    @db.VarChar(20)
+  explanation   String    @db.VarChar(4000)
+  notifierName  String?   @map("notifier_name") @db.VarChar(120)
+  notifierEmail String?   @map("notifier_email") @db.VarChar(254)
+  status        String    @default("received") @db.VarChar(20)
+  decisionNote  String?   @map("decision_note") @db.VarChar(2000)
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz
+  decidedBy     String?   @map("decided_by") @db.VarChar(40)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@map("dsa_notices")
+}
+
+// Destinatari attivi (Reg. UE 2022/2065, art. 24): un record per account e
+// mese in cui l'account ha usato il servizio con una sessione valida. Solo
+// il mese, mai pagine o orari. Cancellati con l'account.
+model UserActiveMonth {
+  userId String   @map("user_id")
+  month  DateTime @db.Date // primo giorno del mese (UTC)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, month])
+  @@index([month])
+  @@map("user_active_months")
 }
 
 // =============================================================================

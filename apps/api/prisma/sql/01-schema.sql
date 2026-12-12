@@ -2,7 +2,7 @@
 -- Lookup — struttura del database (PostgreSQL 16 + PostGIS)
 -- =============================================================================
 -- Generato da apps/api/scripts/export-sql.mjs a partire dalle migrazioni in
--- apps/api/prisma/migrations (27, fino a 20261214100000_background_notte_removed). Non modificare a mano:
+-- apps/api/prisma/migrations (28, fino a 20261215100000_dsa_notices_active_months). Non modificare a mano:
 -- si rigenera con lo script.
 --
 -- Contiene estensioni (postgis, pg_trgm, citext), tabelle, campi geografici
@@ -307,6 +307,24 @@ CREATE SEQUENCE public.categories_id_seq
 --
 
 ALTER SEQUENCE public.categories_id_seq OWNED BY public.categories.id;
+
+--
+-- Name: dsa_notices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.dsa_notices (
+    id text NOT NULL,
+    content_url character varying(500) NOT NULL,
+    category character varying(20) NOT NULL,
+    explanation character varying(4000) NOT NULL,
+    notifier_name character varying(120),
+    notifier_email character varying(254),
+    status character varying(20) DEFAULT 'received'::character varying NOT NULL,
+    decision_note character varying(2000),
+    decided_at timestamp with time zone,
+    decided_by character varying(40),
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
 
 --
 -- Name: jurors; Type: TABLE; Schema: public; Owner: -
@@ -670,6 +688,15 @@ CREATE TABLE public.session (
 );
 
 --
+-- Name: user_active_months; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_active_months (
+    user_id text NOT NULL,
+    month date NOT NULL
+);
+
+--
 -- Name: user_follows; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -917,6 +944,13 @@ ALTER TABLE ONLY public.categories
     ADD CONSTRAINT categories_pkey PRIMARY KEY (id);
 
 --
+-- Name: dsa_notices dsa_notices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.dsa_notices
+    ADD CONSTRAINT dsa_notices_pkey PRIMARY KEY (id);
+
+--
 -- Name: jurors jurors_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1027,6 +1061,13 @@ ALTER TABLE ONLY public.reviews
 
 ALTER TABLE ONLY public.session
     ADD CONSTRAINT session_pkey PRIMARY KEY (id);
+
+--
+-- Name: user_active_months user_active_months_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_active_months
+    ADD CONSTRAINT user_active_months_pkey PRIMARY KEY (user_id, month);
 
 --
 -- Name: user_follows user_follows_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -1164,6 +1205,12 @@ CREATE INDEX categories_parent_id_idx ON public.categories USING btree (parent_i
 --
 
 CREATE UNIQUE INDEX categories_slug_key ON public.categories USING btree (slug);
+
+--
+-- Name: dsa_notices_status_created_at_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX dsa_notices_status_created_at_idx ON public.dsa_notices USING btree (status, created_at);
 
 --
 -- Name: jurors_status_idx; Type: INDEX; Schema: public; Owner: -
@@ -1332,6 +1379,12 @@ CREATE UNIQUE INDEX session_token_key ON public.session USING btree (token);
 --
 
 CREATE INDEX session_user_id_idx ON public.session USING btree (user_id);
+
+--
+-- Name: user_active_months_month_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX user_active_months_month_idx ON public.user_active_months USING btree (month);
 
 --
 -- Name: user_follows_followed_id_idx; Type: INDEX; Schema: public; Owner: -
@@ -1696,6 +1749,13 @@ ALTER TABLE ONLY public.reviews
 
 ALTER TABLE ONLY public.session
     ADD CONSTRAINT session_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+--
+-- Name: user_active_months user_active_months_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_active_months
+    ADD CONSTRAINT user_active_months_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON UPDATE CASCADE ON DELETE CASCADE;
 
 --
 -- Name: user_follows user_follows_followed_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -

@@ -809,6 +809,8 @@ async function main() {
   await prisma.session.deleteMany();
   await prisma.account.deleteMany();
   await prisma.verification.deleteMany();
+  // Segnalazioni di contenuti illegali: senza legame con gli account
+  await prisma.dsaNotice.deleteMany();
   await prisma.bookCategory.deleteMany();
   await prisma.book.deleteMany();
   await prisma.userPreference.deleteMany();
