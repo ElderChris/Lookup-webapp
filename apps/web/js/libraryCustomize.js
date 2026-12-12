@@ -25,7 +25,6 @@ const BACKGROUNDS = [
   ['damasco', 'Damasco', 'bordeaux scuro'],
   ['mappa', 'Mappa', 'salvia e oro'],
   ['lino', 'Lino', 'salvia e oro'],
-  ['notte', 'Notte', 'notturno'],
 ];
 // Solo per gli enti
 const ORG_BACKGROUNDS = [

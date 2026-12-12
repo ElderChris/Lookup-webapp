@@ -538,6 +538,8 @@ test.describe('pagine da ospite', () => {
     const narrativa = page.locator('.site-search__menu a', { hasText: 'Narrativa' });
     await expect(narrativa).toHaveAttribute('href', 'explore.html?cat=narrativa');
     expect(Number(await narrativa.locator('small').textContent())).toBeGreaterThan(0);
+    // Solo le macro-aree, senza il collegamento a «tutti i generi»
+    await expect(page.locator('.site-search__menu')).not.toContainText('Tutti i generi');
     // Esc chiude e riporta il focus sul pulsante
     await page.keyboard.press('Escape');
     await expect(page.locator('.site-search__menu')).toBeHidden();
@@ -546,6 +548,16 @@ test.describe('pagine da ospite', () => {
     await narrativa.click();
     await expect(page).toHaveURL(/\/explore\.html\?cat=narrativa$/);
     await expect(page.locator('#search-tags .tag-chip')).toHaveCount(1);
+    // Il campo dei generi propone le macro-aree senza etichette; scrivendo
+    // compaiono anche i sottogeneri, sempre senza etichetta della macro-area
+    const field = page.locator('#search-tags .tag-input__field');
+    await field.click();
+    await expect(page.locator('#search-tags .tag-opt').first()).toBeVisible();
+    await expect(page.locator('#search-tags .tag-opt', { hasText: 'Albi illustrati' })).toHaveCount(
+      0
+    );
+    await field.fill('albi');
+    await expect(page.locator('#search-tags .tag-opt')).toHaveText(['Albi illustrati']);
     await expect.poll(() => page.locator('.result-card').count()).toBeGreaterThan(0);
   });
 
@@ -707,15 +719,16 @@ test.describe('pagine da ospite', () => {
       await page.locator('#search-radius').fill('2');
       await expect(page.locator('#radius-label')).toHaveText('entro 2 km');
       await expect(page.locator('path.search-radius-circle')).toHaveCount(1);
-      // Il raggio da solo non avvia la ricerca: la mappa resta grande
-      await page.waitForTimeout(400);
-      await expect(page.locator('#results-section')).toBeHidden();
+      // Il raggio cerca da solo: i volumi trovati compaiono sotto la mappa,
+      // che resta grande
+      await expect(page.locator('#results-section')).toBeVisible();
+      await expect(page.locator('.result-card').first()).toBeVisible();
       await expect(page.locator('.map-wrapper')).not.toHaveClass(/map-wrapper--small/);
-      await expect(page.locator('#radius-ref')).toContainText('Premi «Cerca»');
+      await expect(page.locator('#radius-ref')).not.toContainText('Premi «Cerca»');
+      // Con un testo la ricerca torna come sempre: mappa piccola fra i filtri
       await page.fill('#site-search-q', 'Napoli');
       await page.keyboard.press('Enter');
-      await expect(page.locator('#results-section')).toBeVisible();
-      await expect(page.locator('#radius-ref')).not.toContainText('Premi «Cerca»');
+      await expect(page.locator('.map-wrapper')).toHaveClass(/map-wrapper--small/);
       const within = await page.locator('.result-card').count();
       // Durante una ricerca il raggio aggiorna i risultati
       await page.locator('#search-radius').fill('0');
@@ -1345,7 +1358,7 @@ test.describe('libreria: aspetto scelto dalla curatrice', () => {
       await expect(panel).toBeVisible();
       // Nessun colore da scegliere: solo sfondi, disposizioni, ordine, icona, consigliati
       await expect(panel.locator('input[name="theme"]')).toHaveCount(0);
-      await expect(panel.locator('input[name="background"]')).toHaveCount(7);
+      await expect(panel.locator('input[name="background"]')).toHaveCount(6);
       await expect(panel.locator('input[name="viewMode"]')).toHaveCount(3);
       await panel.locator('input[name="background"][value="damasco"]').check({ force: true });
       await expect(main).toHaveClass(/lib-bg--damasco/);
@@ -1633,7 +1646,7 @@ test.describe('librerie degli enti', () => {
     await page.waitForURL(/\/library\.html\?id=usr_biblio_sanita$/);
     await page.getByRole('button', { name: 'Aspetto' }).click();
     const panel = page.locator('dialog.customize');
-    await expect(panel.locator('input[name="background"]')).toHaveCount(11);
+    await expect(panel.locator('input[name="background"]')).toHaveCount(10);
     await expect(panel.locator('input[name="viewMode"]')).toHaveCount(4);
     await panel.locator('input[name="background"][value="mattoni"]').check({ force: true });
     await expect(page.locator('main#main')).toHaveClass(/lib-bg--mattoni/);

@@ -273,7 +273,7 @@ const APPEARANCE = {
     ],
   },
   usr_marco: {
-    background: 'notte',
+    background: 'legno',
     viewMode: 'shelf',
     sortBy: 'author',
     avatarIcon: 'lampada',

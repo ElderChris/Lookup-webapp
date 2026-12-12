@@ -938,7 +938,6 @@ export const UI = {
     let bySlug = new Map();
     let allTags = [];
     const nameOf = (slug) => bySlug.get(slug)?.name || slug;
-    const parentOf = (slug) => bySlug.get(slug)?.parentName || '';
     let selected = [...initial];
     let activeIdx = -1; // riga evidenziata nel dropdown
 
@@ -993,7 +992,6 @@ export const UI = {
       }
       dropdown.innerHTML = items
         .map((t, i) => {
-          const parent = parentOf(t);
           const label = nameOf(t);
           // evidenzia la parte di testo che combacia con la query
           const q = input.value.trim().toLowerCase();
@@ -1004,7 +1002,6 @@ export const UI = {
               : esc(label);
           return `<div class="tag-opt ${i === activeIdx ? 'is-active' : ''}" role="option" data-tag="${esc(t)}">
                   <span>${labelHtml}</span>
-                  ${parent ? `<span class="tag-opt__parent">${esc(parent)}</span>` : ''}
                 </div>`;
         })
         .join('');
@@ -1022,8 +1019,13 @@ export const UI = {
     }
     function recompute() {
       const q = input.value.trim().toLowerCase();
+      // Senza testo le macro-aree; scrivendo, anche i sottogeneri
       const items = allTags
-        .filter((t) => !selected.includes(t) && (!q || nameOf(t).toLowerCase().includes(q)))
+        .filter(
+          (t) =>
+            !selected.includes(t) &&
+            (q ? nameOf(t).toLowerCase().includes(q) : !bySlug.get(t)?.parentId)
+        )
         .slice(0, 12);
       openDropdown(items);
     }
@@ -1846,8 +1848,7 @@ export const UI = {
             const label = n === 1 ? '1 volume' : `${n} volumi`;
             return `<li><a href="explore.html?cat=${encodeURIComponent(c.slug)}"${n ? '' : ' class="is-empty"'}>${esc(c.name)}<small aria-label="${label}">${n}</small></a></li>`;
           })
-          .join('')}</ul>
-          <div class="site-search__menu-all"><a href="explore.html#search-tags">Tutti i generi e sottogeneri →</a></div>`;
+          .join('')}</ul>`;
         loaded = true;
       } catch (_) {
         menu.innerHTML =
