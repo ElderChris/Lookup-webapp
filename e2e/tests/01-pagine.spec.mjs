@@ -60,12 +60,24 @@ async function checkPage(page, path) {
   await page.waitForLoadState('networkidle');
   await expect(page.locator('footer.site-footer')).toHaveCount(1);
   await expect(page.locator('[data-app-version]')).toHaveText(/v\d+\.\d+\.\d+/);
+  // Icona della scheda del browser, uguale in tutte le pagine
+  await expect(page.locator('head link[rel="icon"][href="/img/favicon.svg"]')).toHaveCount(1);
+  await expect(page.locator('head link[rel="icon"][href="/img/favicon-32.png"]')).toHaveCount(1);
   expect(await page.evaluate(() => typeof globalThis.API)).toBe('undefined');
   await expectNoMissingFields(page, path);
   expect(watch.errors, `errori in ${path}`).toEqual([]);
   const external = [...watch.external].filter((h) => !ALLOWED_HOSTS.test(h));
   expect(external, `risorse esterne in ${path}`).toEqual([]);
 }
+
+test('icona della scheda: SVG e PNG serviti dal sito', async ({ request }) => {
+  const svg = await request.get('/img/favicon.svg');
+  expect(svg.status()).toBe(200);
+  expect(svg.headers()['content-type']).toContain('image/svg+xml');
+  const png = await request.get('/img/favicon-32.png');
+  expect(png.status()).toBe(200);
+  expect(png.headers()['content-type']).toContain('image/png');
+});
 
 test.describe('pagine da ospite', () => {
   for (const path of PUBLIC_PAGES) {
