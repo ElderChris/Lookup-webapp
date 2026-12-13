@@ -41,15 +41,45 @@
       if (!wide.matches) box.open = false;
     });
   });
+  // Parte da tenere in vista mentre sopra arrivano contenuti caricati dopo
+  // (preferiti: volumi, novita' e copertine). Senza questo un clic
+  // sull'indice a pagina appena aperta porta al titolo giusto, ma i
+  // contenuti che compaiono sopra lo spingono fuori dallo schermo
+  let anchored = location.hash ? decodeURIComponent(location.hash.slice(1)) : null;
+  let anchorTimer = null;
+  const keepAnchor = (id) => {
+    anchored = id;
+    clearTimeout(anchorTimer);
+    // Dopo qualche secondo la pagina e' pronta: nessun altro riallineamento
+    anchorTimer = setTimeout(() => {
+      anchored = null;
+    }, 8000);
+  };
+  if (anchored) keepAnchor(anchored);
+  links.forEach((a) => {
+    a.addEventListener('click', () => keepAnchor(a.hash.slice(1)));
+  });
   ['wheel', 'touchstart', 'keydown'].forEach((type) =>
     window.addEventListener(
       type,
       () => {
         chosen = null;
+        // Chi scorre da se' decide dove stare
+        anchored = null;
       },
       { passive: true }
     )
   );
+  if ('ResizeObserver' in window) {
+    let lastHeight = document.documentElement.scrollHeight;
+    new ResizeObserver(() => {
+      const height = document.documentElement.scrollHeight;
+      if (height === lastHeight) return;
+      lastHeight = height;
+      const target = anchored && document.getElementById(anchored);
+      if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }).observe(document.body);
+  }
 
   // Sezione attiva: l'ultima il cui titolo ha superato l'intestazione
   // fissa; in fondo alla pagina, l'ultima sezione

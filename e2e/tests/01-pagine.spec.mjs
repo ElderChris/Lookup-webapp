@@ -1915,7 +1915,14 @@ test.describe('preferiti: indice e aggiornamenti a gruppi', () => {
   test('indice delle tre parti, «Carica altri aggiornamenti», vecchio indirizzo', async ({
     page,
   }) => {
-    await loginWithForm(page, 'demo.lettrice@lookup.test', 'Lookup2026!', '/favorites.html');
+    await loginWithForm(page, 'demo.lettrice@lookup.test', 'Lookup2026!', '/index.html');
+    // Volumi in ritardo: la parte scelta dall'indice deve restare in vista
+    // anche quando sopra compaiono i volumi (verify del 13 dic)
+    await page.route('**/api/books?*', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.goto('/favorites.html');
     const toc = page.locator('.favorites-toc');
     await expect(toc.locator('a')).toHaveText([
       /Volumi preferiti/,
@@ -1924,7 +1931,10 @@ test.describe('preferiti: indice e aggiornamenti a gruppi', () => {
     ]);
     await toc.locator('a[href="#aggiornamenti"]').click();
     await expect(page).toHaveURL(/#aggiornamenti$/);
+    await expect(page.locator('#liked-books')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#follow-feed')).not.toHaveAttribute('aria-busy', 'true');
     await expect(page.locator('#updates-title')).toBeInViewport();
+    await page.unroute('**/api/books?*');
     await expect(toc.locator('a[href="#aggiornamenti"]')).toHaveAttribute(
       'aria-current',
       'location'
