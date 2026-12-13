@@ -36,7 +36,7 @@ const PUBLIC_PAGES = [
 ];
 const ADMIN_PAGES = [
   'index.html',
-  'preferiti.html',
+  'favorites.html',
   'profile.html',
   'profile.html#panel-stats',
   'profile.html#panel-jury',

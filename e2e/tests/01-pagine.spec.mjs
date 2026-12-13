@@ -32,7 +32,7 @@ const PUBLIC_PAGES = [
 ];
 const PRIVATE_PAGES = [
   'index.html',
-  'preferiti.html',
+  'favorites.html',
   'library.html?id=usr_chiara',
   'profile.html',
   'profile-setup.html',
@@ -91,7 +91,7 @@ test.describe('pagine da ospite', () => {
     const nav = page.locator('.site-nav');
     await expect(nav.locator('a[href="explore.html"]')).toBeVisible();
     await expect(nav.locator('a[href="register.html"]')).toBeVisible();
-    for (const href of ['preferiti.html', 'loans.html', 'add-book.html']) {
+    for (const href of ['favorites.html', 'loans.html', 'add-book.html']) {
       await expect(nav.locator(`a.nav-icon[href="${href}"]`)).toBeHidden();
     }
   });
@@ -1236,14 +1236,14 @@ test.describe('pagine da amministratore', () => {
     page,
   }) => {
     await page.goto('/index.html');
-    const icon = page.locator('.site-nav a.nav-icon[href="preferiti.html"]');
+    const icon = page.locator('.site-nav a.nav-icon[href="favorites.html"]');
     await expect(icon).toHaveAttribute('aria-label', 'I tuoi preferiti');
     await expect(page.locator('.site-nav a[href="stats.html"]')).toHaveCount(0);
     await page.request.post('/api/books/2/like');
     try {
       await icon.click();
-      await expect(page).toHaveURL(/\/preferiti\.html$/);
-      await expect(page.locator('.site-nav a[href="preferiti.html"]')).toHaveAttribute(
+      await expect(page).toHaveURL(/\/favorites\.html$/);
+      await expect(page.locator('.site-nav a[href="favorites.html"]')).toHaveAttribute(
         'aria-current',
         'page'
       );
@@ -1908,5 +1908,59 @@ test.describe('prestiti: chi ha chiesto o prestato il volume', () => {
     }
     await expect(avatar).toHaveCSS('border-radius', '50%');
     await expect(avatar).toHaveCSS('overflow', 'hidden');
+  });
+});
+
+test.describe('preferiti: indice e aggiornamenti a gruppi', () => {
+  test('indice delle tre parti, «Carica altri aggiornamenti», vecchio indirizzo', async ({
+    page,
+  }) => {
+    await loginWithForm(page, 'demo.lettrice@lookup.test', 'Lookup2026!', '/index.html');
+    // Volumi in ritardo: la parte scelta dall'indice deve restare in vista
+    // anche quando sopra compaiono i volumi (verify del 13 dic)
+    await page.route('**/api/books?*', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.goto('/favorites.html');
+    const toc = page.locator('.favorites-toc');
+    await expect(toc.locator('a')).toHaveText([
+      /Volumi preferiti/,
+      /Novità da chi segui/,
+      /Aggiornamenti/,
+    ]);
+    await toc.locator('a[href="#aggiornamenti"]').click();
+    await expect(page).toHaveURL(/#aggiornamenti$/);
+    await expect(page.locator('#liked-books')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#follow-feed')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#updates-title')).toBeInViewport();
+    await page.unroute('**/api/books?*');
+    await expect(toc.locator('a[href="#aggiornamenti"]')).toHaveAttribute(
+      'aria-current',
+      'location'
+    );
+
+    // Dieci aggiornamenti alla volta
+    const posts = page.locator('#recent-updates-feed .post-card');
+    await expect(posts).toHaveCount(10);
+    const more = page.locator('#updates-more');
+    await expect(more).toBeVisible();
+    await more.click();
+    await expect(page.locator('#updates-more-status')).toHaveText(/aggiorna?ment[oi] in più/);
+    const after = await posts.count();
+    expect(after).toBeGreaterThan(10);
+    const ids = await posts.evaluateAll((els) => els.map((el) => el.dataset.postId || el.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    // Finiti gli aggiornamenti il pulsante sparisce
+    for (let i = 0; i < 20 && (await more.isVisible()); i++) {
+      const before = await posts.count();
+      await more.click();
+      await expect(posts).not.toHaveCount(before);
+    }
+    await expect(more).toBeHidden();
+
+    // Il vecchio indirizzo porta alla pagina nuova
+    await page.goto('/preferiti.html');
+    await expect(page).toHaveURL(/\/favorites\.html$/);
   });
 });
