@@ -4118,6 +4118,9 @@ a:hover { color: var(--color-burgundy-dk); }
 /* Riusa le palette dei temi (definite altrove come .cover--*) */
 .review-card__avatar { overflow: hidden; }
 .review-card__avatar img { width: 100%; height: 100%; object-fit: cover; }
+/* Foto del profilo nei prestiti e nella chat: ritagliata nel cerchio */
+.loan-card__lender-avatar img,
+.chat-msg__avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .review-card__avatar.cover--classic   { background: linear-gradient(135deg, #7a1e2b, #5a141f); }
 .review-card__avatar.cover--bordeaux  { background: linear-gradient(135deg, #7a1e2b, #3d342e); }
 .review-card__avatar.cover--sage      { background: linear-gradient(135deg, #6e7a5a, #3d342e); }
@@ -4279,6 +4282,7 @@ a:hover { color: var(--color-burgundy-dk); }
   font-style: italic;
 }
 .loan-card__lender {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
   margin: 0;
   font-size: 0.85rem;
   color: var(--color-ink-soft);
@@ -4291,8 +4295,10 @@ a:hover { color: var(--color-burgundy-dk); }
 .loan-card__lender-link:hover strong { color: var(--color-burgundy); }
 .loan-card__lender-avatar {
   display: inline-grid; place-items: center;
-  width: 24px; height: 24px;
+  width: 24px; height: 24px; flex-shrink: 0;
   border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--color-line);
   font-family: var(--font-display);
   font-size: 0.78rem;
   color: var(--color-paper);
@@ -4767,6 +4773,7 @@ a:hover { color: var(--color-burgundy-dk); }
 .chat-msg__avatar {
   width: 30px; height: 30px;
   border-radius: 50%;
+  overflow: hidden;
   display: grid; place-items: center;
   font-family: var(--font-display);
   font-size: 0.85rem;
@@ -8624,6 +8631,12 @@ main:has(.book-detail) { overflow-x: clip; }
 }
 .book-open__toggle:hover { color: var(--color-burgundy); }
 .book-open__toggle:focus-visible, .book-open__page:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+/* Il volume si apre cliccando la copertina: il pulsante resta per la
+   tastiera e i lettori di schermo e si vede solo quando ha il focus */
+.book-open__toggle:not(:focus-visible) {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 .book-detail__status-row { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; margin: var(--sp-2) 0 var(--sp-4); }
 .book-status {
   display: inline-flex; align-items: center; gap: 6px; padding: 0.55rem 0.8rem; border-radius: var(--radius);

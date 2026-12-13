@@ -1805,6 +1805,9 @@ test.describe('pagina del volume: copertina che si apre e piccole animazioni', (
     await page.goto('/book-detail.html?id=1');
     const toggle = page.locator('#book-open-toggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // Nessuna scritta sotto la copertina: il pulsante c'e' per la tastiera
+    // ma non si vede senza focus
+    expect((await toggle.boundingBox()).width).toBeLessThanOrEqual(1);
     await expect(page.locator('.book-status--ok')).toHaveText('Disponibile');
     // Clic sulla copertina
     await page.locator('#book-open-lid').click();
@@ -1884,5 +1887,26 @@ test.describe('segnalazione di un contenuto illegale (Reg. UE 2022/2065)', () =>
     await expect(page.locator('#active-recipients')).toContainText(
       /account attivi|destinatari attivi/
     );
+  });
+});
+
+test.describe('prestiti: chi ha chiesto o prestato il volume', () => {
+  test('la foto del profilo resta un piccolo cerchio accanto al nome', async ({ page }) => {
+    await loginWithForm(page, 'demo.prestiti@lookup.test', 'Lookup2026!', '/loans.html');
+    await page.locator('[data-open-loan]').first().click();
+    const lender = page.locator('.loan-card__lender').first();
+    await expect(lender).toContainText(/Richiesto da|Prestato da/);
+    const avatar = lender.locator('.loan-card__lender-avatar');
+    const box = await avatar.boundingBox();
+    expect(box.width).toBeLessThanOrEqual(26);
+    expect(box.height).toBeLessThanOrEqual(26);
+    // Anche una foto vera non esce dal cerchio
+    const img = avatar.locator('img');
+    if (await img.count()) {
+      const imgBox = await img.boundingBox();
+      expect(imgBox.width).toBeLessThanOrEqual(26);
+    }
+    await expect(avatar).toHaveCSS('border-radius', '50%');
+    await expect(avatar).toHaveCSS('overflow', 'hidden');
   });
 });
