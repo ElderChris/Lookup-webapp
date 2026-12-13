@@ -7857,6 +7857,19 @@ body.is-offline .offline-badge {
 .feed-end { text-align: center; color: var(--color-ink-soft); font-style: italic; margin-top: var(--sp-6); }
 
 /* ---- Pagina «I tuoi preferiti»: disponibili e in prestito ---- */
+/* Preferiti: tre parti con l'indice a lato (stessa struttura e stesso
+   script delle pagine legali, js/legal-toc.js) */
+.favorites-layout { padding-bottom: var(--sp-16); }
+.favorites-doc { min-width: 0; }
+@media (min-width: 960px) {
+  .favorites-layout > .favorites-doc { grid-area: doc; }
+}
+.favorites-part { scroll-margin-top: 6rem; }
+.favorites-part + .favorites-part { margin-top: var(--sp-16); }
+@media (max-width: 959px) {
+  .favorites-part { scroll-margin-top: calc(var(--legal-toc-top, 4.5rem) + 4rem); }
+}
+.favorites-more { display: flex; justify-content: center; margin-top: var(--sp-6); }
 .favorites-sub {
   font-family: var(--font-mono); font-weight: 400; font-size: 0.7rem;
   letter-spacing: 0.12em; text-transform: uppercase;

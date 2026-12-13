@@ -45,7 +45,7 @@
       </form>
       <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
         <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
-        <a href="preferiti.html" class="auth-only nav-icon" aria-label="I tuoi preferiti" aria-current="page"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
+        <a href="favorites.html" class="auth-only nav-icon" aria-label="I tuoi preferiti" aria-current="page"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
         <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
         <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
         <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
@@ -56,7 +56,8 @@
   <main id="main">
     <!-- Pagina dei preferiti: prima i volumi con il «mi piace» (disponibili,
          poi in prestito), poi le novita' delle librerie seguite, poi i post
-         dei profili seguiti. Si apre dall'icona libro-cuore della barra. -->
+         dei profili seguiti. Si apre dall'icona libro-cuore della barra.
+         L'indice a lato porta alle tre parti (js/legal-toc.js). -->
     <section class="section container" aria-labelledby="page-title">
       <span class="eyebrow">i tuoi preferiti</span>
       <h1 id="page-title" style="font-size: 2.4rem; margin: 0.4rem 0 0.5rem;">
@@ -68,36 +69,56 @@
       </p>
     </section>
 
-    <section class="section container" aria-labelledby="likes-title">
-      <div class="section-header">
-        <h2 id="likes-title">I tuoi preferiti</h2>
-        <span class="section-meta" id="likes-count">N° 01 — volumi con «mi piace»</span>
-      </div>
-      <div id="liked-books" aria-busy="true">
-        <h3 class="favorites-sub" id="liked-available-title" hidden>Disponibili ora</h3>
-        <div id="liked-available" class="books-grid"></div>
-        <h3 class="favorites-sub favorites-sub--loan" id="liked-loan-title" hidden>
-          In prestito · ti avvisiamo quando tornano disponibili
-        </h3>
-        <div id="liked-loan" class="books-grid"></div>
-      </div>
-    </section>
+    <div class="container legal-layout favorites-layout">
+      <!-- Indice: a destra e fisso sugli schermi larghi, richiudibile in cima
+           su quelli stretti -->
+      <nav class="legal-toc favorites-toc" aria-labelledby="favorites-toc-title">
+        <details class="legal-toc__box" open>
+          <summary class="legal-toc__summary" id="favorites-toc-title">In questa pagina</summary>
+          <ol class="legal-toc__list">
+            <li><a href="#volumi-preferiti"><span class="legal-toc__num">1</span> Volumi preferiti</a></li>
+            <li><a href="#novita"><span class="legal-toc__num">2</span> Novità da chi segui</a></li>
+            <li><a href="#aggiornamenti"><span class="legal-toc__num">3</span> Aggiornamenti</a></li>
+          </ol>
+        </details>
+      </nav>
+      <div class="favorites-doc">
+        <section class="favorites-part" id="volumi-preferiti" aria-labelledby="likes-title">
+          <div class="section-header">
+            <h2 id="likes-title">Volumi preferiti</h2>
+            <span class="section-meta" id="likes-count">N° 01 — volumi con «mi piace»</span>
+          </div>
+          <div id="liked-books" aria-busy="true">
+            <h3 class="favorites-sub" id="liked-available-title" hidden>Disponibili ora</h3>
+            <div id="liked-available" class="books-grid"></div>
+            <h3 class="favorites-sub favorites-sub--loan" id="liked-loan-title" hidden>
+              In prestito · ti avvisiamo quando tornano disponibili
+            </h3>
+            <div id="liked-loan" class="books-grid"></div>
+          </div>
+        </section>
 
-    <section class="section container" aria-labelledby="feed-title">
-      <div class="section-header">
-        <h2 id="feed-title">Novità da chi segui</h2>
-        <span class="section-meta">N° 02 — volumi aggiunti di recente</span>
-      </div>
-      <div id="follow-feed" class="books-grid" aria-busy="true"></div>
-    </section>
+        <section class="favorites-part" id="novita" aria-labelledby="feed-title">
+          <div class="section-header">
+            <h2 id="feed-title">Novità da chi segui</h2>
+            <span class="section-meta">N° 02 — volumi aggiunti di recente</span>
+          </div>
+          <div id="follow-feed" class="books-grid" aria-busy="true"></div>
+        </section>
 
-    <section class="section container" aria-labelledby="updates-title">
-      <div class="section-header">
-        <h2 id="updates-title">Aggiornamenti</h2>
-        <span class="section-meta">N° 03 — dai profili che segui</span>
+        <section class="favorites-part" id="aggiornamenti" aria-labelledby="updates-title">
+          <div class="section-header">
+            <h2 id="updates-title">Aggiornamenti</h2>
+            <span class="section-meta">N° 03 — dai profili che segui</span>
+          </div>
+          <div id="recent-updates-feed" aria-busy="true"></div>
+          <div class="favorites-more">
+            <button type="button" class="btn btn--ghost" id="updates-more" hidden>Carica altri aggiornamenti</button>
+            <p class="sr-only" id="updates-more-status" role="status"></p>
+          </div>
+        </section>
       </div>
-      <div id="recent-updates-feed" aria-busy="true"></div>
-    </section>
+    </div>
   </main>
 
   <footer class="site-footer" role="contentinfo">
@@ -112,7 +133,7 @@
         <h4>Esplora</h4>
         <a href="explore.html">Mappa dei libri</a>
         <a href="stats.html">Statistiche</a>
-        <a href="preferiti.html" class="auth-only">I tuoi preferiti</a>
+        <a href="favorites.html" class="auth-only">I tuoi preferiti</a>
         <a href="loans.html" class="auth-only">I miei prestiti</a>
       </div>
       <div>
@@ -137,6 +158,7 @@
 
   <script type="module" src="js/api-bootstrap.js"></script>
   <script type="module" src="js/app.js"></script>
+  <script src="js/legal-toc.js" defer></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       const me = await window.LB_UI.requireUser('login.html');
@@ -207,33 +229,74 @@
         }
       }
 
-      /* ----- Aggiornamenti: post di chi segui e propri ----- */
-      async function renderUpdates() {
-        const feed = document.getElementById('recent-updates-feed');
-        let posts;
-        try {
-          const res = await window.LB_API.posts.feed({ limit: 10 });
-          posts = res.data;
-        } catch (_err) {
-          feed.removeAttribute('aria-busy');
-          feed.innerHTML = `<p class="recent-updates__empty">
-            Server non raggiungibile: aggiornamenti non disponibili.</p>`;
-          return;
-        }
-        feed.removeAttribute('aria-busy');
-        if (!posts.length) {
-          feed.innerHTML = `<p class="recent-updates__empty">
+      /* ----- Aggiornamenti: post di chi segui e propri, a gruppi ----- */
+      // I primi UPDATES_PAGE; «Carica altri aggiornamenti» aggiunge i
+      // successivi senza ricaricare quelli gia' mostrati
+      const UPDATES_PAGE = 10;
+      const updates = { posts: [], total: 0 };
+      const feedEl = document.getElementById('recent-updates-feed');
+      const moreBtn = document.getElementById('updates-more');
+      const moreStatus = document.getElementById('updates-more-status');
+
+      function showUpdates() {
+        if (!updates.posts.length) {
+          feedEl.innerHTML = `<p class="recent-updates__empty">
             Quando un profilo che segui pubblicherà un post, lo vedrai qui.
             Esplora i profili nella <a href="explore.html">mappa</a> per iniziare
             a seguirne qualcuno.</p>`;
         } else {
-          UI.renderPostsFeed(feed, posts, { showAuthor: true, onChange: renderUpdates });
+          // Dopo una reazione o un'eliminazione si ricaricano gli stessi post
+          UI.renderPostsFeed(feedEl, updates.posts, { showAuthor: true, onChange: reloadUpdates });
         }
+        moreBtn.hidden = updates.posts.length >= updates.total;
       }
+
+      async function fetchUpdates(offset, limit) {
+        const res = await window.LB_API.posts.feed({ limit, offset });
+        return { data: res.data, total: res.pagination?.total ?? res.data.length };
+      }
+
+      async function reloadUpdates() {
+        try {
+          const res = await fetchUpdates(0, Math.max(UPDATES_PAGE, updates.posts.length));
+          updates.posts = res.data;
+          updates.total = res.total;
+        } catch (_err) {
+          feedEl.removeAttribute('aria-busy');
+          moreBtn.hidden = true;
+          feedEl.innerHTML = `<p class="recent-updates__empty">
+            Server non raggiungibile: aggiornamenti non disponibili.</p>`;
+          return;
+        }
+        feedEl.removeAttribute('aria-busy');
+        showUpdates();
+      }
+
+      moreBtn.addEventListener('click', async () => {
+        moreBtn.disabled = true;
+        moreBtn.textContent = 'Caricamento…';
+        try {
+          const res = await fetchUpdates(updates.posts.length, UPDATES_PAGE);
+          // Niente doppioni se nel frattempo e' arrivato un post nuovo
+          const seen = new Set(updates.posts.map((p) => p.id));
+          const added = res.data.filter((p) => !seen.has(p.id));
+          updates.posts = updates.posts.concat(added);
+          updates.total = res.total;
+          showUpdates();
+          moreStatus.textContent = added.length === 1
+            ? '1 aggiornamento in più'
+            : `${added.length} aggiornamenti in più`;
+        } catch (_err) {
+          UI.toast('Aggiornamenti non caricati: riprova tra poco.', 'error');
+        } finally {
+          moreBtn.disabled = false;
+          moreBtn.textContent = 'Carica altri aggiornamenti';
+        }
+      });
 
       renderLiked();
       renderFollowFeed();
-      renderUpdates();
+      reloadUpdates();
     });
   </script>
 </body>

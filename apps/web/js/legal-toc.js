@@ -1,5 +1,6 @@
 /* =============================================================
-   INDICE DELLE PAGINE LEGALI (privacy.html, terms.html)
+   INDICE A LATO DELLE PAGINE LUNGHE (privacy.html, terms.html,
+   favorites.html)
    - Schermi larghi: indice sempre aperto, a destra e fisso.
    - Schermi stretti: indice richiudibile in cima, si chiude dopo
      aver scelto una sezione.
