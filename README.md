@@ -117,8 +117,14 @@ password, notifiche) non escono dal computer: si leggono in Mailpit.
 
 ## Account di prova
 
-Tutti gli account hanno la stessa password: **`Lookup2026!`** (solo per i
-dati di prova: il seed non va mai eseguito in produzione).
+I dati di prova (`npm run db:seed -w apps/api`, o `-Reseed` nel verify)
+creano 55 account già confermati. **Tutti hanno la stessa password:
+`Lookup2026!`**, amministratore compreso. Si accede da
+http://localhost:8080/login.html con l'email e la password.
+
+> La password è nota a chiunque legga questo file: vale solo per i dati di
+> prova in locale. Il seed cancella il database e non va mai eseguito in
+> produzione, dove ogni account sceglie la propria password.
 
 ### Per una dimostrazione
 
@@ -126,32 +132,80 @@ Account pensati per mostrare le funzioni principali, a Bari. I test
 automatici non li usano: restano come descritti qui finché qualcuno non li
 modifica a mano (`-Reseed` o `npm run db:seed -w apps/api` li riporta così).
 
-| Email | Tipo | Cosa mostra |
+| Email | Password | Tipo | Cosa mostra |
+|---|---|---|---|
+| `demo.lettrice@lookup.test` | `Lookup2026!` | Persona (Sofia) | Chi segue molte librerie: home con le storie delle librerie vicine e la selezione per te; preferiti, alcuni in prestito; un avviso «Avvisami» attivo; notifiche da leggere |
+| `demo.prestiti@lookup.test` | `Lookup2026!` | Persona (Davide) | I prestiti in ogni stato: richieste da accettare, volume da consegnare, restituzione da confermare («Tocca a te»), prestiti in corso con chat, uno scaduto, uno chiesto e uno ricevuto da un ente |
+| `demo.ente@lookup.test` | `Lookup2026!` | Ente (Biblioteca Popolare Madonnella) | La libreria di un ente: orari e contatti, schedario dei volumi, consigliati, aggiornamenti, follower e recensioni |
+| `demo.nuovo@lookup.test` | `Lookup2026!` | Persona (Giorgia) | Un account appena iscritto: nessun volume e nessuna libreria seguita, con gli inviti a cominciare (aspetto della libreria senza disposizioni finché non pubblica un volume) |
+| `admin@lookup.local` | `Lookup2026!` | Amministratore | Pannello di amministrazione: utenti, volumi, librerie, post e contenuti segnalati (vuoti finché qualcuno non segnala), registro delle azioni, stato del sistema |
+
+### Librerie di Napoli
+
+Usate anche dai test automatici.
+
+| Email | Password | Tipo |
 |---|---|---|
-| `demo.lettrice@lookup.test` | Persona (Sofia) | Chi segue molte librerie: home con le storie delle librerie vicine e la selezione per te; preferiti, alcuni in prestito; un avviso «Avvisami» attivo; notifiche da leggere |
-| `demo.prestiti@lookup.test` | Persona (Davide) | I prestiti in ogni stato: richieste da accettare, volume da consegnare, restituzione da confermare («Tocca a te»), prestiti in corso con chat, uno scaduto, uno chiesto e uno ricevuto da un ente |
-| `demo.ente@lookup.test` | Ente (Biblioteca Popolare Madonnella) | La libreria di un ente: orari e contatti, schedario dei volumi, consigliati, aggiornamenti, follower e recensioni |
-| `demo.nuovo@lookup.test` | Persona (Giorgia) | Un account appena iscritto: nessun volume e nessuna libreria seguita, con gli inviti a cominciare (aspetto della libreria senza disposizioni finché non pubblica un volume) |
-| `admin@lookup.local` | Amministratore | Pannello di amministrazione: utenti, volumi, librerie e post segnalati (vuoti finché qualcuno non segnala), registro delle azioni, stato del sistema |
+| `c.morandi@mail.it` | `Lookup2026!` | Persona |
+| `m.devito@mail.it` | `Lookup2026!` | Persona |
+| `a.russo@mail.it` | `Lookup2026!` | Persona |
+| `l.esposito@mail.it` | `Lookup2026!` | Persona |
+| `g.ferrari@mail.it` | `Lookup2026!` | Persona |
+| `r.mazzone@mail.it` | `Lookup2026!` | Persona |
+| `info@bibliosanita.org` | `Lookup2026!` | Ente |
+| `contatti@lettorierranti.it` | `Lookup2026!` | Ente |
+| `ciao@libreriaspaccanapoli.it` | `Lookup2026!` | Ente |
+| `info@centromezzogiorno.it` | `Lookup2026!` | Ente |
 
-### Altri account
+### Librerie di Bari, Milano, Pisa e Roma
 
-Le librerie di Napoli usate anche dai test automatici, e le quaranta di
-Bari, Roma, Milano e Pisa (email `nome.cognome@lettori.test` o dell'ente,
-elencate in `apps/api/prisma/seed-cinque-citta.mjs`).
+<details>
+<summary>Quaranta account (definiti in <code>apps/api/prisma/seed-cinque-citta.mjs</code>)</summary>
 
-| Email | Tipo |
-|---|---|
-| `c.morandi@mail.it` | Persona |
-| `m.devito@mail.it` | Persona |
-| `a.russo@mail.it` | Persona |
-| `l.esposito@mail.it` | Persona |
-| `g.ferrari@mail.it` | Persona |
-| `r.mazzone@mail.it` | Persona |
-| `info@bibliosanita.org` | Ente |
-| `contatti@lettorierranti.it` | Ente |
-| `ciao@libreriaspaccanapoli.it` | Ente |
-| `info@centromezzogiorno.it` | Ente |
+| Email | Password | Tipo | Città |
+|---|---|---|---|
+| `annalisa.recchia@lettori.test` | `Lookup2026!` | Persona (Annalisa Recchia) | Bari |
+| `francesca.ladisa@lettori.test` | `Lookup2026!` | Persona (Francesca Ladisa) | Bari |
+| `giovanni.lorusso@lettori.test` | `Lookup2026!` | Persona (Giovanni Lorusso) | Bari |
+| `michele.caputo@lettori.test` | `Lookup2026!` | Persona (Michele Caputo) | Bari |
+| `rosanna.lacalamita@lettori.test` | `Lookup2026!` | Persona (Rosanna Lacalamita) | Bari |
+| `vito.partipilo@lettori.test` | `Lookup2026!` | Persona (Vito Partipilo) | Bari |
+| `biblioteca@scuolacarrassi.test` | `Lookup2026!` | Ente (Biblioteca scolastica Carrassi) | Bari |
+| `ciao@paginedelmolo.test` | `Lookup2026!` | Ente (Libreria Le Pagine del Molo) | Bari |
+| `info@biblioliberta.test` | `Lookup2026!` | Ente (Biblioteca di Quartiere Libertà) | Bari |
+| `lettorialporto@esempio.test` | `Lookup2026!` | Ente (Associazione Lettori al Porto) | Bari |
+| `andrea.villa@lettori.test` | `Lookup2026!` | Persona (Andrea Villa) | Milano |
+| `federica.colombo@lettori.test` | `Lookup2026!` | Persona (Federica Colombo) | Milano |
+| `laura.fumagalli@lettori.test` | `Lookup2026!` | Persona (Laura Fumagalli) | Milano |
+| `paolo.brambilla@lettori.test` | `Lookup2026!` | Persona (Paolo Brambilla) | Milano |
+| `stefano.galli@lettori.test` | `Lookup2026!` | Persona (Stefano Galli) | Milano |
+| `valentina.sala@lettori.test` | `Lookup2026!` | Persona (Valentina Sala) | Milano |
+| `biblioteca@liceocittastudi.test` | `Lookup2026!` | Ente (Biblioteca del Liceo Città Studi) | Milano |
+| `ciao@tramgiallo.test` | `Lookup2026!` | Ente (Libreria Il Tram Giallo) | Milano |
+| `info@bibliobovisa.test` | `Lookup2026!` | Ente (Biblioteca Condominiale Bovisa) | Milano |
+| `isoladeilibri@esempio.test` | `Lookup2026!` | Ente (Associazione Isola dei Libri) | Milano |
+| `beatrice.simoncini@lettori.test` | `Lookup2026!` | Persona (Beatrice Simoncini) | Pisa |
+| `filippo.guidi@lettori.test` | `Lookup2026!` | Persona (Filippo Guidi) | Pisa |
+| `irene.pardini@lettori.test` | `Lookup2026!` | Persona (Irene Pardini) | Pisa |
+| `matteo.lenzi@lettori.test` | `Lookup2026!` | Persona (Matteo Lenzi) | Pisa |
+| `niccolo.bertini@lettori.test` | `Lookup2026!` | Persona (Niccolò Bertini) | Pisa |
+| `sara.nardi@lettori.test` | `Lookup2026!` | Persona (Sara Nardi) | Pisa |
+| `ciao@libreriadellungarno.test` | `Lookup2026!` | Ente (Libreria del Lungarno) | Pisa |
+| `info@bibliosangiusto.test` | `Lookup2026!` | Ente (Biblioteca Popolare San Giusto) | Pisa |
+| `marinalegge@esempio.test` | `Lookup2026!` | Ente (Associazione Marina Legge) | Pisa |
+| `segreteria@studiletterari.test` | `Lookup2026!` | Ente (Centro Studi Letterari Pisani) | Pisa |
+| `daniele.mancini@lettori.test` | `Lookup2026!` | Persona (Daniele Mancini) | Roma |
+| `elena.cardarelli@lettori.test` | `Lookup2026!` | Persona (Elena Cardarelli) | Roma |
+| `lorenzo.ferraresi@lettori.test` | `Lookup2026!` | Persona (Lorenzo Ferraresi) | Roma |
+| `marta.bellucci@lettori.test` | `Lookup2026!` | Persona (Marta Bellucci) | Roma |
+| `silvia.proietti@lettori.test` | `Lookup2026!` | Persona (Silvia Proietti) | Roma |
+| `tommaso.ricci@lettori.test` | `Lookup2026!` | Persona (Tommaso Ricci) | Roma |
+| `ciao@gattalettrice.test` | `Lookup2026!` | Ente (Libreria La Gatta Lettrice) | Roma |
+| `info@bibliogarbatella.test` | `Lookup2026!` | Ente (Biblioteca di Comunità Garbatella) | Roma |
+| `segreteria@centrostudiroma.test` | `Lookup2026!` | Ente (Centro Studi Letteratura Romana) | Roma |
+| `testaccio.legge@esempio.test` | `Lookup2026!` | Ente (Associazione Testaccio Legge) | Roma |
+
+</details>
 
 ---
 
