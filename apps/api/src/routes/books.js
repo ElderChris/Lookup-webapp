@@ -4,18 +4,22 @@
 // Endpoint REST per la gestione dei libri.
 //
 //   GET    /api/books           Lista con filtri + paginazione (liked/following: utente)
+//   GET    /api/books/nearby    Volumi entro un raggio (PostGIS, posizione pubblica)
 //   GET    /api/books/:id       Dettaglio singolo
 //   POST   /api/books           Crea (richiede auth)
 //   PATCH  /api/books/:id       Modifica (owner only)
 //   DELETE /api/books/:id       Cancella (owner only)
 //   POST   /api/books/:id/views Incrementa view (debounce 60s via Redis)
+//   POST   /api/books/:id/like  «Mi piace» (auth, idempotente)
+//   DELETE /api/books/:id/like  Toglie il «mi piace»
 //   PUT    /api/books/:id/cover Carica la copertina (corpo = immagine, owner only)
 //   DELETE /api/books/:id/cover Toglie la copertina caricata (owner only)
 //   GET    /api/media/covers/:file  File WebP delle copertine (pubblico)
 //   POST   /api/books/:id/watch  Avvisami al rientro (una volta, auth)
 //   DELETE /api/books/:id/watch  Annulla l'avviso
 //
-// Validazione: JSON Schema nativo di Fastify (verra' migrato a Zod in 1g).
+// Validazione: JSON Schema nativo di Fastify (gli schemi Zod di
+// @lookup/shared non sono ancora usati qui).
 // Auth: sessione Better Auth (cookie), vedi lib/authHelpers.js.
 // =============================================================================
 

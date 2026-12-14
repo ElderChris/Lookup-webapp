@@ -1550,7 +1550,7 @@ a:hover { color: var(--color-burgundy-dk); }
 .isbn-scanner__status { margin: 0; font-size: var(--fs-sm); color: var(--color-ink-soft); }
 .isbn-scanner__status--error { color: var(--color-burgundy); }
 
-/* ---- 23.4 Pagina personalizzazione profilo ------------------------ */
+/* ---- 23.4 «Profilo e account» (profile-setup.html) ------------------ */
 .profile-builder {
   display: grid;
   grid-template-columns: 320px 1fr;
@@ -1844,8 +1844,8 @@ a:hover { color: var(--color-burgundy-dk); }
   background: linear-gradient(transparent, rgba(0,0,0,0.45));
 }
 
-/* Temi della copertina — gli stessi quattro della pagina di
-   personalizzazione del profilo */
+/* Colori della copertina: derivano dallo sfondo della libreria
+   (apps/api/src/lib/appearance.js); midnight resta per i dati precedenti */
 .cover--classic  { background: linear-gradient(135deg, #7a1e2b, #b08840); }
 .cover--bordeaux { background: linear-gradient(135deg, #5a141f, #3d342e); }
 .cover--sage     { background: linear-gradient(135deg, #6e7a5a, #b08840); }
@@ -7499,7 +7499,7 @@ body.is-offline .offline-badge {
 .chart-data .data-table th[scope="row"] { font-weight: 500; text-align: left; white-space: nowrap; }
 
 /* Trasformazione dell'account Persona in Ente (diventa-ente.html) e i due
-   punti da cui si avvia: anteprima di Personalizza e menu dell'avatar */
+   punti da cui si avvia: «Profilo e account» e menu dell'avatar */
 .profile-preview__switch {
   margin: var(--sp-4) 0 0;
   padding-top: var(--sp-3);
@@ -7662,7 +7662,7 @@ body.is-offline .offline-badge {
   .site-search:has(input.input-error) { animation: none; }
 }
 
-/* ---- Icone del profilo (Personalizza, stile «Tratto», dic 2026) ----
+/* ---- Icone del profilo (pannello «Aspetto», stile «Tratto», dic 2026) ----
    Al posto dell'iniziale in tutti i cerchi-avatar, sulla copertina della
    libreria e nei segnaposti; prendono il colore del testo del contenitore */
 .profile-icon { display: block; width: 64%; height: 64%; flex-shrink: 0; }
@@ -7879,7 +7879,7 @@ body.is-offline .offline-badge {
 
 /* =====================================================================
    55. Pagina della libreria: sfondi, impaginazione «rivista»,
-       consigliati, scaffale e vetrina, pannello «Personalizza»
+       consigliati, scaffale e vetrina, pannello «Aspetto»
    ===================================================================== */
 
 /* ---- Sfondi della pagina (tutti nella palette di Lookup) ---- */
@@ -8093,7 +8093,7 @@ body.is-offline .offline-badge {
   .books-grid--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* ---- Pannello «Personalizza» (dialog sulla destra, l'anteprima resta visibile) ---- */
+/* ---- Pannello «Aspetto» (libraryCustomize.js: la pagina sopra resta visibile come anteprima) ---- */
 .customize {
   position: fixed; inset: auto 0 0 0; z-index: 150;
   margin: 0; padding: 0; width: 100%; max-width: none;

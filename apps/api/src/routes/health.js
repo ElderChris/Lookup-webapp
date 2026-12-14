@@ -3,7 +3,8 @@
 // =============================================================================
 // Endpoint di health check. Risponde con stato dei servizi collegati.
 //
-//   GET /api/health
+//   GET /api/health   stato dell'API, del database e di Redis
+//   GET /api/ping     risposta immediata, senza controlli
 //
 // Status:
 //   - status='ok'    → tutto funziona, HTTP 200

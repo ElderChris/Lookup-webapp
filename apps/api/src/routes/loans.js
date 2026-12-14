@@ -9,6 +9,7 @@
 //   GET    /api/loans/:id                 Dettaglio (participant only)
 //   PATCH  /api/loans/:id                 Transizione di stato (action)
 //   POST   /api/loans/:id/debug-advance   Debug: passo successivo (LOAN_DEBUG)
+//   POST   /api/loans/:id/close-blocked   Chiude un prestito con un account bloccato
 //   POST   /api/loans/:id/messages        Aggiungi messaggio
 //   POST   /api/loans/:id/read            Segna come letti i messaggi
 //   GET    /api/loans/:id/messages        Storico messaggi (paginated)

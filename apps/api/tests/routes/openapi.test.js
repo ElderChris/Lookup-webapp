@@ -38,7 +38,7 @@ describe('OpenAPI documentation', () => {
     );
   });
 
-  it('La spec include i 44 endpoint REST attesi', async () => {
+  it('La spec include tutte le operazioni REST (almeno 119)', async () => {
     const app = await buildTestApp();
     const res = await app.inject({ method: 'GET', url: '/api/docs/json' });
     const spec = res.json();
@@ -50,8 +50,8 @@ describe('OpenAPI documentation', () => {
         if (path[op]) totalOps += 1;
       }
     }
-    // 44 endpoint REST + qualche Swagger UI ausiliario
-    expect(totalOps).toBeGreaterThanOrEqual(44);
+    // 119 operazioni in /api a dicembre 2026, oltre a /api/auth/* di Better Auth
+    expect(totalOps).toBeGreaterThanOrEqual(119);
   });
 
   it('Ogni endpoint /api/* ha almeno un tag', async () => {

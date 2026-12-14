@@ -7,8 +7,14 @@
 //   GET /api/stats/ridgeline           Top 10 utenti x 8 settimane di attivita'
 //   GET /api/stats/top-users           Top 20 utenti multi-metrica
 //   GET /api/stats/bisac-cooccurrence  Matrice sparse coppie di categorie
+//   GET /api/stats/global              Totali (indicatori di admin e home)
+//   GET /api/stats/activity-timeline   Eventi per giorno negli ultimi N giorni
+//   GET /api/stats/overview            Dati della pagina Statistiche in una risposta
+//   GET /api/books/:id/timeline        Visite, «mi piace» e richieste di un volume
 //
-// Tutti i dati sono pubblici (no auth). Nessuna cache lato server: se le
+// La media dei destinatari attivi (DSA) e' in routes/dsa.js.
+// Dati pubblici (no auth), salvo la timeline di un volume non pubblicato,
+// visibile solo al proprietario. Nessuna cache lato server: se le
 // aggregazioni piu' costose (featured, ridgeline) diventassero lente, si puo'
 // aggiungere una cache Redis con TTL di 5-15 minuti.
 // =============================================================================
