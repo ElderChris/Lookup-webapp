@@ -4,8 +4,8 @@
 // Una libreria segnalata ha al massimo un caso aperto: le segnalazioni
 // successive si aggiungono a quello. La libreria puo' rispondere una volta
 // entro DEFENSE_DAYS giorni; finita la fase di difesa (risposta inviata o
-// tempo scaduto) il caso e' pronto per la decisione, che in questo primo
-// passo prende l'amministratore. Un avvertimento vale WARNING_MONTHS mesi e
+// tempo scaduto) il caso passa a una giuria di utenti estratti a sorte, o
+// all'amministratore se mancano giurati o la maggioranza. Un avvertimento vale WARNING_MONTHS mesi e
 // si puo' contestare una volta (ricorso all'amministratore) entro APPEAL_DAYS
 // giorni. Con BAN_THRESHOLD avvertimenti in corso l'account viene bloccato
 // ed eliminato dopo BAN_DELETION_DAYS giorni (lib/accountBan.js).

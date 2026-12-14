@@ -4,7 +4,8 @@
 // Punto d'ingresso unico per il layer API frontend.
 //
 // Un modulo per dominio (libri, generi, utenti, prestiti, post, notifiche,
-// statistiche, preferenze, enti, libreria, amministrazione, accesso), esposto
+// statistiche, preferenze, enti, libreria, moderazione, segnalazioni DSA,
+// amministrazione, accesso), esposto
 // alle pagine come window.LB_API da api-bootstrap.js.
 //
 // Uso:
