@@ -25,7 +25,7 @@
 // Da cambiare a ogni rilascio del sito: il service worker nuovo cancella le
 // cache precedenti e le pagine ricaricano CSS e JS aggiornati
 // (cancella anche le cache dell'API delle versioni che le salvavano)
-const CACHE_VERSION = 'lookup-v26';
+const CACHE_VERSION = 'lookup-v80';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
@@ -35,6 +35,7 @@ const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
+  '/favorites.html',
   '/library.html',
   '/profile-setup.html',
   '/login.html',
@@ -42,17 +43,21 @@ const PRECACHE_ASSETS = [
   '/css/styles.css',
   '/js/auth-hint.js',
   '/js/app.js',
+  '/js/stories.js',
   '/js/ui.js',
   '/js/ui-helpers.js',
   '/js/api-bootstrap.js',
   '/js/eventStream.js',
   '/js/coverDesigns.js',
+  '/js/profileIcons.js',
   '/js/loanStatus.js',
   '/vendor/fonts/fonts.css',
   '/manifest.json',
   '/img/icon-192.png',
   '/img/icon-512.png',
   '/img/icon-180.png',
+  '/img/favicon.svg',
+  '/img/favicon-32.png',
 ];
 
 // -----------------------------------------------------------------------------
@@ -204,7 +209,7 @@ function isAppCode(pathname) {
 }
 
 function isStaticAsset(pathname) {
-  return /\.(css|js|mjs|png|jpg|jpeg|svg|webp|woff2?|ttf|otf|ico)$/.test(pathname);
+  return /\.(css|js|mjs|png|jpg|jpeg|svg|webp|woff2?|ttf|otf|ico|wasm)$/.test(pathname);
 }
 
 // -----------------------------------------------------------------------------

@@ -10,6 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lookup" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
 
   <title>Conferma email — Lookup</title>
   <link rel="stylesheet" href="css/styles.css" />
@@ -33,7 +35,7 @@
           <strong>Email confermata.</strong> Il tuo account è attivo e hai già effettuato l'accesso.
         </div>
         <p style="margin-top: 1.5rem; text-align: center;">
-          <a href="profile.html" class="btn btn--primary" id="continue-link">Continua</a>
+          <a href="library.html" class="btn btn--primary" id="continue-link">Continua</a>
         </p>
       </div>
 
@@ -74,12 +76,13 @@
         <h4>Esplora</h4>
         <a href="explore.html">Mappa dei libri</a>
         <a href="stats.html">Statistiche</a>
+        <a href="favorites.html" class="auth-only">I tuoi preferiti</a>
         <a href="loans.html" class="auth-only">I miei prestiti</a>
       </div>
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -87,6 +90,7 @@
         <h4>Informazioni</h4>
         <a href="privacy.html">Informativa sulla privacy</a>
         <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
       </div>
       <div class="site-footer__colophon">
         <span>© 2026 Lookup</span>
@@ -133,7 +137,7 @@
         await auth.verifyEmail({ token });
         // Toglie il token dall'indirizzo (cronologia, condivisione)
         history.replaceState(null, '', location.pathname);
-        const target = next || 'profile.html';
+        const target = next || 'library.html';
         // Link gia' usato: l'email era confermata e non si apre una sessione
         const session = await auth.getSession({ fresh: true }).catch(() => null);
         if (!session) {

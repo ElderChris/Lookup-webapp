@@ -62,6 +62,10 @@ WORKDIR /app
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S lookup -u 1001 -G nodejs
 
+# Cartella delle copertine caricate (MEDIA_DIR). Creata qui con il
+# proprietario giusto: il volume Docker montato sopra ne eredita i permessi.
+RUN mkdir -p /app/apps/api/data/media && chown -R lookup:nodejs /app/apps/api/data
+
 # Solo dipendenze di produzione, dal lockfile
 COPY package.json package-lock.json ./
 COPY apps/api/package.json ./apps/api/

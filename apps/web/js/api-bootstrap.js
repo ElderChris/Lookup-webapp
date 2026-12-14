@@ -20,6 +20,7 @@
 import * as api from './api/index.js';
 import * as uiHelpers from './ui-helpers.js';
 import { eventStream } from './eventStream.js';
+import * as isbn from './isbn.js';
 import './pwa.js'; // registra service worker + install prompt manager
 
 // Client delle API per gli script delle pagine
@@ -27,6 +28,9 @@ window.LB_API = api;
 
 // Funzioni di supporto delle pagine (utente corrente, stato di accesso, ...)
 window.LB_UI = uiHelpers;
+
+// ISBN: lettura del codice a barre e dati del volume (Pubblica, iscrizione)
+window.LB_ISBN = isbn;
 
 // Utente della sessione (popolato dopo get-session)
 window.LB_AUTH_USER = null; // null = anonimo o non ancora verificato

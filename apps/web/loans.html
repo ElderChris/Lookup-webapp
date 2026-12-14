@@ -10,13 +10,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lookup" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
 
   <meta name="description" content="Lo stato dei volumi che hai chiesto in prestito su Lookup." />
   <title>I miei prestiti — Lookup</title>
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/auth-hint.js"></script>
-  <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%237a1e2b' stroke-width='2'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%237a1e2b'/%3E%3C/svg%3E" />
 </head>
 <body>
 
@@ -24,20 +24,30 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo" aria-label="Torna alla homepage">
-        <span class="site-logo__mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-            <rect x="6" y="6" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"/>
-            <rect x="11" y="11" width="10" height="10" fill="currentColor"/>
-          </svg>
-        </span>
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
+        <span class="site-logo__mark" aria-hidden="true"></span>
         <span class="site-logo__text">Lookup</span>
       </a>
+      <!-- Ricerca nel catalogo (in tutte le pagine): porta a Esplora con
+           ?q=; «Generi» apre le macro-aree (UI.initSiteSearch) -->
+      <form class="site-search" role="search" action="explore.html" method="get" aria-label="Cerca nel catalogo">
+        <div class="site-search__genres">
+          <button type="button" class="site-search__genres-btn" aria-expanded="false" aria-controls="site-search-genres">Generi</button>
+          <div class="site-search__menu" id="site-search-genres" hidden></div>
+        </div>
+        <label class="site-search__field">
+          <svg class="site-search__lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/></svg>
+          <span class="sr-only">Cerca titolo, autore, ISBN o comune</span>
+          <input type="search" name="q" id="site-search-q" placeholder="Cerca titolo, autore, ISBN o comune"
+                 autocomplete="off" enterkeyhint="search" maxlength="200" />
+        </label>
+        <button type="submit" class="site-search__go">Cerca</button>
+      </form>
       <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
-        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa" title="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
-        <a href="stats.html" class="nav-icon" aria-label="Statistiche" title="Statistiche"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 V10"/><path d="M10 20 V4"/><path d="M16 20 V13"/><path d="M22 20 V7"/><path d="M3 20 H23"/></svg></a>
-        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat" title="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
-        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume" title="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="favorites.html" class="auth-only nav-icon" aria-label="I tuoi preferiti"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
         <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
       </nav>
     </div>
@@ -49,36 +59,33 @@
       <h1 style="font-size: 2.4rem; margin: 0.4rem 0 0.5rem;">
         Volumi in <em style="color: var(--color-burgundy);">prestito</em>
       </h1>
-      <p style="color: var(--color-ink-soft); margin-bottom: 1.5rem; max-width: 70ch;">
-        Qui trovi tutti i prestiti che hai chiesto o ricevuto. Usa i filtri per
-        navigare per stato, e clicca un prestito per vederne stato, chat e
-        azioni.
-      </p>
+      <p class="loans-intro">I prestiti che hai chiesto e quelli che ti hanno chiesto: aprine uno per passi e chat.</p>
 
-      <!-- Conta veloce -->
-      <div id="loans-stats" class="loans-stats"></div>
+      <!-- Le cose che aspettano te, con l'azione a portata di mano -->
+      <section class="loans-todo" id="loans-todo" aria-labelledby="loans-todo-title" hidden></section>
 
       <!-- Master-detail layout -->
       <div class="loans-mdview" id="loans-mdview">
         <!-- Lista (master) -->
         <aside class="loans-mdview__list" id="loans-list-pane">
           <!-- Filter pills -->
-          <div class="loans-filters" role="tablist" aria-label="Filtra prestiti">
-            <button type="button" class="loans-filter is-active" data-filter="all">
+          <div class="loans-filters" role="group" aria-label="Filtra prestiti">
+            <button type="button" class="loans-filter is-active" data-filter="all" aria-pressed="true">
               Tutti <span class="loans-filter__count" data-count="all">0</span>
             </button>
-            <button type="button" class="loans-filter" data-filter="active">
+            <button type="button" class="loans-filter" data-filter="active" aria-pressed="false">
               In corso <span class="loans-filter__count" data-count="active">0</span>
             </button>
-            <button type="button" class="loans-filter" data-filter="completed">
+            <button type="button" class="loans-filter" data-filter="completed" aria-pressed="false">
               Completati <span class="loans-filter__count" data-count="completed">0</span>
             </button>
-            <button type="button" class="loans-filter" data-filter="cancelled">
+            <button type="button" class="loans-filter" data-filter="cancelled" aria-pressed="false">
               Annullati <span class="loans-filter__count" data-count="cancelled">0</span>
             </button>
           </div>
 
           <div id="loans-list" aria-live="polite"></div>
+          <p class="loans-summary" id="loans-summary"></p>
         </aside>
 
         <!-- Dettaglio (detail) -->
@@ -126,12 +133,13 @@
         <h4>Esplora</h4>
         <a href="explore.html">Mappa dei libri</a>
         <a href="stats.html">Statistiche</a>
+        <a href="favorites.html" class="auth-only">I tuoi preferiti</a>
         <a href="loans.html" class="auth-only">I miei prestiti</a>
       </div>
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -139,6 +147,7 @@
         <h4>Informazioni</h4>
         <a href="privacy.html">Informativa sulla privacy</a>
         <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
       </div>
       <div class="site-footer__colophon">
         <span>© 2026 Lookup</span>
@@ -182,19 +191,19 @@
         returned: 'Concluso',
         rejected: 'Rifiutato',
         cancelled: 'Annullato',
+        closed: 'Chiuso',
       };
 
       const otherOf = (loan) => (loan.role === 'requester' ? loan.lender : loan.requester) || {};
       const lastEvent = (loan) => {
         const t = loan.timestamps || {};
-        return t.returned || t.returning || t.borrowed || t.confirmed
+        return t.closed || t.returned || t.returning || t.borrowed || t.confirmed
           || t.rejected || t.cancelled || t.requested;
       };
-      const initial = (name) => esc((name || '?').trim().charAt(0).toUpperCase());
 
       function passesFilter(loan, filter) {
         if (filter === 'active') return ['requested', 'confirmed', 'borrowed', 'returning'].includes(loan.status);
-        if (filter === 'completed') return loan.status === 'returned';
+        if (filter === 'completed') return ['returned', 'closed'].includes(loan.status);
         if (filter === 'cancelled') return ['rejected', 'cancelled'].includes(loan.status);
         return true;
       }
@@ -216,31 +225,87 @@
         render();
       }
 
+      /* «Tocca a te»: accettare o rifiutare, consegnare, confermare la
+         restituzione; per chi ha il volume, restituirlo quando la scadenza
+         e' vicina (3 giorni) o passata. Senza niente da fare sparisce. */
+      function todoOf(loan) {
+        const other = esc(otherOf(loan).displayName || '');
+        const title = esc(loan.book?.title || '');
+        const days = loan.deadline
+          ? Math.ceil((new Date(loan.deadline).getTime() - Date.now()) / 86400000)
+          : null;
+        if (loan.role === 'lender') {
+          if (loan.status === 'requested') {
+            return {
+              text: `<b>${other}</b> chiede «${title}»${loan.daysRequested ? ` per ${loan.daysRequested} giorni` : ''}`,
+              actions: [['accept', 'Accetta', true], ['reject', 'Rifiuta']],
+            };
+          }
+          if (loan.status === 'confirmed') {
+            return { text: `Consegna «${title}» a <b>${other}</b>`, actions: [['mark-borrowed', 'Volume consegnato', true]] };
+          }
+          if (loan.status === 'returning') {
+            return {
+              text: `<b>${other}</b> ti riporta «${title}»: conferma quando lo hai`,
+              actions: [['mark-returned', 'Conferma restituzione', true]],
+            };
+          }
+          return null;
+        }
+        if (loan.status === 'borrowed' && days != null && days <= 3) {
+          return {
+            text: days < 0
+              ? `«${title}» andava restituito ${-days === 1 ? 'ieri' : `${-days} giorni fa`}`
+              : `«${title}» va restituito ${days === 0 ? 'oggi' : days === 1 ? 'domani' : `entro ${days} giorni`}`,
+            actions: [['start-return', 'Inizia restituzione', true]],
+          };
+        }
+        return null;
+      }
+
+      function renderTodo(loans) {
+        const box = document.getElementById('loans-todo');
+        const items = loans
+          .filter((l) => !otherOf(l).blocked)
+          .map((l) => ({ loan: l, todo: todoOf(l) }))
+          .filter((x) => x.todo);
+        box.hidden = !items.length;
+        if (!items.length) {
+          box.innerHTML = '';
+          return;
+        }
+        box.innerHTML = `
+          <h2 class="loans-todo__title" id="loans-todo-title">Tocca a te <span>(${items.length})</span></h2>
+          <ul class="loans-todo__list">
+            ${items.map(({ loan, todo }) => `
+              <li class="loans-todo__item">
+                <span class="loans-todo__cover cover--classic" aria-hidden="true"></span>
+                <a class="loans-todo__text" href="#loan-${loan.id}">${todo.text}</a>
+                <span class="loans-todo__actions">
+                  ${todo.actions.map(([action, label, primary]) => `
+                    <button type="button" class="btn ${primary ? 'btn--primary' : 'btn--ghost'} btn--small"
+                            data-loan-action="${action}" data-loan-id="${loan.id}">${label}</button>`).join('')}
+                </span>
+              </li>`).join('')}
+          </ul>`;
+      }
+
       function render() {
         const loans = view.loans;
 
-        // === Statistiche ===
+        // === Tocca a te: i prestiti che aspettano un'azione ===
+        renderTodo(loans);
+
+        // === Numeri in una riga, sotto la lista ===
         const inPossession = loans.filter((l) => l.status === 'borrowed' && l.role === 'requester').length;
-        const openRequests = loans.filter((l) => ['requested', 'confirmed'].includes(l.status) && l.role === 'requester').length;
-        const toHandle = loans.filter((l) =>
-          l.role === 'lender' && ['requested', 'confirmed', 'returning'].includes(l.status)).length;
-        document.getElementById('loans-stats').innerHTML = `
-          <div class="loans-stat">
-            <div class="loans-stat__num">${loans.length}</div>
-            <div class="loans-stat__lbl">prestit${loans.length === 1 ? 'o' : 'i'} in totale</div>
-          </div>
-          <div class="loans-stat loans-stat--accent">
-            <div class="loans-stat__num">${inPossession}</div>
-            <div class="loans-stat__lbl">volum${inPossession === 1 ? 'e attualmente in tuo possesso' : 'i attualmente in tuo possesso'}</div>
-          </div>
-          <div class="loans-stat">
-            <div class="loans-stat__num">${openRequests}</div>
-            <div class="loans-stat__lbl">richiest${openRequests === 1 ? 'a aperta' : 'e aperte'}</div>
-          </div>
-          <div class="loans-stat">
-            <div class="loans-stat__num">${toHandle}</div>
-            <div class="loans-stat__lbl">da gestire come prestatore</div>
-          </div>`;
+        const waiting = loans.filter((l) => ['requested', 'confirmed'].includes(l.status) && l.role === 'requester').length;
+        document.getElementById('loans-summary').textContent = loans.length
+          ? [
+              `${loans.length} prestit${loans.length === 1 ? 'o' : 'i'}`,
+              `${inPossession} volum${inPossession === 1 ? 'e' : 'i'} in mano`,
+              `${waiting} richiest${waiting === 1 ? 'a' : 'e'} in attesa`,
+            ].join(' · ')
+          : '';
 
         // === Contatori dei filtri ===
         const counts = {
@@ -254,6 +319,7 @@
         });
         document.querySelectorAll('.loans-filter').forEach((btn) => {
           btn.classList.toggle('is-active', btn.dataset.filter === view.filter);
+          btn.setAttribute('aria-pressed', String(btn.dataset.filter === view.filter));
         });
 
         // === Lista ===
@@ -341,6 +407,12 @@
         const btn = (action, label, primary = false) => `
           <button type="button" class="btn ${primary ? 'btn--primary' : 'btn--ghost'} btn--small"
                   data-loan-action="${action}" data-loan-id="${loan.id}">${label}</button>`;
+        // L'altra persona e' stata bloccata: chi resta chiude il prestito
+        if (otherOf(loan).blocked && ['borrowed', 'returning'].includes(loan.status)) {
+          return loan.role === 'lender'
+            ? btn('close-returned', '✓ Il volume mi è tornato', true) + btn('close-unreturned', 'Chiudi: non è tornato')
+            : btn('close-returned', '✓ Ho restituito il volume', true) + btn('close-unreturned', 'Chiudi senza restituzione');
+        }
         if (loan.role === 'requester') {
           if (loan.status === 'requested' || loan.status === 'confirmed') return btn('cancel', '✕ Annulla richiesta');
           if (loan.status === 'borrowed') return btn('start-return', '↦ Inizia restituzione', true);
@@ -354,6 +426,18 @@
         if (loan.status === 'confirmed') return btn('mark-borrowed', '↦ Volume consegnato', true) + btn('cancel', '✕ Annulla');
         if (loan.status === 'returning') return btn('mark-returned', '✓ Conferma restituzione', true);
         return '';
+      }
+
+      // Debug: chi farebbe il passo successivo e cosa succede
+      function debugNextLabel(loan) {
+        const lender = esc(loan.lender?.displayName || 'il prestatore');
+        const requester = esc(loan.requester?.displayName || 'chi ha chiesto il prestito');
+        return {
+          requested: `${lender} accetta la richiesta`,
+          confirmed: `${lender} consegna il volume`,
+          borrowed: `${requester} avvia la restituzione`,
+          returning: `${lender} conferma la restituzione`,
+        }[loan.status] || '';
       }
 
       function renderLoanDetail(loan) {
@@ -379,6 +463,7 @@
             <div class="loan-card__head">
               <div class="loan-card__book">
                 <div class="loan-card__cover cover--classic" aria-hidden="true">
+                  ${UI.bookCoverImg(book)}
                   <span class="loan-card__cover-text">${esc(book.title || '')}</span>
                 </div>
                 <div class="loan-card__info">
@@ -389,7 +474,7 @@
                   <p class="loan-card__lender">
                     ${loan.role === 'requester' ? 'Prestato da' : 'Richiesto da'}
                     <a href="library.html?id=${encodeURIComponent(other.id || '')}" class="loan-card__lender-link">
-                      <span class="loan-card__lender-avatar cover--classic" aria-hidden="true">${initial(other.displayName)}</span>
+                      <span class="loan-card__lender-avatar cover--classic" aria-hidden="true">${window.LB_UI.avatarInner(other)}</span>
                       <strong>${esc(other.displayName || '')}</strong>
                     </a>
                   </p>
@@ -410,7 +495,24 @@
                 ${loan.rejectReason ? `<br><span style="font-style:italic;">«${esc(loan.rejectReason)}»</span>` : ''}
               </div>` : ''}
             ${loan.status === 'cancelled' ? '<div class="loan-card__cancelled">Richiesta annullata.</div>' : ''}
-            ${loan.status !== 'rejected' && loan.status !== 'cancelled' ? timeline : ''}
+            ${other.blocked && ['borrowed', 'returning'].includes(loan.status) ? `
+              <div class="loan-card__rejection" role="note">
+                <strong>L'account di ${esc(other.displayName || '')} è stato bloccato</strong> per avvertimenti
+                ripetuti e non può più segnare la restituzione. ${loan.role === 'lender'
+                  ? 'Quando riavrai il volume, o se non tornerà, chiudi qui il prestito.'
+                  : 'Quando avrai restituito il volume, o se non è possibile, chiudi qui il prestito.'}
+              </div>` : ''}
+            ${loan.status === 'closed' ? '<div class="loan-card__cancelled">Prestito chiuso senza restituzione: l\'account dell\'altra persona era stato bloccato.</div>' : ''}
+            ${!['rejected', 'cancelled', 'closed'].includes(loan.status) ? timeline : ''}
+
+            ${loan.debugAdvance ? `
+              <div class="loan-sim">
+                <button type="button" class="btn btn--ghost btn--small loan-sim__btn"
+                        data-loan-action="debug-advance" data-loan-id="${loan.id}">
+                  <span aria-hidden="true">⏭</span> Avanza al passo successivo
+                </button>
+                <span class="loan-sim__hint">Simula: ${debugNextLabel(loan)}.</span>
+              </div>` : ''}
 
             <div class="loan-chat-mount" data-loan-id="${loan.id}"></div>
           </article>`;
@@ -495,13 +597,56 @@
         render();
       });
 
-      document.getElementById('loans-detail').addEventListener('click', async (e) => {
+      // Azioni dei prestiti: dal dettaglio e da «Tocca a te»
+      async function onLoanAction(e) {
         const btn = e.target.closest('[data-loan-action]');
         if (!btn) return;
         const loanId = Number(btn.dataset.loanId);
         const action = btn.dataset.loanAction;
 
         if (action === 'start-return') { openReturnWizard(loanId); return; }
+        if (action === 'debug-advance') {
+          btn.disabled = true;
+          btn.closest('.loan-card')?.classList.add('is-simulating');
+          try {
+            // Il nuovo stato si vede sulla scheda e il messaggio dell'altra
+            // persona in chat: niente avvisi a comparsa, restano le notifiche
+            // della campanella
+            UI.muteNotificationToasts?.(5000);
+            await window.LB_API.loans.debugAdvance(loanId);
+            window.LB_API.cache.invalidate('loans:');
+            await load();
+          } catch (err) {
+            UI.toast(err.message || 'Operazione non riuscita.', 'error');
+            btn.disabled = false;
+          }
+          return;
+        }
+        if (action === 'close-returned' || action === 'close-unreturned') {
+          const returned = action === 'close-returned';
+          const lender = view.loans.find((l) => l.id === loanId)?.role === 'lender';
+          const ok = await UI.confirm({
+            title: returned ? 'Il volume è stato restituito?' : 'Chiudere senza restituzione?',
+            message: returned
+              ? `Il prestito si chiude come concluso${lender ? ' e il volume torna disponibile' : ''}.`
+              : lender
+                ? 'Il prestito si chiude come non restituito. Il volume resta non disponibile: puoi modificarlo o eliminarlo dalla tua libreria.'
+                : 'Il prestito si chiude come non restituito.',
+            okLabel: 'Chiudi il prestito',
+            cancelLabel: 'Indietro',
+            danger: !returned,
+          });
+          if (!ok) return;
+          try {
+            await window.LB_API.loans.closeBlocked(loanId, returned);
+            window.LB_API.cache.invalidate('loans:');
+            UI.toast('Prestito chiuso.', 'success');
+            await load();
+          } catch (err) {
+            UI.toast(err.message || 'Operazione non riuscita.', 'error');
+          }
+          return;
+        }
         if (action === 'reject') {
           const loan = view.loans.find((l) => l.id === loanId);
           if (loan) UI.openRejectLoanModal(loan, load);
@@ -520,7 +665,9 @@
         btn.disabled = true;
         const ok = await transition(loanId, action);
         if (!ok) btn.disabled = false;
-      });
+      }
+      document.getElementById('loans-detail').addEventListener('click', onLoanAction);
+      document.getElementById('loans-todo').addEventListener('click', onLoanAction);
 
       // === Wizard restituzione ===
       function openReturnWizard(loanId) {

@@ -10,6 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lookup" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
 
   <meta name="description" content="Lookup — piattaforma di geolocalizzazione culturale per la condivisione di patrimoni librari privati." />
   <title>Lookup — Condividi la tua biblioteca</title>
@@ -18,7 +20,6 @@
        una copia obsoleta dalla cache. -->
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/auth-hint.js"></script>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%237a1e2b' stroke-width='2'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%237a1e2b'/%3E%3C/svg%3E" />
 </head>
 <body>
 
@@ -27,36 +28,39 @@
   <!-- ============ HEADER ============ -->
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo" aria-label="Lookup — Home">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
         <span class="site-logo__mark" aria-hidden="true"></span>
-        <span>Lookup</span>
+        <span class="site-logo__text">Lookup</span>
       </a>
+      <!-- Ricerca nel catalogo (in tutte le pagine): porta a Esplora con
+           ?q=; «Generi» apre le macro-aree (UI.initSiteSearch) -->
+      <form class="site-search" role="search" action="explore.html" method="get" aria-label="Cerca nel catalogo">
+        <div class="site-search__genres">
+          <button type="button" class="site-search__genres-btn" aria-expanded="false" aria-controls="site-search-genres">Generi</button>
+          <div class="site-search__menu" id="site-search-genres" hidden></div>
+        </div>
+        <label class="site-search__field">
+          <svg class="site-search__lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/></svg>
+          <span class="sr-only">Cerca titolo, autore, ISBN o comune</span>
+          <input type="search" name="q" id="site-search-q" placeholder="Cerca titolo, autore, ISBN o comune"
+                 autocomplete="off" enterkeyhint="search" maxlength="200" />
+        </label>
+        <button type="submit" class="site-search__go">Cerca</button>
+      </form>
 
       <button class="nav-toggle" aria-label="Apri menu di navigazione" aria-expanded="false" aria-controls="main-nav">☰</button>
 
             <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
-        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa" title="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
-        <a href="stats.html" class="nav-icon" aria-label="Statistiche" title="Statistiche"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 V10"/><path d="M10 20 V4"/><path d="M16 20 V13"/><path d="M22 20 V7"/><path d="M3 20 H23"/></svg></a>
-        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat" title="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
-        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume" title="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="favorites.html" class="auth-only nav-icon" aria-label="I tuoi preferiti"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
         <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-
-    <!-- Aggiornamenti recenti — visibili solo agli utenti loggati,
-         mostrano i post degli utenti seguiti in ordine cronologico. -->
-    <section class="container recent-updates auth-only" id="recent-updates-section" hidden>
-      <div class="recent-updates__head">
-        <span class="eyebrow">aggiornamenti recenti</span>
-        <h2 class="recent-updates__title">
-          Dai profili che <em style="color: var(--color-burgundy);">segui</em>
-        </h2>
-      </div>
-      <div id="recent-updates-feed"></div>
-    </section>
 
     <!-- ============ HERO con CONTATORI LIVE ============ -->
     <section class="hero container guest-presentation" aria-labelledby="hero-title">
@@ -80,7 +84,7 @@
           <p class="hero__lead">
             Pubblica i volumi della tua collezione privata, scopri cosa custodiscono
             i lettori a pochi passi da te, e partecipa a una rete diffusa di
-            consultazioni e prestiti.
+            prestiti gratuiti.
           </p>
         </div>
 
@@ -108,7 +112,7 @@
       <div class="hero__actions">
         <a href="register.html" class="btn btn--primary btn--lg btn--pulse guest-only">
           <span class="btn__icon" aria-hidden="true">→</span>
-          Inizia a scambiare
+          Iscriviti gratis
         </a>
         <a href="add-book.html" class="btn btn--primary btn--lg btn--pulse auth-only">
           <span class="btn__icon" aria-hidden="true">+</span>
@@ -139,14 +143,15 @@
 
     <!-- ============ HOME PERSONALIZZATA (solo utenti autenticati) ============ -->
     <!-- Quando l'utente è loggato, l'hero di presentazione e "Come funziona"
-         sono nascosti; al loro posto compaiono, in ordine: novità da chi
-         segui, preferiti, librerie vicine. -->
+         sono nascosti; al loro posto compaiono, in ordine: le librerie vicine
+         come storie e la selezione di volumi per te. Preferiti, novità da chi
+         segui e aggiornamenti stanno in favorites.html. -->
     <section class="section container auth-only" aria-labelledby="welcome-title" id="welcome-section">
       <div class="home-welcome">
         <div>
           <span class="eyebrow">la tua home</span>
           <h1 id="welcome-title" class="home-welcome__title" data-name="" aria-busy="true"></h1>
-          <p class="home-welcome__sub">Ecco cosa è successo nelle librerie che segui e fra i tuoi volumi preferiti.</p>
+          <p class="home-welcome__sub">Le librerie vicine e i volumi scelti per te.</p>
         </div>
         <a href="add-book.html" class="btn btn--primary btn--lg btn--pulse">
           <span class="btn__icon" aria-hidden="true">+</span> Pubblica un volume
@@ -154,26 +159,38 @@
       </div>
     </section>
 
-    <!-- Novità dalle librerie seguite -->
-    <section class="section container auth-only" aria-labelledby="feed-title">
+    <!-- Librerie vicine come storie: anello colorato se ci sono novità -->
+    <section class="section container auth-only" aria-labelledby="stories-title">
       <div class="section-header">
-        <h2 id="feed-title">Novità da chi segui</h2>
-        <span class="section-meta">N° 01 — aggiornamenti recenti</span>
+        <h2 id="stories-title">Vicino a te</h2>
+        <a class="section-meta" href="explore.html">Sulla mappa →</a>
       </div>
-      <div id="follow-feed" class="books-grid" aria-live="polite" aria-busy="true"></div>
+      <p class="stories__legend">
+        <span><i aria-hidden="true"></i>volumi nuovi o tornati disponibili</span>
+        <span><i class="is-quiet" aria-hidden="true"></i>niente di nuovo</span>
+      </p>
+      <ul class="stories" id="stories" aria-label="Librerie vicine" aria-busy="true"></ul>
     </section>
 
-    <!-- Volumi preferiti -->
-    <section class="section container auth-only" aria-labelledby="likes-title">
+    <!-- Selezione per te, a pagine: si allunga scorrendo -->
+    <section class="section container auth-only" aria-labelledby="for-you-title">
       <div class="section-header">
-        <h2 id="likes-title">I tuoi preferiti</h2>
-        <span class="section-meta">N° 02 — volumi con «mi piace»</span>
+        <h2 id="for-you-title">Da leggere vicino a casa</h2>
+        <span class="section-meta">Scelti per te</span>
       </div>
-      <div id="liked-books" class="books-grid" aria-live="polite" aria-busy="true"></div>
+      <p id="for-you-position" hidden
+         style="font-size: var(--fs-xs); color: var(--color-ink-soft); font-style: italic; margin-bottom: var(--sp-3);">
+        Senza la tua posizione non vediamo quanto sono lontani i volumi.
+        <button type="button" class="btn btn--ghost btn--small" id="for-you-use-position">Usa la mia posizione</button>
+        <a href="profile-setup.html#sec-location">oppure impostala in «Profilo e account»</a>
+      </p>
+      <div id="for-you" class="books-grid books-grid--feed" aria-busy="true"></div>
+      <p class="sr-only" id="for-you-status" aria-live="polite"></p>
+      <button type="button" class="btn btn--ghost feed-more" id="for-you-more" hidden>Mostra altri</button>
     </section>
 
     <!-- ============ LIBRERIE VICINO A TE ============ -->
-    <section class="section container" aria-labelledby="nearby-title">
+    <section class="section container guest-only" aria-labelledby="nearby-title">
       <div class="section-header">
         <h2 id="nearby-title">Librerie vicino a te</h2>
         <span class="section-meta">N° 01 — per prossimità e attività</span>
@@ -232,9 +249,10 @@
           </div>
           <h3 class="how-step__title">Pubblica i tuoi volumi</h3>
           <p class="how-step__desc">
-            Titolo, autore, categoria, una foto della copertina. Il modulo
-            controlla i dati in tempo reale e genera automaticamente le
-            miniature ottimizzate.
+            Titolo, autore, genere e una breve descrizione, più una foto
+            della copertina se vuoi; senza foto, con l'ISBN la copertina
+            arriva da Open Library o Google Books. Il modulo controlla i dati
+            mentre li scrivi.
           </p>
         </li>
 
@@ -251,11 +269,11 @@
               <path d="M60 42 L 50 42" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2 3"/>
             </svg>
           </div>
-          <h3 class="how-step__title">Scambia, presta, consulta</h3>
+          <h3 class="how-step__title">Presta e prendi in prestito</h3>
           <p class="how-step__desc">
-            Altri lettori della zona possono chiederti un prestito o una
-            consultazione. Tu gestisci tutto in autonomia, con la privacy
-            che hai scelto.
+            Chi abita vicino può chiederti un volume in prestito, gratis:
+            accetti o rifiuti, vi accordate nella chat e segui il prestito
+            fino alla restituzione, con la privacy che hai scelto.
           </p>
         </li>
       </ol>
@@ -274,7 +292,7 @@
     </section>
 
     <!-- ============ LIBRI IN EVIDENZA ============ -->
-    <section class="section container" aria-labelledby="featured-title">
+    <section class="section container guest-only" aria-labelledby="featured-title">
       <div class="section-header">
         <h2 id="featured-title">Libri in evidenza</h2>
         <span class="section-meta">N° 03 — selezione della settimana</span>
@@ -287,8 +305,8 @@
       <h2 class="install-app-section__title" id="install-title-index">Anche su Android o iOS</h2>
       <p class="install-app-section__desc">
         Installa Lookup sul tuo telefono per un'esperienza più fluida:
-        icona sulla home, apertura istantanea, notifiche in tempo reale
-        anche quando il browser è chiuso.
+        icona sulla schermata Home e apertura a tutto schermo, come
+        un'app. Le notifiche arrivano in tempo reale mentre Lookup è aperto.
       </p>
       <button type="button" class="btn btn--primary install-app-section__cta" id="install-btn-index">
         Apri l'app
@@ -303,11 +321,12 @@
   </main>
 
   <!-- CTA flottante per visitatori su mobile: la registrazione resta
-       sempre a portata di pollice mentre l'utente scrolla. -->
-  <div class="floating-cta guest-only" aria-hidden="true">
+       sempre a portata di pollice mentre l'utente scrolla. Non e' nascosta ai
+       lettori di schermo: il link riceve il focus, quindi deve avere un nome. -->
+  <div class="floating-cta guest-only">
     <a href="register.html" class="btn btn--primary btn--lg btn--pulse">
       <span class="btn__icon" aria-hidden="true">→</span>
-      Inizia a scambiare
+      Iscriviti gratis
     </a>
   </div>
 
@@ -324,12 +343,13 @@
         <h4>Esplora</h4>
         <a href="explore.html">Mappa dei libri</a>
         <a href="stats.html">Statistiche</a>
+        <a href="favorites.html" class="auth-only">I tuoi preferiti</a>
         <a href="loans.html" class="auth-only">I miei prestiti</a>
       </div>
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -337,6 +357,7 @@
         <h4>Informazioni</h4>
         <a href="privacy.html">Informativa sulla privacy</a>
         <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
       </div>
       <div class="site-footer__colophon">
         <span>© 2026 Lookup</span>
@@ -347,6 +368,7 @@
 
   <script type="module" src="js/api-bootstrap.js"></script>
   <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/stories.js"></script>
   <script>
     /* Popolamento dei contenuti dinamici della homepage */
 
@@ -355,41 +377,9 @@
       // Le parti personali dipendono dalla sessione verificata dal server
       await window.LB_UI.whenAuthReady();
 
-      /* Aggiornamenti recenti: post di chi segui e propri (dal server) */
-      function renderRecentUpdates() {
-        const me = window.LB_UI.currentUser();
-        const section = document.getElementById('recent-updates-section');
-        if (!section || !me) return;
-        const feed = document.getElementById('recent-updates-feed');
-        async function paint() {
-          let posts;
-          try {
-            const res = await window.LB_API.posts.feed({ limit: 10 });
-            posts = res.data;
-          } catch (err) {
-            feed.innerHTML = `<p class="recent-updates__empty">
-              Server non raggiungibile: aggiornamenti non disponibili.</p>`;
-            section.hidden = false;
-            return;
-          }
-          if (posts.length === 0) {
-            feed.innerHTML = `
-              <p class="recent-updates__empty">
-                Quando un utente che segui pubblicherà un post, lo vedrai qui.
-                Esplora i profili nella <a href="explore.html">mappa</a> per iniziare
-                a seguirne qualcuno.
-              </p>`;
-          } else {
-            UI.renderPostsFeed(feed, posts, { showAuthor: true, onChange: paint });
-          }
-          section.hidden = false;
-        }
-        paint();
-      }
-      renderRecentUpdates();
 
       /* =========================================================
-         CONTATORI DELLA PIATTAFORMA (scelta di Chris, 22 nov 2026)
+         CONTATORI DELLA PIATTAFORMA
          Valori reali dal server (/api/stats/global → publicCounters).
          All'apertura il numero sale da 0 con un'animazione; ogni 60 s
          la pagina rilegge i dati e, se sono cambiati, il numero sale
@@ -441,7 +431,7 @@
       }, 60000);
 
       /* =========================================================
-         LIBRERIE VICINO A TE (scelta di Chris, 22 nov 2026)
+         LIBRERIE VICINO A TE
          Distanze dalla propria posizione, se impostata, oppure da
          quella del browser su richiesta; altrimenti ordine per
          attivita'. Le distanze usano solo le posizioni pubbliche.
@@ -463,6 +453,7 @@
             try {
               await window.LB_UI.requestBrowserPosition();
               renderNearby();
+              renderFeatured();
             } catch (err) {
               UI.toast(err.message, 'error');
             }
@@ -503,7 +494,8 @@
         const libs = picked.slice(0, TARGET).sort((a, b) => order.get(a.id) - order.get(b.id));
         container.innerHTML = libs.map((l) => UI.renderNearbyLibraryCard(l)).join('');
       }
-      renderNearby();
+      // Per chi ha fatto l'accesso le librerie vicine sono le storie
+      if (!window.LB_UI.currentUser()) renderNearby();
 
       /* Libri in evidenza "selezione della settimana"
          ========================================================
@@ -514,16 +506,26 @@
          per evitare la dominanza di un singolo genere.
 
          Calcolato dal server: GET /api/stats/featured. */
-      const featuredBox = document.getElementById('featured-books');
-      try {
-        const res = await window.LB_API.stats.featured({ limit: 4, days: 7 }, {
-          cache: { ttlMs: window.LB_API.CACHE_TTL.STATS, key: 'stats:featured:4:7' },
-        });
-        UI.renderBooksGrid(featuredBox, res.data);
-      } catch (_err) {
-        featuredBox.innerHTML = `<p style="color:var(--color-ink-soft);font-style:italic;">
-          Server non raggiungibile: selezione non disponibile.</p>`;
+      async function renderFeatured() {
+        const featuredBox = document.getElementById('featured-books');
+        // Con la posizione data da «Usa la mia posizione» ogni volume ha la distanza
+        const ref = window.LB_UI.referencePosition();
+        const where = ref ? { lat: ref.lat, lng: ref.lng } : {};
+        try {
+          const res = await window.LB_API.stats.featured({ limit: 4, days: 7, ...where }, {
+            cache: {
+              ttlMs: window.LB_API.CACHE_TTL.STATS,
+              key: ref ? `stats:featured:4:7:${ref.lat},${ref.lng}` : 'stats:featured:4:7',
+            },
+          });
+          UI.renderBooksGrid(featuredBox, res.data, { distance: !!ref });
+        } catch (_err) {
+          featuredBox.innerHTML = `<p style="color:var(--color-ink-soft);font-style:italic;">
+            Server non raggiungibile: selezione non disponibile.</p>`;
+        }
       }
+      // Solo per i visitatori: chi ha fatto l'accesso ha la selezione per te
+      if (!window.LB_UI.currentUser()) renderFeatured();
 
       /* ----- Saluto personalizzato (utente autenticato)
          Neutri rispetto al genere, rotazione fra 17 frasi diverse a ogni login */
@@ -541,15 +543,102 @@
       updateGreeting();
 
       /* ----- HOME PERSONALIZZATA (utenti autenticati) -----
-         Popola: nome di benvenuto, novità dalle librerie seguite,
-         volumi preferiti. Le sezioni sono nascoste ai guest via CSS. */
+         Benvenuto, librerie vicine come storie (js/stories.js) e la
+         selezione di volumi per te, che si allunga scorrendo. */
+      const offline = `<p style="color:var(--color-ink-soft);font-style:italic;">
+        Server non raggiungibile: riprova tra poco.</p>`;
+      const PAGE = 24;
+      const feedState = { offset: 0, total: 0, loading: false, observer: null };
+
+      async function loadForYou() {
+        const box = document.getElementById('for-you');
+        const more = document.getElementById('for-you-more');
+        const status = document.getElementById('for-you-status');
+        if (feedState.loading) return;
+        feedState.loading = true;
+        more.disabled = true;
+        const ref = window.LB_UI.referencePosition();
+        const generation = feedState.generation;
+        let res;
+        try {
+          res = await window.LB_API.home.forYou({
+            ...(ref ? { lat: ref.lat, lng: ref.lng } : {}),
+            limit: PAGE,
+            offset: feedState.offset,
+          });
+        } catch (_err) {
+          if (generation !== feedState.generation) return;
+          if (!feedState.offset) box.innerHTML = offline;
+          box.removeAttribute('aria-busy');
+          feedState.loading = false;
+          more.disabled = false;
+          return;
+        }
+        if (generation !== feedState.generation) return;
+        const first = feedState.offset === 0;
+        feedState.offset += res.data.length;
+        feedState.total = res.pagination.total;
+        if (first && !res.data.length) {
+          box.innerHTML = `<div class="empty-feed">
+            <p>Per ora non ci sono altri volumi disponibili da proporti. Pubblica i tuoi o
+            torna più tardi: le librerie vicine aggiungono volumi spesso.</p>
+            <a href="explore.html" class="btn btn--ghost">Esplora la mappa</a>
+          </div>`;
+        } else {
+          const parts = res.data.map((b) => UI.renderBookCard(b, null, { distance: true }));
+          if (first) box.innerHTML = parts.join('');
+          else box.insertAdjacentHTML('beforeend', parts.join(''));
+          if (!first) status.textContent = `Altri ${res.data.length} volumi nella selezione.`;
+        }
+        box.removeAttribute('aria-busy');
+        const done = feedState.offset >= feedState.total;
+        more.hidden = done;
+        more.disabled = false;
+        feedState.loading = false;
+        if (done) feedState.observer?.disconnect();
+      }
+
+      function startForYou() {
+        // Una nuova selezione (es. arrivata la posizione) scarta quella in corso
+        feedState.offset = 0;
+        feedState.generation = (feedState.generation || 0) + 1;
+        feedState.loading = false;
+        loadForYou();
+        const more = document.getElementById('for-you-more');
+        more.onclick = loadForYou;
+        // Scorrendo fino in fondo arrivano altri volumi da soli
+        if ('IntersectionObserver' in window && !feedState.observer) {
+          feedState.observer = new IntersectionObserver((entries) => {
+            if (entries.some((e) => e.isIntersecting) && !more.hidden) loadForYou();
+          }, { rootMargin: '400px 0px' });
+          feedState.observer.observe(more);
+        }
+      }
+
       async function renderPersonalizedHome() {
         const me = window.LB_UI.currentUser();
-        if (!me) return;
+        const wTitle = document.getElementById('welcome-title');
+        const storiesBox = document.getElementById('stories');
+        const forYouBox = document.getElementById('for-you');
+        if (!me) {
+          // Server non raggiungibile con un accesso fatto in precedenza: le
+          // sezioni personali restano visibili (indizio di accesso), quindi al
+          // posto dei segnaposto un messaggio come nelle altre sezioni
+          if (window.LB_AUTH_ERROR) {
+            if (wTitle) {
+              wTitle.textContent = 'Bentornato';
+              wTitle.removeAttribute('aria-busy');
+            }
+            storiesBox.removeAttribute('aria-busy');
+            storiesBox.innerHTML = `<li>${offline}</li>`;
+            forYouBox.removeAttribute('aria-busy');
+            forYouBox.innerHTML = offline;
+          }
+          return;
+        }
         const esc = (v) => UI._escapeHtml(v);
 
         // Titolo di benvenuto con il nome evidenziato
-        const wTitle = document.getElementById('welcome-title');
         if (wTitle) {
           const msg = window.LB_UI.getWelcomeMessage(me);
           const first = (me.displayName || me.username).split(' ')[0];
@@ -557,50 +646,61 @@
           wTitle.removeAttribute('aria-busy');
         }
 
-        const feed = document.getElementById('follow-feed');
-        const likedBox = document.getElementById('liked-books');
-        const unavailable = `<p style="color:var(--color-ink-soft);font-style:italic;">
-          Server non raggiungibile: riprova tra poco.</p>`;
+        await loadStories();
+        startForYou();
+        // Senza posizione salvata la si chiede al browser: con quella le
+        // storie e la selezione mostrano le distanze
+        if (!window.LB_UI.referencePosition()) askBrowserPosition();
+      }
 
-        // --- Novità da chi segui: volumi recenti delle librerie seguite ---
-        // --- I tuoi preferiti: volumi con il tuo "mi piace" ---
-        const [followRes, likedRes] = await Promise.allSettled([
-          window.LB_API.books.list({ following: true, limit: 4, sort: 'recent' }),
-          window.LB_API.books.list({ liked: true, limit: 8, sort: 'recent' }),
-        ]);
-
-        if (feed) {
-          feed.removeAttribute('aria-busy');
-          if (followRes.status === 'rejected') {
-            feed.innerHTML = unavailable;
-          } else if (followRes.value.data.length) {
-            UI.renderBooksGrid(feed, followRes.value.data, {
-              highlightRecent: true,
-            });
+      async function loadStories() {
+        const storiesBox = document.getElementById('stories');
+        const ref = window.LB_UI.referencePosition();
+        try {
+          const res = await window.LB_API.home.stories(ref ? { lat: ref.lat, lng: ref.lng } : {});
+          storiesBox.removeAttribute('aria-busy');
+          if (res.data.length) {
+            window.LB_STORIES.mount(storiesBox, res.data);
           } else {
-            feed.innerHTML = `<div class="empty-feed">
-              <p>Qui compaiono i nuovi volumi delle librerie che segui. Visita una libreria
-              e premi <strong>«Segui»</strong> per vederli.</p>
-              <a href="explore.html" class="btn btn--ghost">Esplora le librerie</a>
-            </div>`;
+            storiesBox.innerHTML = `<li class="empty-feed">
+              <p>Qui compariranno le librerie vicine. Per ora nessuna ha pubblicato volumi.</p></li>`;
           }
-        }
-
-        if (likedBox) {
-          likedBox.removeAttribute('aria-busy');
-          if (likedRes.status === 'rejected') {
-            likedBox.innerHTML = unavailable;
-          } else if (likedRes.value.data.length) {
-            UI.renderBooksGrid(likedBox, likedRes.value.data);
-          } else {
-            likedBox.innerHTML = `<div class="empty-feed">
-              <p>Non hai ancora preferiti. Premi il <strong>cuore</strong> su un volume
-              per salvarlo ed essere avvisato quando un titolo in prestito torna disponibile.</p>
-              <a href="explore.html" class="btn btn--ghost">Cerca volumi</a>
-            </div>`;
-          }
+        } catch (_err) {
+          storiesBox.removeAttribute('aria-busy');
+          storiesBox.innerHTML = `<li>${offline}</li>`;
         }
       }
+
+      /* La richiesta parte una volta per sessione; se il browser non da' la
+         posizione resta l'invito a usarla o a impostarla nel profilo */
+      const POSITION_ASKED = 'lookup-position-asked';
+      async function askBrowserPosition({ fromButton = false } = {}) {
+        const hint = document.getElementById('for-you-position');
+        let asked = false;
+        try {
+          asked = !!sessionStorage.getItem(POSITION_ASKED);
+          sessionStorage.setItem(POSITION_ASKED, '1');
+        } catch (_) {
+          /* archiviazione non disponibile: si chiede ogni volta */
+        }
+        if (asked && !fromButton) {
+          hint.hidden = false;
+          return;
+        }
+        try {
+          await window.LB_UI.requestBrowserPosition();
+        } catch (err) {
+          hint.hidden = false;
+          if (fromButton) UI.toast(err.message, 'error');
+          return;
+        }
+        hint.hidden = true;
+        await loadStories();
+        startForYou();
+      }
+      document
+        .getElementById('for-you-use-position')
+        .addEventListener('click', () => askBrowserPosition({ fromButton: true }));
       renderPersonalizedHome();
 
       /* ----- Reazione al toggle di autenticazione -----
@@ -609,12 +709,15 @@
          ripopolate le sezioni personalizzate. ----- */
       document.addEventListener('auth:change', () => {
         updateGreeting();
-        renderNearby();
-        renderRecentUpdates();
-        renderPersonalizedHome();
+        if (window.LB_UI.currentUser()) {
+          renderPersonalizedHome();
+        } else {
+          renderNearby();
+          renderFeatured();
+        }
       });
 
-      /* Effetto "ripple" sui CTA grandi (Inizia a scambiare, Esplora
+      /* Effetto "ripple" sui CTA grandi (Iscriviti gratis, Esplora
          la mappa, e i CTA della sezione "Come funziona"). Si attiva
          al click con un'animazione concentrica sul punto premuto. */
       document.querySelectorAll('.btn--lg').forEach(btn => {

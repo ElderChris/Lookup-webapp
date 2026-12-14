@@ -13,6 +13,7 @@
 // =============================================================================
 
 import { requireUserId } from '../lib/authHelpers.js';
+import { coverUrls } from '../lib/covers.js';
 
 // -----------------------------------------------------------------------------
 // Helper: DTO
@@ -25,6 +26,7 @@ function userSummaryDto(u) {
     username: u.username,
     displayName: u.displayName,
     avatarUrl: u.avatarUrl,
+    avatarIcon: u.avatarIcon ?? null,
     accountType: u.accountType,
   };
 }
@@ -35,7 +37,7 @@ function notificationDto(n) {
     type: n.type,
     message: n.message,
     actor: userSummaryDto(n.actor),
-    book: n.book ? { id: n.book.id, title: n.book.title, coverUrl: n.book.coverUrl } : null,
+    book: n.book ? { id: n.book.id, title: n.book.title, ...coverUrls(n.book.coverKey) } : null,
     loanId: n.loanId ?? null,
     createdAt: n.createdAt,
     readAt: n.readAt,
@@ -45,9 +47,16 @@ function notificationDto(n) {
 
 const NOTIFICATION_INCLUDE = {
   actor: {
-    select: { id: true, username: true, displayName: true, avatarUrl: true, accountType: true },
+    select: {
+      id: true,
+      username: true,
+      displayName: true,
+      avatarUrl: true,
+      avatarIcon: true,
+      accountType: true,
+    },
   },
-  book: { select: { id: true, title: true, coverUrl: true } },
+  book: { select: { id: true, title: true, coverKey: true } },
 };
 
 // -----------------------------------------------------------------------------

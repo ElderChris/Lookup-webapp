@@ -17,6 +17,10 @@
 // Helpers
 // -----------------------------------------------------------------------------
 
+import { UNCONFIRMED_WHERE } from '../lib/accountStatus.js';
+import { getCurrentUserId } from '../lib/authHelpers.js';
+import { coverUrls } from '../lib/covers.js';
+
 function userSummaryDto(u) {
   if (!u) return null;
   return {
@@ -26,6 +30,7 @@ function userSummaryDto(u) {
     city: u.publicCity ?? null,
     accountType: u.accountType,
     avatarUrl: u.avatarUrl,
+    avatarIcon: u.avatarIcon ?? null,
   };
 }
 
@@ -76,13 +81,17 @@ export default async function statsRoutes(fastify) {
           properties: {
             limit: { type: 'integer', minimum: 1, maximum: 50, default: 10 },
             days: { type: 'integer', minimum: 1, maximum: 90, default: 7 },
+            // Posizione di chi guarda (facoltativa): con questa ogni volume
+            // ha la distanza dalla posizione pubblica del proprietario
+            lat: { type: 'number', minimum: -90, maximum: 90 },
+            lng: { type: 'number', minimum: -180, maximum: 180 },
           },
           additionalProperties: false,
         },
       },
     },
     async (request) => {
-      const { limit, days } = request.query;
+      const { limit, days, lat, lng } = request.query;
       const since = new Date(Date.now() - days * 24 * 3600 * 1000);
 
       // Carica tutti i libri attivi con counts aggregati dalle relazioni
@@ -97,6 +106,7 @@ export default async function statsRoutes(fastify) {
               publicCity: true,
               accountType: true,
               avatarUrl: true,
+              avatarIcon: true,
             },
           },
           categories: {
@@ -165,15 +175,44 @@ export default async function statsRoutes(fastify) {
       // Riordina per finalScore decrescente (dopo penalty)
       selected.sort((a, b) => b.finalScore - a.finalScore);
 
+      // Distanze solo per i volumi scelti, con la posizione indicata
+      const distanceKm = new Map();
+      const ownerIds = [...new Set(selected.map((s) => s.book.ownerId))];
+      if (lat != null && lng != null && ownerIds.length) {
+        const rows = await fastify.prisma.$queryRaw`
+          SELECT id, ST_Distance(
+              public_location,
+              ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography
+            ) / 1000.0 AS km
+          FROM users WHERE id = ANY(${ownerIds}) AND public_location IS NOT NULL`;
+        for (const r of rows) distanceKm.set(r.id, Number(r.km));
+      }
+
       return {
         windowDays: days,
         data: selected.map((s) => ({
           id: s.book.id,
           title: s.book.title,
           author: s.book.author,
-          coverUrl: s.book.coverUrl,
+          // isbn e categories come nelle altre schede dei volumi: servono alla
+          // copertina di Open Library e all'etichetta del genere
+          isbn: s.book.isbn,
+          ...coverUrls(s.book.coverKey),
           available: s.book.available,
           owner: userSummaryDto(s.book.owner),
+          ...(lat != null && lng != null
+            ? {
+                distanceMeters: distanceKm.has(s.book.ownerId)
+                  ? Math.round(distanceKm.get(s.book.ownerId) * 1000)
+                  : null,
+              }
+            : {}),
+          categories: s.book.categories.map((bc) => ({
+            id: bc.category.id,
+            name: bc.category.name,
+            slug: bc.category.slug,
+            isPrimary: true,
+          })),
           primaryCategory: s.primaryCategoryId
             ? { id: s.primaryCategoryId, name: s.primaryCategoryName }
             : null,
@@ -247,7 +286,8 @@ export default async function statsRoutes(fastify) {
           u.display_name AS "displayName",
           u.username,
           u.account_type AS "accountType",
-          u.avatar_url AS "avatarUrl"
+          u.avatar_url AS "avatarUrl",
+          u.avatar_icon AS "avatarIcon"
         FROM weekly w
         JOIN top_users tu ON tu.user_id = w.user_id
         JOIN users u ON u.id = w.user_id
@@ -268,6 +308,7 @@ export default async function statsRoutes(fastify) {
             displayName: r.displayName,
             accountType: r.accountType,
             avatarUrl: r.avatarUrl,
+            avatarIcon: r.avatarIcon ?? null,
             total: Number(r.userTotal),
             weeksMap: new Map(),
           });
@@ -291,6 +332,7 @@ export default async function statsRoutes(fastify) {
           displayName: u.displayName,
           accountType: u.accountType,
           avatarUrl: u.avatarUrl,
+          avatarIcon: u.avatarIcon ?? null,
           total: u.total,
           weeks: weekLabels.map((label) => ({ week: label, count: u.weeksMap.get(label) || 0 })),
         }));
@@ -339,6 +381,7 @@ export default async function statsRoutes(fastify) {
             u.public_city AS city,
             u.account_type,
             u.avatar_url,
+            u.avatar_icon,
             (
               SELECT COUNT(*) FROM loan_requests lr
               WHERE lr.requester_id = u.id OR lr.lender_id = u.id
@@ -375,6 +418,7 @@ export default async function statsRoutes(fastify) {
           city: r.city,
           accountType: r.account_type,
           avatarUrl: r.avatar_url,
+          avatarIcon: r.avatar_icon ?? null,
           metrics: {
             loanCount: r.loan_count,
             reviewCount: r.review_count,
@@ -470,9 +514,11 @@ export default async function statsRoutes(fastify) {
         usersPending,
         usersSuspended,
         usersDeleted,
+        usersBanned,
         totalBooks,
         booksAvailable,
         totalPosts,
+        downloadsAgg,
         totalReviews,
         totalFollows,
         totalLikes,
@@ -482,13 +528,16 @@ export default async function statsRoutes(fastify) {
         fastify.prisma.user.count(),
         fastify.prisma.user.count({ where: { accountType: 'person' } }),
         fastify.prisma.user.count({ where: { accountType: 'organization' } }),
-        fastify.prisma.user.count({ where: { status: 'active' } }),
-        fastify.prisma.user.count({ where: { status: 'pending' } }),
+        // Stessi criteri dei filtri dell'elenco utenti dell'amministrazione
+        fastify.prisma.user.count({ where: { status: 'active', emailVerified: true } }),
+        fastify.prisma.user.count({ where: UNCONFIRMED_WHERE }),
         fastify.prisma.user.count({ where: { status: 'suspended' } }),
         fastify.prisma.user.count({ where: { status: 'deleted' } }),
+        fastify.prisma.user.count({ where: { status: 'banned' } }),
         fastify.prisma.book.count(),
         fastify.prisma.book.count({ where: { available: true } }),
-        fastify.prisma.post.count(),
+        fastify.prisma.post.count({ where: { status: 'active' } }),
+        fastify.prisma.catalogDownloadDay.aggregate({ _sum: { count: true } }),
         fastify.prisma.review.count(),
         fastify.prisma.follow.count(),
         fastify.prisma.like.count(),
@@ -521,12 +570,15 @@ export default async function statsRoutes(fastify) {
           pending: usersPending,
           suspended: usersSuspended,
           deleted: usersDeleted,
+          banned: usersBanned,
         },
         totalBooks,
         booksAvailable,
         totalLoans,
         loansByStatus,
         totalPosts,
+        // Cataloghi delle librerie scaricati (CSV e versione da stampare)
+        totalDownloads: downloadsAgg._sum.count || 0,
         totalReviews,
         totalFollows,
         totalLikes,
@@ -669,8 +721,14 @@ export default async function statsRoutes(fastify) {
     async (request, reply) => {
       const { id } = request.params;
       const { days = 30 } = request.query;
-      const book = await fastify.prisma.book.findUnique({ where: { id }, select: { id: true } });
-      if (!book)
+      const book = await fastify.prisma.book.findUnique({
+        where: { id },
+        select: { id: true, ownerId: true, status: true },
+      });
+      // Volumi pubblicati per tutti; nascosti o ritirati solo per il proprietario
+      const visible =
+        book && (book.status === 'active' || (await getCurrentUserId(request)) === book.ownerId);
+      if (!visible)
         return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Libro non trovato' } });
 
       const now = new Date();
@@ -780,10 +838,10 @@ export default async function statsRoutes(fastify) {
           SELECT
             (SELECT COUNT(*) FROM books WHERE status = 'active' AND owner_id IN (SELECT id FROM users WHERE status = 'active'))::int AS "totalBooks",
             (SELECT COUNT(*) FROM users WHERE status = 'active' AND role <> 'admin')::int AS "totalUsers",
-            (SELECT COUNT(*) FROM users WHERE status = 'active' AND role <> 'admin'
-               AND library_role = 'curator')::int AS "curatorsCount",
-            (SELECT COUNT(*) FROM users WHERE status = 'active' AND role <> 'admin'
-               AND library_role = 'borrower')::int AS "borrowersCount",
+            (SELECT COUNT(*) FROM users u WHERE status = 'active' AND role <> 'admin'
+               AND EXISTS (SELECT 1 FROM books b WHERE b.owner_id = u.id AND b.status = 'active'))::int AS "withBooksCount",
+            (SELECT COUNT(*) FROM users u WHERE status = 'active' AND role <> 'admin'
+               AND NOT EXISTS (SELECT 1 FROM books b WHERE b.owner_id = u.id AND b.status = 'active'))::int AS "withoutBooksCount",
             (SELECT COUNT(*) FROM loan_requests)::int AS "totalLoans",
             (SELECT COUNT(*) FROM loan_requests WHERE status = 'returned')::int AS "completedLoans",
             (SELECT COUNT(*) FROM loan_requests
@@ -792,7 +850,9 @@ export default async function statsRoutes(fastify) {
             (SELECT ROUND(AVG(rating)::numeric, 2) FROM reviews)::float AS "avgRating",
             (SELECT COUNT(*) FROM loan_messages)::int AS "totalMessages",
             (SELECT COUNT(*) FROM notifications)::int AS "totalNotifications",
-            (SELECT COALESCE(SUM(view_count), 0) FROM books WHERE status = 'active' AND owner_id IN (SELECT id FROM users WHERE status = 'active'))::int AS "totalViews"
+            (SELECT COALESCE(SUM(view_count), 0) FROM books WHERE status = 'active' AND owner_id IN (SELECT id FROM users WHERE status = 'active'))::int AS "totalViews",
+            (SELECT COALESCE(SUM(count), 0) FROM catalog_download_days
+               WHERE owner_id IN (SELECT id FROM users WHERE status = 'active'))::int AS "totalDownloads"
         `),
         // 12 settimane (da lunedi'), la corrente compresa
         q(`
@@ -811,7 +871,9 @@ export default async function statsRoutes(fastify) {
             (SELECT COUNT(*) FROM reviews r
                WHERE r.created_at >= w AND r.created_at < w + interval '1 week')::int AS reviews,
             (SELECT COUNT(*) FROM loan_messages m
-               WHERE m.created_at >= w AND m.created_at < w + interval '1 week')::int AS messages
+               WHERE m.created_at >= w AND m.created_at < w + interval '1 week')::int AS messages,
+            (SELECT COALESCE(SUM(d.count), 0) FROM catalog_download_days d
+               WHERE d.day >= w::date AND d.day < (w + interval '1 week')::date)::int AS downloads
           FROM weeks ORDER BY w
         `),
         // Libri per macro-area (un libro conta una volta per macro-area)

@@ -7,7 +7,11 @@
 
 import { z } from 'zod';
 import {
-  IntId, IsoDateTime, PaginationQuery, PaginatedResponse, UserSummaryDto,
+  IntId,
+  IsoDateTime,
+  PaginationQuery,
+  PaginatedResponse,
+  UserSummaryDto,
 } from './common.js';
 
 // -----------------------------------------------------------------------------
@@ -67,8 +71,8 @@ const BookRefDto = z.object({
 export const LoanDto = z.object({
   id: IntId,
   status: LoanStatus,
-  role: LoanRole,                  // ruolo del chiamante autenticato
-  message: z.string().nullable(),  // messaggio iniziale del requester
+  role: LoanRole, // ruolo del chiamante autenticato
+  message: z.string().nullable(), // messaggio iniziale del requester
   rejectReason: z.string().nullable(), // motivazione del rifiuto (lender)
   requestedAt: IsoDateTime,
   confirmedAt: IsoDateTime.nullable(),

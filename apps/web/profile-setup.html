@@ -10,8 +10,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lookup" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
 
-  <title>Personalizza il tuo profilo — Lookup</title>
+  <title>Profilo e account — Lookup</title>
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/auth-hint.js"></script>
   <!-- Leaflet per scegliere la posizione sulla mappa -->
@@ -24,16 +26,31 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
         <span class="site-logo__mark" aria-hidden="true"></span>
-        <span>Lookup</span>
+        <span class="site-logo__text">Lookup</span>
       </a>
+      <!-- Ricerca nel catalogo (in tutte le pagine): porta a Esplora con
+           ?q=; «Generi» apre le macro-aree (UI.initSiteSearch) -->
+      <form class="site-search" role="search" action="explore.html" method="get" aria-label="Cerca nel catalogo">
+        <div class="site-search__genres">
+          <button type="button" class="site-search__genres-btn" aria-expanded="false" aria-controls="site-search-genres">Generi</button>
+          <div class="site-search__menu" id="site-search-genres" hidden></div>
+        </div>
+        <label class="site-search__field">
+          <svg class="site-search__lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/></svg>
+          <span class="sr-only">Cerca titolo, autore, ISBN o comune</span>
+          <input type="search" name="q" id="site-search-q" placeholder="Cerca titolo, autore, ISBN o comune"
+                 autocomplete="off" enterkeyhint="search" maxlength="200" />
+        </label>
+        <button type="submit" class="site-search__go">Cerca</button>
+      </form>
       <button class="nav-toggle" aria-label="Apri menu" aria-expanded="false">☰</button>
             <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
-        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa" title="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
-        <a href="stats.html" class="nav-icon" aria-label="Statistiche" title="Statistiche"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 V10"/><path d="M10 20 V4"/><path d="M16 20 V13"/><path d="M22 20 V7"/><path d="M3 20 H23"/></svg></a>
-        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat" title="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
-        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume" title="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="favorites.html" class="auth-only nav-icon" aria-label="I tuoi preferiti"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
         <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
       </nav>
     </div>
@@ -42,14 +59,15 @@
   <main id="main">
 
     <section class="section container">
-      <span class="eyebrow">crea e personalizza</span>
+      <p class="studio__crumb"><a href="profile.html">← Impostazioni</a></p>
+      <span class="eyebrow">Impostazioni</span>
       <h1 style="font-size: 2.75rem; margin-bottom: 1rem;">
-        La tua <em style="color: var(--color-burgundy);">scrivania</em> di lettore
+        Profilo e <em style="color: var(--color-burgundy);">account</em>
       </h1>
       <p style="max-width: 60ch; color: var(--color-ink-soft); margin-bottom: 2rem;">
-        Costruisci un profilo che parli per te. Scegli un'identità visiva, un
-        tema cromatico e il modo in cui i tuoi libri appariranno agli altri
-        lettori. Tutto è modificabile in ogni momento; nulla è scolpito nella pietra.
+        Nome, descrizione, posizione e sicurezza dell'account. L'aspetto della tua
+        libreria (sfondo, disposizione dei volumi, icona, volumi consigliati) si
+        sceglie sulla libreria stessa, che fa da anteprima.
       </p>
 
       <div class="profile-builder">
@@ -59,8 +77,11 @@
           <div class="profile-preview__label">Anteprima del profilo</div>
           <div class="profile-preview__avatar" id="preview-avatar">L</div>
           <h2 class="profile-preview__name" id="preview-name">Lettore Anonimo</h2>
-          <p class="profile-preview__motto" id="preview-motto">«il tuo motto apparirà qui»</p>
 
+          <div class="profile-preview__stat">
+            <span>Tipo di account</span>
+            <strong id="preview-type">Persona</strong>
+          </div>
           <div class="profile-preview__stat">
             <span>Volumi pubblicati</span>
             <strong id="preview-books">0</strong>
@@ -69,19 +90,15 @@
             <span>Visualizzazioni</span>
             <strong id="preview-views">0</strong>
           </div>
-          <div class="profile-preview__stat">
-            <span>Tema scelto</span>
-            <strong id="preview-theme">Classico</strong>
-          </div>
-          <div class="profile-preview__stat">
-            <span>Visualizzazione</span>
-            <strong id="preview-view">Griglia</strong>
-          </div>
 
           <div style="margin-top: var(--sp-5); display: flex; gap: var(--sp-2); flex-wrap: wrap;">
             <button class="btn btn--primary btn--small" id="save-btn">Salva modifiche</button>
-            <a href="profile.html" class="btn btn--ghost btn--small">Vai al profilo</a>
+            <a href="profile.html" class="btn btn--ghost btn--small">Vai alle impostazioni</a>
           </div>
+          <!-- Solo persone: avvio della trasformazione in ente -->
+          <p class="profile-preview__switch" id="org-switch" hidden>
+            Rappresenti un ente? <a href="diventa-ente.html">Trasforma il profilo</a>
+          </p>
         </aside>
 
         <!-- ============ COLONNA DESTRA: SEZIONI ============ -->
@@ -102,200 +119,91 @@
               </div>
 
               <div class="form__group">
-                <label class="form__label" for="motto">Motto / Citazione (facoltativo)</label>
-                <input type="text" id="motto" name="motto"
-                       class="form__input" maxlength="120"
-                       placeholder='es. "Un libro è un sogno che tieni in mano"' />
-                <span class="form__help">Apparirà sotto il tuo nome nel profilo pubblico.</span>
+                <label class="form__label" for="bio">Biografia *</label>
+                <textarea id="bio" name="bio" class="form__textarea"
+                          required minlength="5" maxlength="500"
+                          placeholder="I tuoi interessi di lettura, gli autori preferiti, i generi che ami collezionare…"></textarea>
+                <span class="form__help">Tra 5 e 500 caratteri.</span>
               </div>
 
               <div class="form__group">
-                <label class="form__label" for="bio">Biografia *</label>
-                <textarea id="bio" name="bio" class="form__textarea"
-                          required minlength="20" maxlength="500"
-                          placeholder="I tuoi interessi di lettura, gli autori preferiti, i generi che ami collezionare…"></textarea>
-                <span class="form__help">Tra 20 e 500 caratteri.</span>
-              </div>
-
-              <div class="form__row">
-                <div class="form__group">
-                  <label class="form__label" for="city">Città / Quartiere *</label>
-                  <input type="text" id="city" name="city"
-                         class="form__input" required minlength="2" maxlength="150"
-                         placeholder="Napoli, Vomero" />
-                </div>
-                <div class="form__group">
-                  <label class="form__label" for="email-pub">Email visibile?</label>
-                  <select id="email-pub" name="email_visible" class="form__select">
-                    <option value="false">No, mantieni nascosta</option>
-                    <option value="true">Sì, mostrala sul profilo</option>
-                  </select>
-                </div>
+                <label class="form__label" for="city">Città / Quartiere *</label>
+                <input type="text" id="city" name="city"
+                       class="form__input" required minlength="2" maxlength="150"
+                       placeholder="Napoli, Vomero" />
+                <span class="form__help">L'email dell'account resta privata: non è mai mostrata agli altri utenti.</span>
               </div>
             </form>
           </section>
 
-          <!-- =========== Avatar =========== -->
-          <section class="builder-section" aria-labelledby="sec-avatar">
-            <h3 id="sec-avatar">Avatar</h3>
+          <!-- =========== Dati dell'ente (solo account ente) =========== -->
+          <section class="builder-section" aria-labelledby="sec-org" id="org-section" hidden>
+            <h3 id="sec-org">Dati dell'ente</h3>
             <p class="builder-section__lead">
-              Scegli come rappresentarti visivamente. Un'iniziale del tuo nome o
-              un simbolo tipografico.
+              Compaiono nella pagina pubblica dell'ente, nella scheda «Informazioni».
             </p>
-
-            <div class="choice-group" role="radiogroup" aria-label="Stile dell'avatar">
-              <label class="choice-card">
-                <input type="radio" name="avatar_style" value="initials" checked />
-                <span class="choice-card__icon">A</span>
-                <span class="choice-card__title">Iniziale</span>
-                <span class="choice-card__desc">prima lettera del nome</span>
-              </label>
-              <label class="choice-card">
-                <input type="radio" name="avatar_style" value="symbol" />
-                <span class="choice-card__icon">§</span>
-                <span class="choice-card__title">Simbolo</span>
-                <span class="choice-card__desc">un glifo tipografico</span>
-              </label>
-            </div>
-
-            <!-- Selettore simbolo (visibile solo se avatar_style = symbol) -->
-            <div class="form__group" id="symbol-picker" style="margin-top: var(--sp-5); display: none;">
-              <label class="form__label">Scegli un simbolo</label>
-              <div style="display: flex; gap: var(--sp-2); flex-wrap: wrap;">
-                <!-- Una serie di simboli ispirati alla tradizione tipografica -->
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="§" checked />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">§</span>
-                </label>
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="¶" />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">¶</span>
-                </label>
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="❦" />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">❦</span>
-                </label>
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="✦" />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">✦</span>
-                </label>
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="❧" />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">❧</span>
-                </label>
-                <label class="choice-card" style="flex: 0 0 auto; min-width: 60px; padding: var(--sp-3);">
-                  <input type="radio" name="avatar_symbol" value="∴" />
-                  <span class="choice-card__icon" style="margin-bottom: 0;">∴</span>
-                </label>
+            <form class="form" id="org-form" novalidate>
+              <div class="form__group">
+                <label class="form__label" for="org-legal-name">Denominazione ufficiale *</label>
+                <input type="text" id="org-legal-name" name="legal_name" class="form__input"
+                       required maxlength="200" autocomplete="off" />
               </div>
-            </div>
+              <div class="form__row">
+                <div class="form__group">
+                  <label class="form__label" for="org-category">Categoria di ente *</label>
+                  <select id="org-category" name="org_category" class="form__select" required></select>
+                </div>
+                <div class="form__group">
+                  <label class="form__label" for="org-contact">Referente *</label>
+                  <input type="text" id="org-contact" name="contact_person" class="form__input"
+                         required maxlength="120" autocomplete="off" />
+                </div>
+              </div>
+              <div class="form__row">
+                <div class="form__group">
+                  <label class="form__label" for="org-website">Sito web</label>
+                  <input type="url" id="org-website" name="website" class="form__input"
+                         maxlength="300" placeholder="https://…" autocomplete="url" />
+                </div>
+                <div class="form__group">
+                  <label class="form__label" for="org-phone">Telefono pubblico</label>
+                  <input type="tel" id="org-phone" name="public_phone" class="form__input"
+                         maxlength="30" autocomplete="off" />
+                </div>
+              </div>
+              <div class="form__group">
+                <label class="form__label" for="org-email">Email pubblica dell'ente</label>
+                <input type="email" id="org-email" name="public_email" class="form__input"
+                       maxlength="255" autocomplete="off" />
+                <span class="form__help">Facoltativa, visibile a tutti: usa un indirizzo dell'ente, non quello di accesso.</span>
+              </div>
+              <div class="form__group">
+                <label class="form__label" for="org-address">Indirizzo pubblico *</label>
+                <input type="text" id="org-address" name="public_address" class="form__input"
+                       required maxlength="200" autocomplete="off" />
+              </div>
+              <div class="form__group">
+                <label class="form__label" for="org-hours">Orari di apertura *</label>
+                <input type="text" id="org-hours" name="opening_hours" class="form__input"
+                       required maxlength="200" autocomplete="off"
+                       placeholder="Es. Lun–Ven 10:00–18:00 · Sab 10:00–13:00" />
+              </div>
+            </form>
           </section>
 
-          <!-- =========== Tema cromatico =========== -->
-          <section class="builder-section" aria-labelledby="sec-theme">
-            <h3 id="sec-theme">Tema cromatico</h3>
+          <!-- =========== Aspetto della libreria =========== -->
+          <!-- Sfondo, disposizione dei volumi, icona e consigliati si scelgono
+               sulla pagina della libreria, con l'anteprima dal vivo -->
+          <section class="builder-section" aria-labelledby="sec-look">
+            <h3 id="sec-look">Aspetto della libreria</h3>
             <p class="builder-section__lead">
-              Quattro palette ispirate alla tradizione editoriale. Il tema scelto
-              colora i dettagli del tuo profilo (avatar, intestazioni, link).
+              Sfondo della pagina, disposizione e ordine dei volumi, icona del profilo e
+              fino a tre volumi consigliati: si scelgono sulla pagina della tua libreria,
+              vedendo subito il risultato.
             </p>
-
-            <div class="theme-swatches" role="radiogroup" aria-label="Tema cromatico">
-              <label class="theme-swatch" style="background: linear-gradient(135deg, #7a1e2b, #b08840);">
-                <input type="radio" name="theme" value="classic" checked />
-                <span class="theme-swatch__name">Classico</span>
-                <span class="theme-swatch__desc">bordeaux e oro</span>
-              </label>
-              <label class="theme-swatch" style="background: linear-gradient(135deg, #5a141f, #3d342e);">
-                <input type="radio" name="theme" value="bordeaux" />
-                <span class="theme-swatch__name">Bordeaux</span>
-                <span class="theme-swatch__desc">rosso profondo</span>
-              </label>
-              <label class="theme-swatch" style="background: linear-gradient(135deg, #6e7a5a, #b08840);">
-                <input type="radio" name="theme" value="sage" />
-                <span class="theme-swatch__name">Salvia</span>
-                <span class="theme-swatch__desc">verde e oro</span>
-              </label>
-              <label class="theme-swatch" style="background: linear-gradient(135deg, #1a1512, #6e7a5a);">
-                <input type="radio" name="theme" value="midnight" />
-                <span class="theme-swatch__name">Notturno</span>
-                <span class="theme-swatch__desc">scuro</span>
-              </label>
-            </div>
-          </section>
-
-          <!-- =========== Visualizzazione libreria =========== -->
-          <section class="builder-section" aria-labelledby="sec-view">
-            <h3 id="sec-view">Modalità di visualizzazione della libreria</h3>
-            <p class="builder-section__lead">
-              Quattro modi diversi di mostrare i tuoi volumi. Scegli quello più coerente
-              con il carattere della tua collezione.
-            </p>
-
-            <div class="choice-group" role="radiogroup" aria-label="Modalità di visualizzazione libreria">
-              <label class="choice-card">
-                <input type="radio" name="view_mode" value="grid" checked />
-                <span class="choice-card__icon">▦</span>
-                <span class="choice-card__title">Griglia</span>
-                <span class="choice-card__desc">copertine in colonne</span>
-              </label>
-              <label class="choice-card">
-                <input type="radio" name="view_mode" value="list" />
-                <span class="choice-card__icon">≡</span>
-                <span class="choice-card__title">Elenco</span>
-                <span class="choice-card__desc">una riga per libro</span>
-              </label>
-              <label class="choice-card">
-                <input type="radio" name="view_mode" value="shelf" />
-                <span class="choice-card__icon">▮▮▮</span>
-                <span class="choice-card__title">Scaffale</span>
-                <span class="choice-card__desc">dorsi in fila</span>
-              </label>
-              <label class="choice-card">
-                <input type="radio" name="view_mode" value="timeline" />
-                <span class="choice-card__icon">┃</span>
-                <span class="choice-card__title">Cronologia</span>
-                <span class="choice-card__desc">per anno di pubblicazione</span>
-              </label>
-            </div>
-
-            <!-- =========== Decorazione della copertina ===========
-                 15 grafiche minimali (5 pattern + 5 icone + 5 glifi
-                 tipografici) selezionabili come copertina della propria
-                 libreria. La selezione viene salvata nelle preferenze (coverDesign)
-                 e si applica a tutte le anteprime e card nearby. -->
-            <div class="form__group" style="margin-top: var(--sp-6);">
-              <label class="form__label">Decorazione della libreria</label>
-              <p style="font-size: var(--fs-xs); color: var(--color-ink-soft); margin: 0 0 var(--sp-3);">
-                Scegli la grafica della copertina della tua libreria. Patterns, icone o glifi tipografici — 15 alternative tra cui scegliere.
-              </p>
-              <div id="cover-picker" class="cover-picker" role="radiogroup" aria-label="Decorazione della copertina"></div>
-            </div>
-
-            <div class="form__group" style="margin-top: var(--sp-5);">
-              <label class="form__label" for="sort-by">Ordinamento predefinito</label>
-              <select id="sort-by" name="sort_by" class="form__select">
-                <option value="recent">Più recente prima</option>
-                <option value="title">Titolo (A → Z)</option>
-                <option value="author">Autore (A → Z)</option>
-                <option value="year">Anno di pubblicazione</option>
-              </select>
-            </div>
-
-            <!-- ANTEPRIMA DAL VIVO della modalità di visualizzazione -->
-            <div style="margin-top: var(--sp-6);">
-              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--sp-3);">
-                <h4 style="font-family: var(--font-display); font-size: 1.2rem; margin: 0; color: var(--color-ink);">
-                  Anteprima dal vivo
-                </h4>
-                <span style="font-size: var(--fs-xs); color: var(--color-ink-soft); font-style: italic;">
-                  così appariranno i tuoi libri
-                </span>
-              </div>
-              <div id="library-preview"
-                   style="border: 1px dashed var(--color-line); padding: var(--sp-4); border-radius: var(--radius); background: var(--color-paper-dark);">
-                <!-- Renderizzato dinamicamente in base a view_mode -->
-              </div>
-            </div>
+            <a class="btn btn--ghost" id="customize-link" href="library.html" hidden>
+              <span aria-hidden="true">✎</span> Scegli l'aspetto della libreria
+            </a>
           </section>
 
           <!-- =========== Posizione =========== -->
@@ -416,7 +324,7 @@
               <p class="form__help" style="margin-bottom: var(--sp-3);">
                 Cancella definitivamente account, profilo, volumi, prestiti e chat,
                 recensioni e post. Non si può annullare: se vuoi conservare una copia
-                dei tuoi dati, scaricala prima dal tuo profilo («Scarica i miei dati»).
+                dei tuoi dati, scaricala prima dalle impostazioni, scheda «Preferenze» («Scarica i miei dati»).
               </p>
               <form class="form" id="delete-account-form" novalidate style="max-width: 480px;">
                 <div class="form__group">
@@ -446,9 +354,10 @@
     <section class="install-app-section" id="install-section-profile" aria-labelledby="install-title-profile">
       <h2 class="install-app-section__title" id="install-title-profile">Sei da browser? Installa l'app</h2>
       <p class="install-app-section__desc">
-        Lookup si può usare come app nativa: aggiungi l'icona alla schermata
-        Home del tuo dispositivo, riceverai le notifiche in tempo reale e
-        potrai consultare la tua libreria anche offline.
+        Lookup si può usare come un'app: aggiungi l'icona alla schermata
+        Home del tuo dispositivo e si apre a tutto schermo. Le notifiche
+        arrivano in tempo reale mentre Lookup è aperto; senza rete le pagine
+        lo segnalano, perché i dati restano solo sul server.
       </p>
       <button type="button" class="btn btn--primary install-app-section__cta" id="install-btn-profile">
         Installa l'app
@@ -475,12 +384,13 @@
         <h4>Esplora</h4>
         <a href="explore.html">Mappa dei libri</a>
         <a href="stats.html">Statistiche</a>
+        <a href="favorites.html" class="auth-only">I tuoi preferiti</a>
         <a href="loans.html" class="auth-only">I miei prestiti</a>
       </div>
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -488,6 +398,7 @@
         <h4>Informazioni</h4>
         <a href="privacy.html">Informativa sulla privacy</a>
         <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
       </div>
       <div class="site-footer__colophon">
         <span>© 2026 Lookup</span>
@@ -571,17 +482,19 @@
         document.getElementById('location-map').innerHTML =
           '<p style="padding: 1rem;">Mappa non disponibile: controlla la connessione.</p>';
       }
+      // Il segnaposto mostra il punto scelto; non e' un comando
+      const LOCATION_MARKER = { interactive: false, keyboard: false, alt: 'Posizione della libreria' };
       function setLocation(lat, lng) {
         myLocation = lat == null ? null : { lat: +lat.toFixed(6), lng: +lng.toFixed(6) };
         locationChanged = true;
         if (locationMap) {
           if (locationMarker) { locationMarker.remove(); locationMarker = null; }
-          if (myLocation) locationMarker = L.marker([myLocation.lat, myLocation.lng]).addTo(locationMap);
+          if (myLocation) locationMarker = L.marker([myLocation.lat, myLocation.lng], LOCATION_MARKER).addTo(locationMap);
         }
         paintLocationCaption();
       }
       if (myLocation && locationMap) {
-        locationMarker = L.marker([myLocation.lat, myLocation.lng]).addTo(locationMap);
+        locationMarker = L.marker([myLocation.lat, myLocation.lng], LOCATION_MARKER).addTo(locationMap);
       }
       paintLocationCaption();
 
@@ -608,196 +521,64 @@
 
       /* ----- Pre-popolamento dei campi con i valori esistenti ----- */
       document.getElementById('display-name').value = currentUser.displayName || '';
-      document.getElementById('motto').value         = prefs.motto || '';
       document.getElementById('bio').value           = currentUser.bio || '';
       document.getElementById('city').value          = currentUser.city || '';
-      document.getElementById('email-pub').value     = String(prefs.showEmail);
 
-      // Scelte a pulsanti: stile dell'avatar, tema, modalità di visualizzazione
-      function setRadio(name, value) {
-        const r = document.querySelector(`input[name="${name}"][value="${value}"]`);
-        if (r) r.checked = true;
-      }
-      setRadio('avatar_style', prefs.avatarStyle);
-      setRadio('avatar_symbol', prefs.avatarSymbol);
-      setRadio('theme',        prefs.theme);
-      setRadio('view_mode',    prefs.viewMode);
-      document.getElementById('sort-by').value = prefs.sortBy;
+      // Dati dell'ente: solo per gli account ente, modificabili dopo l'iscrizione
+      const isOrg = currentUser.accountType === 'organization';
+      const orgForm = document.getElementById('org-form');
+      document.getElementById('preview-type').textContent = isOrg ? 'Ente' : 'Persona';
 
-      /* ----- Picker delle 15 grafiche cover -----
-         Renderizza una griglia di anteprime: ciascuna mostra il design
-         in miniatura con i colori del tema scelto. Click → seleziona. */
-      const picker = document.getElementById('cover-picker');
-      const defaultCover = window.LB_UI.isOrganization(currentUser) ? 'i-shelf' : 'g-section';
-      let selectedCover = prefs.coverDesign || defaultCover;
-      const initialLetter = (currentUser.displayName || currentUser.username || 'A').trim()[0].toUpperCase();
-      function paintCoverPicker() {
-        const themeClass = `cover--${prefs.theme || 'classic'}`;
-        picker.innerHTML = LIBRARY_COVER_DESIGNS.map(d => `
-          <button type="button" role="radio"
-                  class="cover-picker__item ${themeClass} ${d.key === selectedCover ? 'is-selected' : ''}"
-                  data-key="${d.key}" title="${d.name}" aria-checked="${d.key === selectedCover}">
-            <svg viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice"
-                 xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              ${d.render({ letter: initialLetter })}
-            </svg>
-            <span class="cover-picker__caption">${d.name}</span>
-          </button>`).join('');
-        picker.querySelectorAll('.cover-picker__item').forEach(btn => {
-          btn.addEventListener('click', () => {
-            selectedCover = btn.dataset.key;
-            paintCoverPicker();
-          });
+      // Il link compare solo con l'indirizzo della propria libreria
+      const customizeLink = document.getElementById('customize-link');
+      customizeLink.href = `library.html?id=${encodeURIComponent(userId)}&aspetto=1`;
+      customizeLink.hidden = false;
+      document.getElementById('org-switch').hidden = isOrg || !!currentUser.isAdmin;
+      if (isOrg) {
+        document.getElementById('org-section').hidden = false;
+        const orgCat = document.getElementById('org-category');
+        Object.entries(window.LB_UI.ORG_CATEGORIES).forEach(([key, label]) => {
+          orgCat.add(new Option(label, key));
         });
+        const org = myProfile?.organizationProfile || {};
+        document.getElementById('org-legal-name').value = org.legalName || '';
+        orgCat.value = window.LB_UI.ORG_CATEGORIES[org.orgCategory] ? org.orgCategory : 'altro';
+        document.getElementById('org-contact').value = org.contactPerson || '';
+        document.getElementById('org-website').value = org.website || '';
+        document.getElementById('org-phone').value = org.publicPhone || '';
+        document.getElementById('org-email').value = org.publicEmail || '';
+        document.getElementById('org-address').value = org.publicAddress || '';
+        document.getElementById('org-hours').value = org.openingHours || '';
       }
-      paintCoverPicker();
-      // re-disegna se cambia il tema cromatico (per coerenza visiva)
-      document.querySelectorAll('input[name="theme"]').forEach(r =>
-        r.addEventListener('change', () => { prefs.theme = r.value; paintCoverPicker(); }));
 
       /* ----- Validazione live sul form identità ----- */
+      if (isOrg) UI.attachLiveValidation(orgForm);
       UI.attachLiveValidation(document.getElementById('identity-form'), {
         bio: (v) => {
           const len = v.trim().length;
-          if (len < 20) return `Ancora ${20 - len} caratteri al minimo richiesto.`;
+          if (len < 5) return `Ancora ${5 - len} caratteri al minimo richiesto.`;
           if (len > 500) return 'Massimo 500 caratteri.';
           return true;
         }
       });
 
-      /* ----- Etichette leggibili per l'anteprima ----- */
-      const themeLabels = {
-        classic: 'Classico',  bordeaux: 'Bordeaux',
-        sage:    'Salvia',    midnight: 'Notturno'
-      };
-      const viewLabels = {
-        grid: 'Griglia',  list: 'Elenco',
-        shelf: 'Scaffale', timeline: 'Cronologia'
-      };
-
-      const themeColors = {
-        classic:  ['#7a1e2b', '#b08840'],
-        bordeaux: ['#5a141f', '#3d342e'],
-        sage:     ['#6e7a5a', '#b08840'],
-        midnight: ['#1a1512', '#6e7a5a']
-      };
-
       /* ----- Aggiornamento anteprima ---------------------------------
-         Ogni cambiamento dei campi rinfresca il pannello sinistro
-         e l'anteprima della libreria in tempo reale. */
+         Nome, avatar (foto, icona o iniziale nel colore della libreria) e
+         numeri reali dell'utente. */
       function updatePreview() {
         const name  = document.getElementById('display-name').value || 'Lettore Anonimo';
-        const motto = document.getElementById('motto').value;
-        const theme = document.querySelector('input[name="theme"]:checked').value;
-        const viewMode = document.querySelector('input[name="view_mode"]:checked').value;
-        const avatarStyle = document.querySelector('input[name="avatar_style"]:checked').value;
-        const symbol = document.querySelector('input[name="avatar_symbol"]:checked')?.value || '§';
-
-        // Avatar
         const avatar = document.getElementById('preview-avatar');
-        avatar.textContent = avatarStyle === 'initials'
-          ? name.trim()[0].toUpperCase()
-          : symbol;
-        const [c1, c2] = themeColors[theme];
-        avatar.style.background = `linear-gradient(135deg, ${c1}, ${c2})`;
-
-        // Testo
+        avatar.innerHTML = window.LB_UI.avatarInner({
+          displayName: name,
+          avatarUrl: myProfile.avatarUrl,
+          avatarIcon: myProfile.avatarIcon,
+          accountType: currentUser.accountType,
+        }, { imgClass: 'profile-preview__img' });
+        avatar.className = `profile-preview__avatar cover--${prefs.theme || 'classic'}`;
         document.getElementById('preview-name').textContent = name;
-        document.getElementById('preview-motto').textContent =
-          motto ? `«${motto}»` : '«il tuo motto apparirà qui»';
-        document.getElementById('preview-theme').textContent = themeLabels[theme];
-        document.getElementById('preview-view').textContent  = viewLabels[viewMode];
-
-        // Statistiche reali dell'utente (libri caricati all'avvio)
         document.getElementById('preview-books').textContent = userBooks.length;
         document.getElementById('preview-views').textContent =
           userBooks.reduce((s, b) => s + (b.viewCount || 0), 0).toLocaleString('it-IT');
-
-        // Mostra/nascondi selettore simbolo
-        document.getElementById('symbol-picker').style.display =
-          avatarStyle === 'symbol' ? 'block' : 'none';
-
-        // Anteprima della libreria nella modalità scelta
-        renderLibraryPreview(viewMode, userBooks);
-      }
-
-      /** Renderizza l'anteprima della libreria nella modalità scelta
-          (BookDto del server; copertine come nella pagina della libreria) */
-      function renderLibraryPreview(mode, books) {
-        const container = document.getElementById('library-preview');
-
-        if (!books.length) {
-          container.innerHTML = `<p style="color: var(--color-ink-soft); font-style: italic; text-align: center; padding: var(--sp-4);">
-            Non hai ancora pubblicato libri. Aggiungi i tuoi primi volumi per vedere l'anteprima.
-          </p>`;
-          return;
-        }
-
-        const esc = (v) => UI._escapeHtml(v);
-        const cover = (b) => window.LB_UI.bookCoverGradient(b);
-        const genre = (b) => window.LB_UI.bookCategory(b)?.name || '';
-        // Limita a 6 libri di anteprima
-        const sample = books.slice(0, 6);
-
-        switch (mode) {
-
-          case 'grid':
-            container.innerHTML = `<div class="books-grid">
-              ${sample.map(b => `
-                <div class="book-card">
-                  <div class="book-card__cover book-card__cover--placeholder"
-                       style="background: ${cover(b)};">${esc(b.title)}</div>
-                  <span class="book-card__category">${esc(genre(b))}</span>
-                  <h3 class="book-card__title">${esc(b.title)}</h3>
-                  <p class="book-card__author">${esc(b.author)}${b.year ? `, ${b.year}` : ''}</p>
-                </div>`).join('')}
-            </div>`;
-            break;
-
-          case 'list':
-            container.innerHTML = `<div class="books-list">
-              ${sample.map(b => `
-                <div class="books-list__item">
-                  <div class="books-list__cover" style="background: ${cover(b)};">
-                    ${esc(b.title.split(' ').slice(0, 2).join(' '))}
-                  </div>
-                  <div class="books-list__main">
-                    <h4>${esc(b.title)}</h4>
-                    <span>${[b.author, b.year, genre(b)].filter(Boolean).map(esc).join(' · ')}</span>
-                  </div>
-                  <div class="books-list__meta">
-                    ${b.viewCount || 0} visualizzazioni<br/>
-                    <small>${esc(b.condition || '')}</small>
-                  </div>
-                </div>`).join('')}
-            </div>`;
-            break;
-
-          case 'shelf':
-            container.innerHTML = `<div class="books-shelf">
-              ${sample.map(b => `
-                <div class="books-shelf__book"
-                     style="background: ${cover(b)};"
-                     title="${esc(b.title)} — ${esc(b.author)}">
-                  ${esc(b.title)}
-                </div>`).join('')}
-            </div>`;
-            break;
-
-          case 'timeline': {
-            // Ordine cronologico dal più antico al più recente
-            const sorted = [...sample].sort((a, b) => (a.year || 0) - (b.year || 0));
-            container.innerHTML = `<div class="books-timeline">
-              ${sorted.map(b => `
-                <div class="books-timeline__item">
-                  <div class="books-timeline__year">${b.year || '—'}</div>
-                  <div class="books-timeline__title">${esc(b.title)}</div>
-                  <div class="books-timeline__author">${esc(b.author)}${genre(b) ? ` — ${esc(genre(b))}` : ''}</div>
-                </div>`).join('')}
-            </div>`;
-            break;
-          }
-        }
       }
 
       /* ----- Listeners ----- */
@@ -818,7 +599,13 @@
           f.classList.add('touched');
           f.dispatchEvent(new Event('blur'));
         });
-        if (!identityForm.checkValidity()) {
+        if (isOrg) {
+          orgForm.querySelectorAll('input, select').forEach((f) => {
+            f.classList.add('touched');
+            f.dispatchEvent(new Event('blur'));
+          });
+        }
+        if (!identityForm.checkValidity() || (isOrg && !orgForm.checkValidity())) {
           UI.toast('Correggi i campi evidenziati prima di salvare.', 'error');
           return;
         }
@@ -827,30 +614,34 @@
         const bio = document.getElementById('bio').value.trim();
         const city = document.getElementById('city').value.trim();
 
-        const newPrefs = {
-          viewMode: document.querySelector('input[name="view_mode"]:checked').value,
-          theme: document.querySelector('input[name="theme"]:checked').value,
-          avatarStyle: document.querySelector('input[name="avatar_style"]:checked').value,
-          avatarSymbol: document.querySelector('input[name="avatar_symbol"]:checked')?.value || '§',
-          coverDesign: selectedCover,
-          motto: document.getElementById('motto').value.trim() || null,
-          sortBy: document.getElementById('sort-by').value,
-          showEmail: document.getElementById('email-pub').value === 'true',
-        };
-
         // Salvataggio sul server: profilo e preferenze
         const saveBtn = document.getElementById('save-btn');
         saveBtn.disabled = true;
         try {
           // Livello di privacy sempre; coordinate solo se cambiate
-          const profilePatch = { displayName, bio, city, locationPrecision: selectedPrecision() };
+          const profilePatch = {
+            displayName, bio, city, locationPrecision: selectedPrecision(),
+          };
+          if (isOrg) {
+            // Facoltativi vuoti = cancellati (null); obbligatori controllati sopra
+            const val = (id) => document.getElementById(id).value.trim();
+            profilePatch.organization = {
+              legalName: val('org-legal-name'),
+              orgCategory: document.getElementById('org-category').value,
+              contactPerson: val('org-contact'),
+              website: val('org-website') || null,
+              publicPhone: val('org-phone') || null,
+              publicEmail: val('org-email') || null,
+              publicAddress: val('org-address'),
+              openingHours: val('org-hours'),
+            };
+          }
           if (locationChanged) {
             profilePatch.lat = myLocation ? myLocation.lat : null;
             profilePatch.lng = myLocation ? myLocation.lng : null;
           }
           await window.LB_API.users.updateMe(profilePatch);
           locationChanged = false;
-          await window.LB_API.prefs.updateMe(newPrefs);
           // Nome nella barra di navigazione aggiornato subito
           await window.LB_UI.refreshCurrentUser();
           if (UI._refreshAvatar) UI._refreshAvatar();

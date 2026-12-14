@@ -6,8 +6,13 @@
 
 import { z } from 'zod';
 import {
-  UserId, IsoDateTime, NullableUrl, PaginatedResponse,
-  AccountType, UserStatus, UserSummaryDto,
+  UserId,
+  IsoDateTime,
+  NullableUrl,
+  PaginatedResponse,
+  AccountType,
+  UserStatus,
+  UserSummaryDto,
 } from './common.js';
 
 // -----------------------------------------------------------------------------
@@ -44,46 +49,73 @@ export const OrganizationProfileDto = z.object({
 });
 
 /** Body per patchare il proprio org profile (solo owner) */
-export const UpdateOrgProfileBody = z.object({
-  legalName: z.string().min(1).max(200).optional(),
-  orgCategory: OrgCategory.optional(),
-  contactPerson: z.string().max(120).nullable().optional(),
-  website: z.string().max(300).nullable().optional(),
-  publicEmail: z.email().max(255).nullable().optional(),
-  publicPhone: z.string().max(30).nullable().optional(),
-  publicAddress: z.string().max(200).nullable().optional(),
-  openingHours: z.string().max(2000).nullable().optional(),
-}).strict();
+export const UpdateOrgProfileBody = z
+  .object({
+    legalName: z.string().min(1).max(200).optional(),
+    orgCategory: OrgCategory.optional(),
+    contactPerson: z.string().max(120).nullable().optional(),
+    website: z.string().max(300).nullable().optional(),
+    publicEmail: z.email().max(255).nullable().optional(),
+    publicPhone: z.string().max(30).nullable().optional(),
+    publicAddress: z.string().max(200).nullable().optional(),
+    openingHours: z.string().max(2000).nullable().optional(),
+  })
+  .strict();
 
 // -----------------------------------------------------------------------------
 // User preferences
 // -----------------------------------------------------------------------------
 
 /** DTO letto dal backend (allineato al modello Prisma UserPreference) */
+// tufo, marmo, mattoni, intonaco e catalog (schedario): solo per gli enti
+const Background = z.enum([
+  'carta',
+  'quaderno',
+  'legno',
+  'damasco',
+  'mappa',
+  'lino',
+  'tufo',
+  'marmo',
+  'mattoni',
+  'intonaco',
+]);
+const ViewMode = z.enum(['grid', 'shelf', 'showcase', 'catalog']);
+
 export const UserPreferencesDto = z.object({
   userId: UserId,
-  viewMode: z.enum(['grid', 'list']).default('grid'),
-  theme: z.enum(['classic', 'bordeaux', 'verde', 'notturno']).default('classic'),
-  avatarStyle: z.enum(['initials', 'symbol', 'photo']).default('initials'),
-  avatarSymbol: z.string().max(8).nullable(),
-  motto: z.string().max(120).nullable(),
+  viewMode: ViewMode.default('grid'),
+  // Colore della copertina: ricavato dallo sfondo, non si sceglie
+  theme: z.enum(['classic', 'bordeaux', 'sage', 'midnight']).default('classic'),
+  background: Background.default('carta'),
   sortBy: z.enum(['recent', 'title', 'author', 'year']).default('recent'),
-  coverDesign: z.string().max(40).nullable(),
-  showEmail: z.boolean().default(false),
   updatedAt: IsoDateTime,
 });
 
 /** Body per patchare le proprie preferenze */
-export const UpdatePrefsBody = z.object({
-  viewMode: z.enum(['grid', 'list']).optional(),
-  theme: z.enum(['classic', 'bordeaux', 'verde', 'notturno']).optional(),
-  avatarStyle: z.enum(['initials', 'symbol', 'photo']).optional(),
-  avatarSymbol: z.string().max(8).nullable().optional(),
-  motto: z.string().max(120).nullable().optional(),
-  sortBy: z.enum(['recent', 'title', 'author', 'year']).optional(),
-  coverDesign: z.string().max(40).nullable().optional(),
-  showEmail: z.boolean().optional(),
-}).strict();
+export const UpdatePrefsBody = z
+  .object({
+    viewMode: ViewMode.optional(),
+    background: Background.optional(),
+    sortBy: z.enum(['recent', 'title', 'author', 'year']).optional(),
+  })
+  .strict();
+
+/** Body dei volumi consigliati (fino a 3) */
+export const UpdatePicksBody = z
+  .object({
+    picks: z
+      .array(
+        z
+          .object({
+            bookId: z.number().int().positive(),
+            note: z.string().max(160).nullable().optional(),
+          })
+          .strict()
+      )
+      .max(3),
+  })
+  .strict();
 
 // -----------------------------------------------------------------------------
 // DTO: User
@@ -183,7 +215,15 @@ export const LibraryDataDto = z.object({
     reviewsReceivedCount: z.number().int().nonnegative(),
     avgRatingReceived: z.number().min(0).max(5).nullable(),
   }),
-  isFollowing: z.boolean().nullable(),  // null se guest, altrimenti se il current user segue questo utente
+  isFollowing: z.boolean().nullable(), // null se guest, altrimenti se il current user segue questo utente
+  // «Consigliati da…»: fino a 3 volumi con una breve descrizione
+  picks: z.array(
+    z.object({
+      position: z.number().int().min(1).max(3),
+      note: z.string().nullable(),
+      book: z.any(),
+    })
+  ),
 });
 
 // -----------------------------------------------------------------------------
@@ -202,7 +242,7 @@ export const UserExportDto = z.object({
   email: z.string(),
   orgProfile: OrganizationProfileDto.nullable(),
   prefs: UserPreferencesDto.nullable(),
-  books: z.array(z.any()),           // libri posseduti (full record)
+  books: z.array(z.any()), // libri posseduti (full record)
   loansAsRequester: z.array(z.any()),
   loansAsLender: z.array(z.any()),
   posts: z.array(z.any()),
@@ -212,5 +252,5 @@ export const UserExportDto = z.object({
     following: z.array(UserSummaryDto),
     followers: z.array(UserSummaryDto),
   }),
-  likes: z.array(z.number().int()),  // book ids liked
+  likes: z.array(z.number().int()), // book ids liked
 });

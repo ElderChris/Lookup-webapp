@@ -10,6 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lookup" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
 
   <title>Statistiche — Lookup</title>
   <link rel="stylesheet" href="css/styles.css" />
@@ -24,16 +26,31 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
         <span class="site-logo__mark" aria-hidden="true"></span>
-        <span>Lookup</span>
+        <span class="site-logo__text">Lookup</span>
       </a>
+      <!-- Ricerca nel catalogo (in tutte le pagine): porta a Esplora con
+           ?q=; «Generi» apre le macro-aree (UI.initSiteSearch) -->
+      <form class="site-search" role="search" action="explore.html" method="get" aria-label="Cerca nel catalogo">
+        <div class="site-search__genres">
+          <button type="button" class="site-search__genres-btn" aria-expanded="false" aria-controls="site-search-genres">Generi</button>
+          <div class="site-search__menu" id="site-search-genres" hidden></div>
+        </div>
+        <label class="site-search__field">
+          <svg class="site-search__lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/></svg>
+          <span class="sr-only">Cerca titolo, autore, ISBN o comune</span>
+          <input type="search" name="q" id="site-search-q" placeholder="Cerca titolo, autore, ISBN o comune"
+                 autocomplete="off" enterkeyhint="search" maxlength="200" />
+        </label>
+        <button type="submit" class="site-search__go">Cerca</button>
+      </form>
       <button class="nav-toggle" aria-label="Apri menu" aria-expanded="false">☰</button>
       <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
-        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa" title="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
-        <a href="stats.html" class="nav-icon" aria-label="Statistiche" title="Statistiche"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 V10"/><path d="M10 20 V4"/><path d="M16 20 V13"/><path d="M22 20 V7"/><path d="M3 20 H23"/></svg></a>
-        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat" title="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
-        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume" title="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="favorites.html" class="auth-only nav-icon" aria-label="I tuoi preferiti"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
         <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
       </nav>
     </div>
@@ -44,13 +61,13 @@
     <section class="section container stats-page">
       <span class="eyebrow">cruscotto</span>
       <h1 class="stats-page__title">
-        Statistiche <em style="color: var(--color-burgundy);">in tempo reale</em>
+        Statistiche <em style="color: var(--color-burgundy);">della comunità</em>
       </h1>
       <p class="stats-page__lede">
-        Tutto quello che sta succedendo su Lookup, calcolato
-        in tempo reale dai dati persistenti della piattaforma.
-        Visualizzazioni, prestiti, recensioni e interazioni sono tracciati
-        come eventi timestampati: le timeline che vedi qui sotto riflettono
+        Tutto quello che sta succedendo su Lookup, calcolato dai dati
+        della piattaforma e aggiornato ogni pochi minuti: volumi, prestiti,
+        recensioni, messaggi e «mi piace» con la loro data, visualizzazioni
+        contate per giorno in forma anonima. Le timeline qui sotto riflettono
         attività vera, non valori simulati.
       </p>
 
@@ -68,20 +85,22 @@
       </div>
       <p class="stats-section-lede">
         Aggrega tutte le interazioni significative degli utenti: libri pubblicati,
-        richieste di prestito avviate, recensioni scritte, messaggi inviati in chat.
+        richieste di prestito avviate, recensioni scritte, messaggi inviati in chat,
+        cataloghi delle librerie scaricati.
         I picchi indicano le settimane più vive della piattaforma.
       </p>
       <div class="chart-wrap">
-        <canvas id="chart-activity" role="img" aria-label="Grafico attività ultime 12 settimane"></canvas>
+        <canvas id="chart-activity" role="img" aria-label="Attività per settimana nelle ultime 12 settimane: i dati sono nella tabella sotto"></canvas>
       </div>
+      <div id="chart-activity-data"></div>
 
       <!-- ============= SEZIONE 4: GENERI E INTERSEZIONI ============= -->
       <div class="stats-section-head">
-        <h2>Distribuzione per genere BISAC</h2>
-        <span class="stats-tag stats-tag--real">multi-tag reale</span>
+        <h2>Distribuzione per genere</h2>
+        <span class="stats-tag stats-tag--real">più generi per volume</span>
       </div>
       <p class="stats-section-lede">
-        Ogni volume porta 2–3 etichette BISAC (standard internazionale). Il
+        Ogni volume ha uno o più generi. Il
         sunburst gerarchico mostra macro-generi (anello esterno) e sotto-generi
         (anello interno); la matrice sotto rende esplicite le
         <strong>intersezioni</strong>: quante volte due macro-generi compaiono
@@ -89,11 +108,13 @@
       </p>
       <div class="stats-genre-grid">
         <div class="chart-wrap chart-wrap--square">
-          <canvas id="chart-sunburst" role="img" aria-label="Sunburst gerarchia BISAC"></canvas>
+          <canvas id="chart-sunburst" role="img" aria-label="Volumi per macro-genere e sotto-genere: i dati sono nella tabella sotto"></canvas>
         </div>
-        <div class="cooccurrence-matrix-wrap">
-          <h3 style="font-size: 1rem; margin: 0 0 .75rem;">Matrice di co-occorrenza</h3>
-          <div id="cooccurrence-matrix" role="table" aria-label="Matrice di co-occorrenza dei generi"></div>
+        <div id="chart-sunburst-data"></div>
+        <!-- Scorre in orizzontale su schermi stretti: raggiungibile da tastiera -->
+        <div class="cooccurrence-matrix-wrap" tabindex="0" role="region" aria-labelledby="cooccurrence-title">
+          <h3 id="cooccurrence-title" style="font-size: 1rem; margin: 0 0 .75rem;">Matrice di co-occorrenza</h3>
+          <div id="cooccurrence-matrix"></div>
           <p class="cooccurrence-legend">
             <span class="cooccurrence-swatch cooccurrence-swatch--0"></span> 0
             <span class="cooccurrence-swatch cooccurrence-swatch--low"></span> basso
@@ -125,28 +146,42 @@
         completati × 3 + recensioni × 2 + libri + follower), prestiti completati,
         recensioni scritte, e altre.
       </p>
-      <div class="top-users-tabs" role="tablist" aria-label="Ranking utenti">
-        <button type="button" class="top-users-tab is-active" data-tab="score">Punteggio</button>
-        <button type="button" class="top-users-tab" data-tab="loans">Prestiti</button>
-        <button type="button" class="top-users-tab" data-tab="reviews">Recensioni</button>
-        <button type="button" class="top-users-tab" data-tab="books">Volumi</button>
-        <button type="button" class="top-users-tab" data-tab="followers">Follower</button>
+      <div class="top-users-tabs" role="group" aria-label="Classifica degli utenti per">
+        <button type="button" class="top-users-tab is-active" data-tab="score" aria-pressed="true">Punteggio</button>
+        <button type="button" class="top-users-tab" data-tab="loans" aria-pressed="false">Prestiti</button>
+        <button type="button" class="top-users-tab" data-tab="reviews" aria-pressed="false">Recensioni</button>
+        <button type="button" class="top-users-tab" data-tab="books" aria-pressed="false">Volumi</button>
+        <button type="button" class="top-users-tab" data-tab="followers" aria-pressed="false">Follower</button>
       </div>
       <div class="top-users-list" id="top-users-list"></div>
 
       <!-- grafico timeline creativo (ridgeline) dei top 10 utenti -->
       <div class="ridgeline-section">
         <h3 class="ridgeline-section__title">
-          Cronache dei più attivi <span class="ridgeline-section__sub">— ultimi 12 mesi</span>
+          Cronache dei più attivi <span class="ridgeline-section__sub">— ultimi 6 mesi</span>
         </h3>
         <p class="ridgeline-section__lede">
           Una <em>strofa visiva</em> per ciascuno dei dieci utenti più attivi:
-          ogni linea racconta le sue settimane di lavoro nelle librerie diffuse
-          — pubblicazioni, prestiti, recensioni, messaggi — sovrapposte come
-          tracce in una partitura.
+          ogni linea racconta le sue settimane nelle librerie diffuse
+          — post pubblicati, richieste di prestito, recensioni scritte —
+          sovrapposte come tracce in una partitura.
         </p>
         <div id="ridgeline-canvas-wrap"></div>
+        <div id="ridgeline-data"></div>
       </div>
+
+      <!-- ============= DESTINATARI ATTIVI (Reg. UE 2022/2065, art. 24) ============= -->
+      <div class="stats-section-head" id="destinatari-attivi">
+        <h2>Destinatari attivi</h2>
+        <span class="stats-tag stats-tag--real">Regolamento UE 2022/2065</span>
+      </div>
+      <p class="stats-section-lede">
+        Media mensile degli account che hanno usato Lookup negli ultimi sei mesi conclusi.
+        Contiamo un account una volta al mese, quando lo usa con l'accesso fatto; i
+        visitatori senza account non sono contati, per non seguirli con cookie: il dato è
+        quindi una stima per difetto.
+      </p>
+      <div id="active-recipients" aria-live="polite"></div>
 
     </section>
 
@@ -164,12 +199,13 @@
         <h4>Esplora</h4>
         <a href="explore.html">Mappa dei libri</a>
         <a href="stats.html">Statistiche</a>
+        <a href="favorites.html" class="auth-only">I tuoi preferiti</a>
         <a href="loans.html" class="auth-only">I miei prestiti</a>
       </div>
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -177,6 +213,7 @@
         <h4>Informazioni</h4>
         <a href="privacy.html">Informativa sulla privacy</a>
         <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
       </div>
       <div class="site-footer__colophon">
         <span>© 2026 Lookup</span>
@@ -206,38 +243,44 @@
 
       // ============= 1. INDICATORI =============
       const real = overview.kpi;
+      const w = window.LB_UI.countWord;
       document.getElementById('real-kpi-grid').innerHTML = `
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalBooks}</div>
-          <div class="kpi-card__lbl">volumi pubblicati</div>
+          <div class="kpi-card__lbl">${w(real.totalBooks, 'volume pubblicato', 'volumi pubblicati')}</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalUsers}</div>
-          <div class="kpi-card__lbl">utenti registrati</div>
-          <div class="kpi-card__sub">${real.curatorsCount} curatori · ${real.borrowersCount} lettori</div>
+          <div class="kpi-card__lbl">${w(real.totalUsers, 'utente registrato', 'utenti registrati')}</div>
+          <div class="kpi-card__sub">${real.withBooksCount} con volumi · ${real.withoutBooksCount} senza volumi</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalLoans}</div>
-          <div class="kpi-card__lbl">prestiti totali</div>
-          <div class="kpi-card__sub">${real.completedLoans} conclusi · ${real.activeLoans} in corso</div>
+          <div class="kpi-card__lbl">${w(real.totalLoans, 'prestito in totale', 'prestiti totali')}</div>
+          <div class="kpi-card__sub">${real.completedLoans} ${w(real.completedLoans, 'concluso', 'conclusi')} · ${real.activeLoans} in corso</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalReviews}</div>
-          <div class="kpi-card__lbl">recensioni scritte</div>
+          <div class="kpi-card__lbl">${w(real.totalReviews, 'recensione scritta', 'recensioni scritte')}</div>
           ${real.avgRating ? `<div class="kpi-card__sub">media ★ ${real.avgRating}</div>` : ''}
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalMessages}</div>
-          <div class="kpi-card__lbl">messaggi in chat</div>
+          <div class="kpi-card__lbl">${w(real.totalMessages, 'messaggio in chat', 'messaggi in chat')}</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalNotifications}</div>
-          <div class="kpi-card__lbl">notifiche emesse</div>
+          <div class="kpi-card__lbl">${w(real.totalNotifications, 'notifica emessa', 'notifiche emesse')}</div>
         </div>
         <div class="kpi-card kpi-card--real">
           <div class="kpi-card__num">${real.totalViews.toLocaleString('it-IT')}</div>
-          <div class="kpi-card__lbl">visualizzazioni libri</div>
+          <div class="kpi-card__lbl">${w(real.totalViews, 'visualizzazione di libri', 'visualizzazioni libri')}</div>
           <div class="kpi-card__sub">media ${real.avgViewsPerBook} per libro</div>
+        </div>
+        <div class="kpi-card kpi-card--real">
+          <div class="kpi-card__num">${real.totalDownloads.toLocaleString('it-IT')}</div>
+          <div class="kpi-card__lbl">${w(real.totalDownloads, 'catalogo scaricato', 'cataloghi scaricati')}</div>
+          <div class="kpi-card__sub">CSV e versioni da stampare</div>
         </div>
       `;
 
@@ -249,6 +292,11 @@
         const d = new Date(ms);
         return d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
       };
+      document.getElementById('chart-activity-data').innerHTML = UI.chartDataTable({
+        caption: 'Attività per settimana',
+        columns: ['Settimana dal', 'Libri pubblicati', 'Prestiti avviati', 'Recensioni', 'Messaggi', 'Cataloghi scaricati'],
+        rows: timeline.map((b) => [fmtWeek(b.weekStart), b.books, b.loans, b.reviews, b.messages, b.downloads]),
+      });
       const ctx1 = document.getElementById('chart-activity');
       if (ctx1 && window.Chart) {
         new Chart(ctx1, {
@@ -263,7 +311,9 @@
               { label: 'Recensioni scritte', data: timeline.map(b => b.reviews),
                 backgroundColor: '#6e7a5a', stack: 'a' },
               { label: 'Messaggi inviati', data: timeline.map(b => b.messages),
-                backgroundColor: '#3d342e', stack: 'a' }
+                backgroundColor: '#3d342e', stack: 'a' },
+              { label: 'Cataloghi scaricati', data: timeline.map(b => b.downloads),
+                backgroundColor: '#9d4651', stack: 'a' }
             ]
           },
           options: {
@@ -282,6 +332,11 @@
 
       // ============= 4. SUNBURST + MATRICE =============
       const bisac = overview.hierarchy;
+      document.getElementById('chart-sunburst-data').innerHTML = UI.chartDataTable({
+        caption: 'Volumi per genere',
+        columns: ['Macro-genere', 'Volumi', 'Sotto-generi'],
+        rows: bisac.map((m) => [m.name, m.count, m.children.map((c) => `${c.name} (${c.count})`).join(', ') || '—']),
+      });
       const ctx2 = document.getElementById('chart-sunburst');
       if (ctx2 && window.Chart) {
         // Sunburst implementato come doppio doughnut nidificato (Chart.js
@@ -356,6 +411,12 @@
         if (isDiag) return `rgba(122, 30, 43, ${0.15 + intensity * 0.75})`;
         return `rgba(176, 136, 64, ${0.10 + intensity * 0.70})`;
       };
+      // Testo chiaro sulle celle bordeaux piu' scure, scuro sulle altre:
+      // contrasto almeno 4.5:1 in tutti i casi
+      const textFor = (val, isDiag) => {
+        const intensity = maxVal > 0 ? val / maxVal : 0;
+        return isDiag && 0.15 + intensity * 0.75 > 0.5 ? 'var(--color-paper)' : 'var(--color-ink)';
+      };
       // Abbrevia i nomi per i header
       const abbr = name => name.replace('Letteratura per ragazzi', 'Ragazzi')
                               .replace('Arte e fotografia', 'Arte')
@@ -365,16 +426,17 @@
                               .slice(0, 12);
       const tbl = document.createElement('table');
       tbl.className = 'cooccurrence-matrix__table';
-      let html = '<thead><tr><th></th>' + macros.map(m => `<th><span title="${m}">${abbr(m)}</span></th>`).join('') + '</tr></thead><tbody>';
+      let html = '<caption class="sr-only">Volumi che hanno insieme due macro-generi; sulla diagonale il totale del genere</caption>'
+        + '<thead><tr><td></td>' + macros.map(m => `<th scope="col"><span title="${esc(m)}">${esc(abbr(m))}</span></th>`).join('') + '</tr></thead><tbody>';
       macros.forEach(m1 => {
-        html += `<tr><th><span title="${m1}">${abbr(m1)}</span></th>`;
+        html += `<tr><th scope="row"><span title="${esc(m1)}">${esc(abbr(m1))}</span></th>`;
         macros.forEach(m2 => {
           const v = coocc.matrix[m1][m2];
           const isDiag = m1 === m2;
           const titleTxt = isDiag
             ? `${m1}: ${v} libri totali`
             : `${m1} ∩ ${m2}: ${v} libri condivisi`;
-          html += `<td style="background:${colorFor(v, isDiag)}" title="${titleTxt}">${v || ''}</td>`;
+          html += `<td style="background:${colorFor(v, isDiag)}; color:${textFor(v, isDiag)}" title="${esc(titleTxt)}">${v || ''}</td>`;
         });
         html += '</tr>';
       });
@@ -560,13 +622,17 @@
       renderUserList('score');
       document.querySelectorAll('.top-users-tab').forEach(btn => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.top-users-tab').forEach(b => b.classList.remove('is-active'));
+          document.querySelectorAll('.top-users-tab').forEach(b => {
+            b.classList.remove('is-active');
+            b.setAttribute('aria-pressed', 'false');
+          });
           btn.classList.add('is-active');
+          btn.setAttribute('aria-pressed', 'true');
           renderUserList(btn.dataset.tab);
         });
       });
 
-      /* click su top-user-item → menu di conferma "Vai al profilo?"
+      /* click su top-user-item → menu di conferma "Vai alla libreria?"
          Apre un popover ancorato vicino all'elemento cliccato, così non
          si interrompe bruscamente il flow di esplorazione delle statistiche. */
       document.getElementById('top-users-list').addEventListener('click', (e) => {
@@ -585,7 +651,7 @@
             <p>Vuoi visitare la libreria di <strong>${esc(userName)}</strong>?</p>
             <div class="user-confirm-popover__actions">
               <button type="button" class="btn btn--ghost btn--small" data-confirm-cancel>Annulla</button>
-              <a href="library.html?id=${userId}" class="btn btn--primary btn--small">Vai al profilo</a>
+              <a href="library.html?id=${userId}" class="btn btn--primary btn--small">Vai alla libreria</a>
             </div>
           </div>`;
         item.appendChild(popover);
@@ -735,17 +801,69 @@
                   text-anchor="middle" fill="currentColor">${lbl}</text>`;
         });
 
+        document.getElementById('ridgeline-data').innerHTML = UI.chartDataTable({
+          caption: 'Attività settimanale dei dieci utenti più attivi',
+          columns: ['Utente', 'Attività in 26 settimane', 'Settimana più attiva'],
+          rows: data.users.map((u) => {
+            const best = u.weeks.indexOf(Math.max(...u.weeks));
+            return [u.name, u.total, u.weeks[best] ? `${data.labels[best] || `settimana ${best + 1}`} (${u.weeks[best]})` : '—'];
+          }),
+        });
         wrap.innerHTML = `
-          <div class="ridgeline-svg-wrap">
+          <div class="ridgeline-svg-wrap" tabindex="0" role="region" aria-label="Grafico dell'attività dei più attivi (scorre in orizzontale)">
             <svg viewBox="0 0 ${WIDTH} ${totalH}" xmlns="http://www.w3.org/2000/svg"
                  class="ridgeline-svg" role="img"
-                 aria-label="Ridgeline dei top 10 utenti per attività settimanale">
+                 aria-label="Attività settimanale dei dieci utenti più attivi: i dati sono nella tabella sotto">
               ${svgRows}
               ${svgLabels}
             </svg>
           </div>`;
       }
 
+    });
+  </script>
+  <script>
+    // Destinatari attivi: dato indipendente dal resto della pagina
+    document.addEventListener('DOMContentLoaded', async () => {
+      const box = document.getElementById('active-recipients');
+      const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio',
+        'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+      const monthName = (ym) => {
+        const [y, m] = ym.split('-').map(Number);
+        return `${MONTHS[m - 1]} ${y}`;
+      };
+      let data;
+      try {
+        data = await window.LB_API.dsa.activeRecipients();
+      } catch (err) {
+        console.debug(`[stats] destinatari attivi non caricati: ${err.code || err.message}`);
+        box.innerHTML = '<p class="stats-section-lede">Dato non disponibile in questo momento.</p>';
+        return;
+      }
+      const n = (v) => Number(v).toLocaleString('it-IT');
+      const current = data.currentMonth;
+      if (data.average == null) {
+        box.innerHTML = `<p class="stats-section-lede">La raccolta è iniziata a ${monthName(data.since || current.month)}:
+          la media sarà disponibile alla fine del primo mese intero. Nel mese in corso, finora,
+          <strong>${n(current.count)}</strong> ${current.count === 1 ? 'account attivo' : 'account attivi'}.</p>`;
+        return;
+      }
+      const rows = data.months
+        .map((m) => `<tr><th scope="row">${monthName(m.month)}</th><td>${n(m.count)}</td></tr>`)
+        .join('');
+      box.innerHTML = `
+        <div class="stats-kpi-grid">
+          <div class="kpi-card kpi-card--real">
+            <div class="kpi-card__num">${n(data.average)}</div>
+            <div class="kpi-card__lbl">destinatari attivi al mese, in media</div>
+            <div class="kpi-card__sub">su ${data.months.length} ${data.months.length === 1 ? 'mese' : 'mesi'} · ${n(current.count)} nel mese in corso, finora</div>
+          </div>
+        </div>
+        <table class="data-table active-recipients__table">
+          <caption class="sr-only">Account attivi per mese</caption>
+          <thead><tr><th scope="col">Mese</th><th scope="col">Account attivi</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
     });
   </script>
 

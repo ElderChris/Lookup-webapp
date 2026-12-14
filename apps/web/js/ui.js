@@ -13,7 +13,12 @@
    - Init: initMobileNav, highlightActiveNav, initAuthToggle, etc.
    ============================================================================= */
 
-import { LOAN_STATUS_LABEL, LOAN_STATUS_HINT, LOAN_STATUS_ORDER } from './loanStatus.js';
+import {
+  LOAN_STATUS_LABEL,
+  LOAN_STATUS_HINT,
+  LOAN_STATUS_HINT_LENDER,
+  LOAN_STATUS_ORDER,
+} from './loanStatus.js';
 
 export const UI = {
   /* =============================================================
@@ -70,7 +75,10 @@ export const UI = {
       else state = 'empty';
       stars.push(this._starSVG(state));
     }
-    const avgLbl = showAverage && r > 0 ? `<span class="stars__avg">${r.toFixed(1)}</span>` : '';
+    const avgLbl =
+      showAverage && r > 0
+        ? `<span class="stars__avg">${r.toFixed(1).replace('.', ',')}</span>`
+        : '';
     const countLbl =
       count !== undefined && count !== null
         ? `<span class="stars__count">${
@@ -112,9 +120,7 @@ export const UI = {
   _reviewCard(r, person, { lead = '', href = '', footer = '', extraClass = '' } = {}) {
     const esc = (v) => this._escapeHtml(v);
     const name = person?.displayName || person?.username || 'Utente';
-    const avatar = person?.avatarUrl
-      ? `<img src="${esc(person.avatarUrl)}" alt="">`
-      : esc(name.trim()[0].toUpperCase());
+    const avatar = window.LB_UI.avatarInner({ ...person, displayName: name });
     const dateLabel = new Date(r.createdAt).toLocaleDateString('it-IT', {
       day: '2-digit',
       month: 'short',
@@ -549,7 +555,7 @@ export const UI = {
         <ol class="loan-timeline__list" aria-label="Stato del prestito">
           ${nodes}
         </ol>
-        ${compact ? '' : `<p class="loan-timeline__hint">${LOAN_STATUS_HINT[loan.status]}</p>`}
+        ${compact ? '' : `<p class="loan-timeline__hint">${(loan.role === 'lender' ? LOAN_STATUS_HINT_LENDER : LOAN_STATUS_HINT)[loan.status]}</p>`}
       </div>`;
   },
 
@@ -636,7 +642,6 @@ export const UI = {
       return { refresh: () => {} };
     }
     const other = me.id === loan.requester.id ? loan.lender : loan.requester;
-    const initial = (name) => (name || '?').trim().charAt(0).toUpperCase();
     const startOpen = opts.startOpen !== false;
     const CLOSED_LABEL = { rejected: 'Prestito rifiutato', cancelled: 'Prestito annullato' };
     const closedLabel = CLOSED_LABEL[loan.status];
@@ -678,7 +683,7 @@ export const UI = {
       const isMine = m.sender?.id === me.id;
       return `
         <div class="chat-msg chat-msg--user ${isMine ? 'chat-msg--mine' : ''}">
-          <span class="chat-msg__avatar cover--classic" aria-hidden="true">${this._escapeHtml(initial(m.sender?.displayName))}</span>
+          <span class="chat-msg__avatar cover--classic" aria-hidden="true">${window.LB_UI.avatarInner(m.sender)}</span>
           <div class="chat-msg__bubble">
             <div class="chat-msg__text">${this._escapeHtml(m.body)}</div>
             <div class="chat-msg__time">${UI.timeAgo(m.createdAt)}</div>
@@ -771,6 +776,70 @@ export const UI = {
     return (Date.now() - new Date(iso).getTime()) / 86400000 <= days;
   },
 
+  /**
+   * <img> della copertina di un volume, o '' se non ce n'e': quella caricata
+   * dal proprietario (miniatura 160×240 e immagine media 480×720, WebP),
+   * altrimenti quella trovata con l'ISBN su Open Library e, se manca, su
+   * Google Books (LB_UI.externalCoverUrls). Resta invisibile finche' non
+   * arriva; se non arriva da nessuna fonte, sopra il fondo colorato compaiono
+   * il titolo, una frase e il bottone per riprovare (LB_UI.coverLoaded /
+   * coverFailed / retryCover).
+   * @param {object} book BookDto (id, title, coverUrl, coverThumbUrl, isbn)
+   * @param {{ size?: 'thumb'|'medium', sizes?: string, lazy?: boolean }} [opts]
+   *   sizes: larghezza mostrata, per scegliere fra miniatura e media
+   */
+  bookCoverImg(book, { size = 'thumb', sizes = '', lazy = true } = {}) {
+    const esc = (v) => this._escapeHtml(v);
+    let urls;
+    let srcset = '';
+    if (book?.coverThumbUrl && book?.coverUrl) {
+      urls = [size === 'thumb' ? book.coverThumbUrl : book.coverUrl];
+      if (size === 'thumb' && sizes) {
+        srcset = ` srcset="${esc(book.coverThumbUrl)} 160w, ${esc(book.coverUrl)} 480w" sizes="${esc(sizes)}"`;
+      }
+    } else {
+      urls = window.LB_UI.externalCoverUrls(book?.isbn, size);
+      if (!urls.length) return '';
+    }
+    const [src, ...rest] = urls;
+    const fallback = rest.length ? ` data-fallback="${esc(rest.join(' '))}"` : '';
+    return `<img class="book-card__cover-img"${lazy ? ' loading="lazy"' : ''} alt="" src="${esc(src)}"${srcset}${fallback}
+                 data-sources="${esc(urls.join(' '))}" data-title="${esc(book?.title || '')}" data-cover-key="${esc(book?.id ?? '')}"
+                 onload="window.LB_UI.coverLoaded(this)" onerror="window.LB_UI.coverFailed(this)" />`;
+  },
+
+  /**
+   * Gli stessi dati di un grafico in una tabella, dentro un riquadro
+   * richiudibile: alternativa testuale per chi non vede il grafico o usa un
+   * lettore di schermo (WCAG 1.1.1).
+   * @param {{ caption: string, columns: string[], rows: Array<Array<string|number>>,
+   *           summary?: string }} opts  la prima colonna fa da intestazione di riga
+   * @returns {string} HTML
+   */
+  chartDataTable({ caption, columns, rows, summary = 'I dati in tabella' }) {
+    const esc = (v) => this._escapeHtml(v);
+    return `
+      <details class="chart-data">
+        <summary>${esc(summary)}</summary>
+        <div class="chart-data__scroll" tabindex="0" role="region" aria-label="${esc(caption)}">
+          <table class="data-table">
+            <caption class="sr-only">${esc(caption)}</caption>
+            <thead><tr>${columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+            <tbody>${rows
+              .map(
+                (r) =>
+                  `<tr>${r
+                    .map((v, i) =>
+                      i === 0 ? `<th scope="row">${esc(v)}</th>` : `<td>${esc(v)}</td>`
+                    )
+                    .join('')}</tr>`
+              )
+              .join('')}</tbody>
+          </table>
+        </div>
+      </details>`;
+  },
+
   /** Scheda libro (BookDto del server). Il proprietario viene da
       book.owner; il "mi piace" da book.likedByMe. */
   renderBookCard(book, _user, options = {}) {
@@ -790,37 +859,54 @@ export const UI = {
            </svg>
          </button>`
         : '';
-    const isbnClean = String(book.isbn || '').replace(/[^\d]/g, '');
-    const coverImg = isbnClean
-      ? `<img class="book-card__cover-img" loading="lazy" alt=""
-              src="https://covers.openlibrary.org/b/isbn/${isbnClean}-M.jpg?default=false"
-              onload="this.classList.add('is-loaded')"
-              onerror="this.style.display='none'" />`
-      : '';
+    const coverImg = this.bookCoverImg(book, { sizes: '(max-width: 640px) 45vw, 240px' });
+    // Senza genere niente etichetta (prima restava un riquadro vuoto)
+    const category = window.LB_UI.bookCategory(book);
     // Badge "Novità" solo dove richiesto (es. "Novità da chi segui")
     const isRecent = options.highlightRecent && UI._isRecent(book);
     const cardClasses = ['book-card'];
     if (!book.available) cardClasses.push('book-card--unavailable');
+    // Volume salvato (cuore): segnalibro bordeaux sulla copertina
+    if (liked && !isOwn) cardClasses.push('book-card--liked');
     if (isRecent) cardClasses.push('book-card--recent');
     const recentBadge = isRecent
       ? '<span class="book-card__recent-badge" aria-label="Aggiunto di recente">✦ Novità</span>'
       : '';
     const yearPart = book.year ? `, ${book.year}` : '';
+    // Quartiere del proprietario, distanza (selezione «per te», libri in
+    // evidenza con la posizione del visitatore) e stato
+    // Il quartiere basta: «Napoli, Vomero» → «Vomero» (il resto nel suggerimento)
+    const fullCity = book.owner?.city || '';
+    const city = fullCity.includes(', ')
+      ? fullCity.slice(fullCity.lastIndexOf(', ') + 2)
+      : fullCity;
+    const distance =
+      options.distance && book.distanceMeters != null
+        ? this.formatDistance(book.distanceMeters)
+        : '';
+    const pin = `<svg class="book-card__pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 1 1 12 0c0 5.5-6 11-6 11z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2" fill="currentColor"/></svg>`;
+    // Riga in fondo: quartiere a sinistra (si accorcia con i puntini),
+    // distanza a destra, sempre intera
+    const place = city
+      ? `<span class="book-card__place" title="${esc(fullCity)}">${pin}<span class="book-card__city">${esc(city)}</span></span>`
+      : '';
+    const distanceHtml = distance
+      ? `<span class="book-card__distance">${esc(distance)}</span>`
+      : '';
+    // Disponibilita' (ed eventuale «Novità») in alto a sinistra sulla copertina
+    const status = `<span class="book-card__status"${book.available ? '' : ' data-lent-label'}>${book.available ? 'disponibile' : 'in prestito'}</span>`;
     return `
-      <a href="book-detail.html?id=${book.id}" class="${cardClasses.join(' ')}">
-        ${recentBadge}
+      <a href="book-detail.html?id=${book.id}" class="${cardClasses.join(' ')}"${book.available ? '' : ' data-lent'}>
+        <span class="book-card__flags">${status}${recentBadge}</span>
         ${likeChip}
         <div class="book-card__cover book-card__cover--placeholder" ${coverStyle}>
           ${coverImg}
           <span class="book-card__cover-title">${esc(book.title)}</span>
         </div>
-        <span class="book-card__category">${esc(window.LB_UI.bookCategory(book)?.name || '')}</span>
+        ${category ? `<span class="book-card__category">${esc(category.name)}</span>` : ''}
         <h3 class="book-card__title">${esc(book.title)}</h3>
         <p class="book-card__author">${esc(book.author)}${yearPart}</p>
-        <div class="book-card__meta">
-          <span>${esc(book.owner?.city || '')}</span>
-          <span>${book.available ? 'Disponibile' : 'In prestito'}</span>
-        </div>
+        ${place || distanceHtml ? `<div class="book-card__meta">${place}${distanceHtml}</div>` : ''}
       </a>`;
   },
 
@@ -852,7 +938,6 @@ export const UI = {
     let bySlug = new Map();
     let allTags = [];
     const nameOf = (slug) => bySlug.get(slug)?.name || slug;
-    const parentOf = (slug) => bySlug.get(slug)?.parentName || '';
     let selected = [...initial];
     let activeIdx = -1; // riga evidenziata nel dropdown
 
@@ -907,7 +992,6 @@ export const UI = {
       }
       dropdown.innerHTML = items
         .map((t, i) => {
-          const parent = parentOf(t);
           const label = nameOf(t);
           // evidenzia la parte di testo che combacia con la query
           const q = input.value.trim().toLowerCase();
@@ -918,7 +1002,6 @@ export const UI = {
               : esc(label);
           return `<div class="tag-opt ${i === activeIdx ? 'is-active' : ''}" role="option" data-tag="${esc(t)}">
                   <span>${labelHtml}</span>
-                  ${parent ? `<span class="tag-opt__parent">${esc(parent)}</span>` : ''}
                 </div>`;
         })
         .join('');
@@ -936,8 +1019,13 @@ export const UI = {
     }
     function recompute() {
       const q = input.value.trim().toLowerCase();
+      // Senza testo le macro-aree; scrivendo, anche i sottogeneri
       const items = allTags
-        .filter((t) => !selected.includes(t) && (!q || nameOf(t).toLowerCase().includes(q)))
+        .filter(
+          (t) =>
+            !selected.includes(t) &&
+            (q ? nameOf(t).toLowerCase().includes(q) : !bySlug.get(t)?.parentId)
+        )
         .slice(0, 12);
       openDropdown(items);
     }
@@ -1045,28 +1133,68 @@ export const UI = {
       Dopo l'upload, l'immagine viene ridimensionata/crop in un quadrato
       di 320px e salvata sul server (PATCH /api/users/me, avatarDataUrl).
       `onChange` viene invocato dopo il salvataggio (es. per ricaricare). */
+  /**
+   * Sceglie una foto dal dispositivo e la ritaglia quadrata (320 px).
+   * @returns {Promise<string|null>} data URL JPEG, null se annullata o non valida
+   */
+  chooseAvatarPhoto() {
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.addEventListener('change', () => {
+        const file = input.files[0];
+        if (!file) return resolve(null);
+        if (file.size > 5 * 1024 * 1024) {
+          UI.toast('Il file supera il limite di 5 MB.', 'error');
+          return resolve(null);
+        }
+        const reader = new FileReader();
+        reader.onload = async (re) => {
+          try {
+            resolve(await UI.cropImageToSquare(re.target.result, 320, 0.85));
+          } catch {
+            UI.toast("Impossibile elaborare l'immagine.", 'error');
+            resolve(null);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+      input.click();
+    });
+  },
+
+  /**
+   * Salva (o toglie con null) la foto del profilo e rilegge la sessione,
+   * perche' barra e pagine mostrino subito la foto nuova.
+   * @returns {Promise<boolean>} true se salvata
+   */
+  async saveAvatarPhoto(avatarDataUrl, okMessage) {
+    try {
+      await window.LB_API.users.updateMe({ avatarDataUrl });
+      await window.LB_UI.refreshCurrentUser();
+      UI._refreshAvatar?.();
+      UI.toast(okMessage, avatarDataUrl ? 'success' : 'info');
+      return true;
+    } catch (err) {
+      UI.toast(err.message || 'Impossibile aggiornare la foto profilo.', 'error');
+      return false;
+    }
+  },
+
   wireAvatarMenu(avatarEl, onChange) {
     if (!avatarEl || avatarEl.dataset.wired === '1') return;
     avatarEl.dataset.wired = '1';
-    const me = window.LB_UI.currentUser();
-    if (!me) return;
-    const hasPhoto = !!me.avatarUrl;
+    if (!window.LB_UI.currentUser()) return;
 
-    // Salva (o rimuove con null) la foto sul server, poi rilegge la sessione
-    // perche' la barra di navigazione mostri subito la foto nuova
     async function saveAvatar(avatarDataUrl, okMessage) {
-      try {
-        await window.LB_API.users.updateMe({ avatarDataUrl });
-        await window.LB_UI.refreshCurrentUser();
-        UI.toast(okMessage, avatarDataUrl ? 'success' : 'info');
-        if (onChange) onChange();
-      } catch (err) {
-        UI.toast(err.message || 'Impossibile aggiornare la foto profilo.', 'error');
-      }
+      if ((await UI.saveAvatarPhoto(avatarDataUrl, okMessage)) && onChange) onChange();
     }
 
     // Crea il menu (rimosso quando si chiude)
     function buildMenu() {
+      // Letta a ogni apertura: la foto puo' essere cambiata nel frattempo
+      const hasPhoto = !!window.LB_UI.currentUser()?.avatarUrl;
       const menu = document.createElement('div');
       menu.className = 'avatar-menu';
       menu.setAttribute('role', 'menu');
@@ -1118,29 +1246,8 @@ export const UI = {
           if (!ok) return;
           saveAvatar(null, 'Foto profilo rimossa.');
         } else if (action === 'upload') {
-          // Crea input file nascosto
-          const input = document.createElement('input');
-          input.type = 'file';
-          input.accept = 'image/*';
-          input.addEventListener('change', async (ev) => {
-            const file = ev.target.files[0];
-            if (!file) return;
-            if (file.size > 5 * 1024 * 1024) {
-              UI.toast('Il file supera il limite di 5 MB.', 'error');
-              return;
-            }
-            const reader = new FileReader();
-            reader.onload = async (re) => {
-              try {
-                const cropped = await UI.cropImageToSquare(re.target.result, 320, 0.85);
-                await saveAvatar(cropped, 'Foto profilo aggiornata.');
-              } catch {
-                UI.toast("Impossibile elaborare l'immagine.", 'error');
-              }
-            };
-            reader.readAsDataURL(file);
-          });
-          input.click();
+          const photo = await UI.chooseAvatarPhoto();
+          if (photo) saveAvatar(photo, 'Foto profilo aggiornata.');
         }
       });
     });
@@ -1172,7 +1279,6 @@ export const UI = {
     adminLink.href = 'admin.html';
     adminLink.className = 'nav-admin nav-icon';
     adminLink.setAttribute('aria-label', 'Pannello amministrazione');
-    adminLink.setAttribute('title', 'Pannello amministrazione');
     // Solo icona, niente etichetta
     adminLink.innerHTML = UI.ICON.admin.replace('<svg ', '<svg class="nav-icon__svg" ');
     // Inserisci prima del bottone "Pubblica" (così l'ordine è
@@ -1223,11 +1329,7 @@ export const UI = {
     container.innerHTML = `
       <form class="post-composer" id="post-composer-form">
         <div class="post-composer__avatar" aria-hidden="true">
-          ${
-            me.avatarUrl
-              ? `<img class="post-composer__avatar-img" src="${this._escapeHtml(me.avatarUrl)}" alt="">`
-              : this._escapeHtml(UI._initials(me.displayName || me.username))
-          }
+          ${window.LB_UI.avatarInner(me, { letters: 2, imgClass: 'post-composer__avatar-img' })}
         </div>
         <div class="post-composer__body">
           <textarea name="content" class="post-composer__textarea" rows="3"
@@ -1299,9 +1401,10 @@ export const UI = {
     const isMine = !!me && author.id === me.id;
     const myReaction = (post.myReactions || [])[0] || null;
     const showAuthor = options.showAuthor !== false;
-    const authorAvatarInner = author.avatarUrl
-      ? `<img class="post-card__avatar-img" src="${esc(author.avatarUrl)}" alt="">`
-      : esc(UI._initials(author.displayName || author.username));
+    const authorAvatarInner = window.LB_UI.avatarInner(author, {
+      letters: 2,
+      imgClass: 'post-card__avatar-img',
+    });
 
     const reactionsHtml = UI.REACTION_EMOJI.map((em) => {
       const count = (post.reactionsByEmoji || {})[em] || 0;
@@ -1469,6 +1572,151 @@ export const UI = {
     });
   },
 
+  /** Segnalazione di una libreria: motivo e nota. La nota arriva alla
+      libreria senza il nome di chi segnala; l'amministratore la esamina. */
+  openLibraryReportModal(userId, displayName) {
+    const esc = (v) => this._escapeHtml(v);
+    const reasons = window.LB_API.moderation.LIBRARY_REPORT_REASONS;
+    document.getElementById('report-library-modal')?.remove();
+    const modal = document.createElement('div');
+    modal.className = 'admin-modal';
+    modal.id = 'report-library-modal';
+    modal.innerHTML = `
+      <div class="admin-modal__backdrop" data-modal-close></div>
+      <div class="admin-modal__card" role="dialog" aria-modal="true" aria-labelledby="report-library-title">
+        <h3 class="admin-modal__title" id="report-library-title">Segnala ${esc(displayName)}</h3>
+        <p class="admin-modal__text">
+          La libreria riceve motivo e nota, <strong>senza il tuo nome</strong>, e può rispondere
+          entro 3 giorni. Poi la segnalazione viene esaminata: se è accolta, la libreria riceve
+          un avvertimento.
+        </p>
+        <form id="report-library-form" class="form" novalidate>
+          <fieldset class="form__group report-reasons">
+            <legend class="form__label">Motivo</legend>
+            ${Object.entries(reasons)
+              .map(
+                ([key, label], i) => `
+              <label class="report-reasons__item">
+                <input type="radio" name="reason" value="${key}" ${i === 0 ? 'checked' : ''}>
+                <span>${esc(label)}</span>
+              </label>`
+              )
+              .join('')}
+          </fieldset>
+          <div class="form__group">
+            <label class="form__label" for="report-library-note">Cosa è successo <span id="report-note-req">(facoltativo)</span></label>
+            <textarea id="report-library-note" name="note" rows="4" maxlength="2000" class="form__textarea"
+                      placeholder="Fatti concreti: date, volumi, messaggi…"></textarea>
+          </div>
+          <div class="admin-modal__actions">
+            <button type="button" class="btn btn--ghost" data-modal-close>Annulla</button>
+            <button type="submit" class="btn btn--primary">Invia la segnalazione</button>
+          </div>
+        </form>
+      </div>`;
+    document.body.appendChild(modal);
+    const close = () => {
+      modal.remove();
+      document.removeEventListener('keydown', onKey);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', onKey);
+    modal
+      .querySelectorAll('[data-modal-close]')
+      .forEach((el) => el.addEventListener('click', close));
+    const form = modal.querySelector('#report-library-form');
+    const note = form.querySelector('#report-library-note');
+    const syncRequired = () => {
+      const other = form.reason.value === 'other';
+      note.required = other;
+      modal.querySelector('#report-note-req').textContent = other
+        ? '(obbligatorio)'
+        : '(facoltativo)';
+    };
+    form.addEventListener('change', syncRequired);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const reason = form.reason.value;
+      const text = note.value.trim();
+      if (reason === 'other' && !text) {
+        UI.toast('Con il motivo «Altro» spiega cosa è successo.', 'error');
+        note.focus();
+        return;
+      }
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        await window.LB_API.moderation.reportLibrary(
+          userId,
+          text ? { reason, note: text } : { reason }
+        );
+        UI.toast("Segnalazione inviata. Ti avviseremo dell'esito.", 'success');
+        close();
+      } catch (err) {
+        submit.disabled = false;
+        if (err.code === 'ALREADY_REPORTED' || err.code === 'REPORT_COOLDOWN') {
+          UI.toast(err.message, 'info');
+          close();
+        } else {
+          UI.toast(err.message || 'Segnalazione non riuscita. Riprova.', 'error');
+        }
+      }
+    });
+    setTimeout(() => form.querySelector('input[name="reason"]').focus(), 50);
+  },
+
+  /**
+   * Volume in prestito: al clic sulla scheda (o sul volume nello scaffale,
+   * nello schedario, nei risultati di Esplora) l'etichetta «in prestito»
+   * pulsa e il dettaglio si apre subito dopo (450 ms, il tempo di vederla);
+   * nel dettaglio l'etichetta vibra e si accende l'avviso. Delegato sul
+   * documento, vale per tutte le schede (anche quelle aggiunte dopo). Con
+   * «riduci il movimento», o con Ctrl/Cmd/Maiusc/clic centrale, il link si
+   * apre come sempre.
+   */
+  /**
+   * Nelle pagine di un volume o di una libreria il link «Segnala un
+   * contenuto illegale» del piede porta l'indirizzo della pagina, cosi' il
+   * modulo lo trova gia' compilato.
+   */
+  initIllegalContentLink() {
+    const page = location.pathname.split('/').pop();
+    if (!['book-detail.html', 'library.html'].includes(page)) return;
+    document.querySelectorAll('a[href="segnala.html"]').forEach((a) => {
+      a.href = `segnala.html?url=${encodeURIComponent(location.href)}`;
+    });
+  },
+
+  initLentCardFeedback() {
+    if (document.documentElement.dataset.lentFeedback) return;
+    document.documentElement.dataset.lentFeedback = '1';
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button !== 0) return;
+      if (e.target.closest('button')) return; // cuore e «Ricarica» hanno il loro effetto
+      // Schede, scaffale, schedario e risultati di Esplora segnano i volumi
+      // in prestito con data-lent (link) e data-lent-label (etichetta)
+      const card = e.target.closest('a[data-lent][href]');
+      if (!card) return;
+      const status = card.querySelector('[data-lent-label]');
+      try {
+        sessionStorage.setItem('lb_lent_card', card.getAttribute('href'));
+      } catch {
+        /* senza archiviazione il dettaglio non vibra: pazienza */
+      }
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      // Senza etichetta nel link (vetrina) si apre subito: vibra il dettaglio
+      if (!status) return;
+      e.preventDefault();
+      status.classList.remove('is-pulsing');
+      void status.offsetWidth;
+      status.classList.add('is-pulsing');
+      setTimeout(() => (location.href = card.href), 450);
+    });
+  },
+
   initLikeChips() {
     if (this._likeChipsInit) return;
     this._likeChipsInit = true;
@@ -1485,6 +1733,8 @@ export const UI = {
       (nowLiked ? window.LB_API.books.like(bookId) : window.LB_API.books.unlike(bookId))
         .then(() => {
           chip.classList.toggle('is-liked', nowLiked);
+          // Il segnalibro scende sulla copertina (o risale)
+          chip.closest('.book-card')?.classList.toggle('book-card--liked', nowLiked);
           chip.setAttribute('aria-pressed', String(nowLiked));
           chip.setAttribute(
             'aria-label',
@@ -1528,62 +1778,166 @@ export const UI = {
   },
 
   /**
-   * Risultati della ricerca. options.distanceFrom (es. "dal centro di Napoli")
-   * aggiunge la distanza della libreria quando il server la fornisce.
+   * Risultati di Esplora a griglia di copertine (impaginazione R2, dic
+   * 2026): titolo, autore, libreria con il quartiere e, se c'e', la
+   * distanza. `append` aggiunge in fondo («Mostra altri»).
+   *
+   * @param {HTMLElement} container
+   * @param {object[]} books
+   * @param {{ distanceFrom?: string|null, placeName?: string|null, append?: boolean }} options
    */
   renderSearchResults(container, books, options = {}) {
-    if (!books.length) {
-      container.innerHTML = `<p class="alert alert--info">Nessun libro trovato con i filtri correnti. Prova ad allargare il raggio o a cambiare categoria.</p>`;
+    if (!books.length && !options.append) {
+      container.innerHTML = `<p class="alert alert--info results-grid__empty">Nessun libro trovato con i filtri correnti. Prova ad allargare il raggio o a togliere un filtro.</p>`;
       return;
     }
-    container.innerHTML = books
+    const esc = (v) => this._escapeHtml(v);
+    // «Napoli, Chiaia» cercando Napoli: basta il quartiere
+    const shortCity = (city) => {
+      const prefix = options.placeName ? `${options.placeName}, ` : null;
+      return prefix && city && city.startsWith(prefix) ? city.slice(prefix.length) : city;
+    };
+    const html = books
       .map((b, i) => {
-        const esc = (v) => this._escapeHtml(v);
         const isOrg = b.owner?.accountType === 'organization';
-        const ownerLabel = esc(b.owner?.displayName || 'Utente');
-        const place = esc(b.owner?.city || '—');
-        const availBadge = b.available
-          ? `<span class="result-badge result-badge--available">
-             <span class="result-badge__dot" aria-hidden="true"></span>Disponibile
-           </span>`
-          : `<span class="result-badge result-badge--loaned">In prestito</span>`;
-
+        const owner = b.owner?.displayName || 'Utente';
+        const city = shortCity(b.owner?.city || '');
+        const distance =
+          options.distanceFrom && b.distanceMeters != null
+            ? `<span class="result-card__distance">${this.formatDistance(b.distanceMeters)}<span class="sr-only"> ${esc(options.distanceFrom)}</span></span>`
+            : '';
         return `
-        <a href="book-detail.html?id=${b.id}" class="result-item" style="--i: ${i};">
-          <div class="result-item__cover" style="background: ${window.LB_UI.bookCoverGradient(b)};" aria-hidden="true">
-            <span>${esc(b.title.split(' ').slice(0, 3).join(' '))}</span>
+        <a href="book-detail.html?id=${b.id}" class="result-card" style="--i: ${i};"${b.available ? '' : ' data-lent'}>
+          <div class="result-card__cover" style="background: ${window.LB_UI.bookCoverGradient(b)};" aria-hidden="true">
+            ${this.bookCoverImg(b)}
+            <span>${esc(b.title)}</span>
           </div>
-          <div class="result-item__main">
-            <span class="result-item__category">${esc(window.LB_UI.bookCategory(b)?.name || '')}</span>
-            <h3 class="result-item__title">${esc(b.title)}</h3>
-            <p class="result-item__author">${esc(b.author)}${b.year ? ` · ${b.year}` : ''}</p>
-            <div class="result-item__place">
-              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" class="result-item__pin">
-                <path d="M12 2 C 8 2, 5 5, 5 9 c 0 5, 7 13, 7 13 s 7 -8, 7 -13 c 0 -4, -3 -7, -7 -7 z"
-                      fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                <circle cx="12" cy="9" r="2.5" fill="currentColor"/>
-              </svg>
-              <span class="result-item__place-text">
-                <strong>${place}</strong>
-                <span class="result-item__owner">${isOrg ? '🏛 ' : ''}libreria di ${ownerLabel}</span>
-                ${
-                  options.distanceFrom && b.distanceMeters != null
-                    ? `<span class="result-item__distance">a ${this.formatDistance(b.distanceMeters)} ${esc(options.distanceFrom)}</span>`
-                    : ''
-                }
-              </span>
-            </div>
-          </div>
-          <div class="result-item__aside">
-            ${availBadge}
-            <span class="result-item__cta" aria-hidden="true">vedi dettagli →</span>
-          </div>
+          ${b.available ? '' : '<span class="result-card__loan" data-lent-label>In prestito</span>'}
+          <h3 class="result-card__title">${esc(b.title)}</h3>
+          <p class="result-card__author">${esc(b.author)}${b.year ? ` · ${b.year}` : ''}</p>
+          <p class="result-card__owner">${isOrg ? '<span aria-hidden="true">🏛 </span>' : ''}${esc(owner)}</p>
+          <p class="result-card__row">
+            <span class="result-card__place">${esc(city)}</span>${distance}
+          </p>
         </a>`;
       })
       .join('');
+    if (options.append) container.insertAdjacentHTML('beforeend', html);
+    else container.innerHTML = html;
+  },
+
+  /**
+   * Ricerca nella barra in alto (tutte le pagine): il modulo porta a
+   * explore.html?q=… da solo; qui solo il menu «Generi», letto dal server
+   * alla prima apertura, con i volumi di ogni macro-area (sottogeneri
+   * compresi). Si chiude con Esc, con un clic fuori o uscendo con il Tab.
+   */
+  initSiteSearch() {
+    const form = document.querySelector('.site-search');
+    if (!form) return;
+    const btn = form.querySelector('.site-search__genres-btn');
+    const menu = form.querySelector('.site-search__menu');
+    if (!btn || !menu) return;
+    let loaded = false;
+
+    const links = () => [...menu.querySelectorAll('a')];
+    async function fill() {
+      if (loaded) return;
+      menu.innerHTML =
+        '<p class="site-search__menu-msg" style="padding: 6px 16px;">Caricamento…</p>';
+      try {
+        const all = await window.LB_API.categories.all();
+        const areas = all
+          .filter((c) => c.parentId == null)
+          .sort(
+            (a, b) =>
+              (b.totalBooksCount || 0) - (a.totalBooksCount || 0) ||
+              a.name.localeCompare(b.name, 'it')
+          );
+        const esc = (v) => UI._escapeHtml(v);
+        menu.innerHTML = `<ul>${areas
+          .map((c) => {
+            const n = c.totalBooksCount || 0;
+            const label = n === 1 ? '1 volume' : `${n} volumi`;
+            return `<li><a href="explore.html?cat=${encodeURIComponent(c.slug)}"${n ? '' : ' class="is-empty"'}>${esc(c.name)}<small aria-label="${label}">${n}</small></a></li>`;
+          })
+          .join('')}</ul>`;
+        loaded = true;
+      } catch (_) {
+        menu.innerHTML =
+          '<p style="padding: 6px 16px;">Generi non disponibili: riprova tra poco.</p>';
+      }
+    }
+    function open() {
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      fill();
+    }
+    function close(focusButton = false) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      if (focusButton) btn.focus();
+    }
+    btn.addEventListener('click', () => (menu.hidden ? open() : close()));
+    document.addEventListener('click', (e) => {
+      if (!form.querySelector('.site-search__genres').contains(e.target)) close();
+    });
+    form.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) {
+        e.preventDefault();
+        close(true);
+        return;
+      }
+      // Frecce su e giu' fra le voci del menu aperto
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !menu.hidden) {
+        const items = links();
+        if (!items.length) return;
+        e.preventDefault();
+        const i = items.indexOf(document.activeElement);
+        const next =
+          e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+        items[i === -1 && e.key === 'ArrowDown' ? 0 : next].focus();
+      }
+    });
+    form.querySelector('.site-search__genres').addEventListener('focusout', (e) => {
+      if (!e.relatedTarget || !form.querySelector('.site-search__genres').contains(e.relatedTarget))
+        close();
+    });
+    // Campo vuoto fuori da Esplora: si apre Esplora senza ricerca (la mappa
+    // di tutte le librerie) invece di un indirizzo con ?q= vuoto. In Esplora
+    // la ricerca la gestisce la pagina.
+    const onExplore = /\/explore\.html$/.test(location.pathname);
+    form.addEventListener('submit', (e) => {
+      const input = form.querySelector('input[name="q"]');
+      if (!onExplore && !input.value.trim()) {
+        e.preventDefault();
+        location.href = 'explore.html';
+      }
+    });
   },
 
   /** Gestione navigazione mobile */
+  /**
+   * Animazione del logo: a ogni passaggio del mouse (o focus da tastiera)
+   * una delle quattro animazioni a tema libro, scelta a caso e diversa
+   * dalla precedente. Le animazioni sono in CSS
+   * (classi logo-anim--open, --flip, --shelf, --ribbon).
+   */
+  initLogoAnimation() {
+    const logo = document.querySelector('.site-logo');
+    if (!logo) return;
+    const ANIMS = ['open', 'flip', 'shelf', 'ribbon'];
+    let last = null;
+    const pick = () => {
+      const choices = ANIMS.filter((a) => a !== last);
+      last = choices[Math.floor(Math.random() * choices.length)];
+      ANIMS.forEach((a) => logo.classList.toggle(`logo-anim--${a}`, a === last));
+    };
+    logo.addEventListener('pointerenter', pick);
+    logo.addEventListener('focus', pick);
+  },
+
   initMobileNav() {
     const toggle = document.querySelector('.nav-toggle');
     const nav = document.querySelector('.site-nav');
@@ -1694,7 +2048,7 @@ export const UI = {
     // lib: elemento di GET /api/libraries (distanza sulla posizione pubblica)
     const esc = (v) => this._escapeHtml(v);
     // L'elemento porta sia i dati dell'utente sia le sue preferenze grafiche
-    const { themeClass, design, letter } = window.LB_UI.libraryCoverData(lib, lib);
+    const { themeClass, design } = window.LB_UI.libraryCoverData(lib, lib);
     const isOrg = lib.accountType === 'organization';
 
     /* Distanza in linguaggio naturale (solo se c'e' un punto di riferimento
@@ -1707,15 +2061,12 @@ export const UI = {
           ? `a ${Math.round(dist * 1000)} m da te`
           : `a ${dist.toFixed(1).replace('.', ',')} km da te`;
 
-    /* Descrizione breve: il motto se presente, altrimenti la biografia,
-       altrimenti un testo neutro. */
-    const shortDesc = lib.motto
-      ? `«${esc(lib.motto)}»`
-      : lib.bio
-        ? esc(lib.bio)
-        : isOrg
-          ? 'Libreria di comunità aperta al prestito.'
-          : 'Collezione privata condivisa con la comunità.';
+    /* Descrizione breve: la biografia, altrimenti un testo neutro. */
+    const shortDesc = lib.bio
+      ? esc(lib.bio)
+      : isOrg
+        ? 'Libreria di comunità aperta al prestito.'
+        : 'Collezione privata condivisa con la comunità.';
 
     const typeLabel = isOrg
       ? esc(window.LB_UI.orgCategoryLabel(lib.orgCategory))
@@ -1736,18 +2087,24 @@ export const UI = {
     const blockClass = lowStock ? ' nearby-card__avail-block--low' : '';
     const availLbl = available === 1 ? 'libro disponibile' : 'libri disponibili';
 
-    const stars = lib.reviewsCount
-      ? `<div class="nearby-card__stars">
-          ${UI.renderStars(lib.avgRating || 0, { count: lib.reviewsCount, size: 'sm', showAverage: true })}
-        </div>`
-      : '<div class="nearby-card__stars nearby-card__stars--empty"><span class="nearby-card__no-reviews">Nessuna recensione ancora</span></div>';
+    /* Sempre cinque stelle, riempite secondo la media delle recensioni
+       (vuote se non ce ne sono); media e numero solo se ci sono recensioni.
+       Le stelle sono disegni: il valore si legge dall'etichetta. */
+    const reviews = lib.reviewsCount || 0;
+    const avg = reviews ? lib.avgRating || 0 : 0;
+    const starsLabel = reviews
+      ? `Media ${avg.toFixed(1).replace('.', ',')} su 5, ${reviews} ${reviews === 1 ? 'recensione' : 'recensioni'}`
+      : 'Nessuna recensione';
+    const stars = `<div class="nearby-card__stars" role="img" aria-label="${starsLabel}">
+          ${UI.renderStars(avg, { count: reviews || undefined, size: 'sm', showAverage: reviews > 0 })}
+        </div>`;
 
     return `
       <a href="library.html?id=${encodeURIComponent(lib.id)}" class="nearby-card ${typeClass}">
         <div class="nearby-card__cover ${themeClass}">
           <svg class="nearby-card__art" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice"
                xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            ${design.render({ letter: esc(letter) })}
+            ${design.render()}
           </svg>
           <span class="nearby-card__type">
             <span class="nearby-card__type-ico" aria-hidden="true">${typeIcon}</span>
@@ -1789,79 +2146,98 @@ export const UI = {
   },
 
   /* -------------------------------------------------------------
-     Render dei volumi di una libreria in una delle quattro modalità
-     scelte dal curatore: grid | list | shelf | timeline.
-     Logica condivisa fra library.html e l'anteprima di
-     profile-setup.html.
+     Volumi di una libreria nella disposizione scelta dal curatore
+     (pannello «Aspetto» della pagina della libreria):
+     grid (griglia) | shelf (scaffale) | showcase (vetrina) |
+     catalog (schedario, solo enti).
      ------------------------------------------------------------- */
   renderBooksInMode(container, books, mode) {
     if (!books.length) {
       container.innerHTML = `<p style="color: var(--color-ink-soft); font-style: italic; padding: var(--sp-6) 0;">
-        Questa libreria non ha ancora volumi pubblicati.</p>`;
+        Nessun volume da mostrare.</p>`;
       return;
     }
     const esc = (v) => this._escapeHtml(v);
 
     switch (mode) {
-      case 'list':
-        container.innerHTML = `<div class="books-list">
-          ${books
-            .map(
-              (b) => `
-            <a href="book-detail.html?id=${b.id}" class="books-list__item">
-              <div class="books-list__cover" style="background: ${window.LB_UI.bookCoverGradient(b)};">
-                ${esc(b.title.split(' ').slice(0, 2).join(' '))}
-              </div>
-              <div class="books-list__main">
-                <h4>${esc(b.title)}</h4>
-                <span>${[b.author, b.year, window.LB_UI.bookCategory(b)?.name].filter(Boolean).map(esc).join(' · ')}</span>
-              </div>
-              <div class="books-list__meta">
-                ${b.available ? 'disponibile' : 'in prestito'}<br/>
-                <small>${esc(b.condition || '')}</small>
-              </div>
-            </a>`
-            )
-            .join('')}
-        </div>`;
+      case 'shelf': {
+        /* Scaffale da libreria: le copertine stanno di fronte sui ripiani
+           di legno, ciascuna con un cartellino di carta sotto (titolo e
+           disponibilita'). I ripiani vanno a capo con la larghezza. */
+        const item = (b) => {
+          const status = b.available ? 'disponibile' : 'in prestito';
+          // Il nome del link e' il testo del cartellino (con l'autore per
+          // gli screen reader)
+          return `<a href="book-detail.html?id=${b.id}" class="shelf-book${b.available ? '' : ' shelf-book--loan'}"${b.available ? '' : ' data-lent'}>
+              <span class="shelf-book__cover book-card__cover book-card__cover--placeholder"
+                    style="background:${window.LB_UI.bookCoverGradient(b)};" aria-hidden="true">
+                ${this.bookCoverImg(b, { sizes: '140px' })}
+                <span class="book-card__cover-title">${esc(b.title)}</span>
+              </span>
+              <span class="shelf-book__label">
+                <b>${esc(b.title)}</b><span class="sr-only">, ${esc(b.author)}, </span><span${b.available ? '' : ' data-lent-label'}>${status}</span>
+              </span>
+            </a>`;
+        };
+        container.innerHTML = `<div class="shelf">${books.map(item).join('')}</div>`;
         break;
+      }
 
-      case 'shelf':
-        container.innerHTML = `<div class="books-shelf">
-          ${books
-            .map(
-              (b) => `
-            <a href="book-detail.html?id=${b.id}" class="books-shelf__book"
-               style="background: ${window.LB_UI.bookCoverGradient(b)};"
-               title="${esc(b.title)} — ${esc(b.author)}">${esc(b.title)}</a>`
-            )
-            .join('')}
-        </div>`;
+      case 'catalog': {
+        /* Schedario (solo enti): ogni volume una scheda di catalogo con
+           genere, anno, titolo, autore e disponibilita' */
+        const card = (b) => {
+          const genre = (b.categories || []).find((c) => c.isPrimary) || (b.categories || [])[0];
+          return `<a href="book-detail.html?id=${b.id}" class="catalog-card${b.available ? '' : ' catalog-card--loan'}"${b.available ? '' : ' data-lent'}>
+              <span class="catalog-card__head"><span>${esc(genre ? genre.name : 'Volume')}</span><span>${b.year || ''}</span></span>
+              <span class="catalog-card__title">${esc(b.title)}</span>
+              <span class="catalog-card__author">${esc(b.author)}</span>
+              <span class="catalog-card__status"${b.available ? '' : ' data-lent-label'}>● ${b.available ? 'disponibile' : 'in prestito'}</span>
+            </a>`;
+        };
+        container.innerHTML = `<div class="catalog-drawer">${books.map(card).join('')}</div>`;
         break;
+      }
 
-      case 'timeline':
-        container.innerHTML = `<div class="books-timeline">
-          ${[...books]
-            .sort((a, b) => (a.year || 0) - (b.year || 0))
-            .map(
-              (b) => `
-            <a href="book-detail.html?id=${b.id}" class="books-timeline__item" style="text-decoration:none;display:block;">
-              <div class="books-timeline__year">${b.year || '—'}</div>
-              <div class="books-timeline__title">${esc(b.title)}</div>
-              <div class="books-timeline__author">${esc(b.author)}${window.LB_UI.bookCategory(b) ? ` — ${esc(window.LB_UI.bookCategory(b).name)}` : ''}</div>
-            </a>`
+      case 'showcase': {
+        /* Vetrina: il primo volume grande, con la descrizione; gli altri
+           in una griglia di copertine piccole */
+        const [first, ...rest] = books;
+        const desc = first.description
+          ? esc(
+              first.description.length > 320
+                ? `${first.description.slice(0, 317)}…`
+                : first.description
             )
-            .join('')}
+          : '';
+        container.innerHTML = `<div class="showcase">
+          <article class="showcase__hero">
+            <a class="showcase__cover book-card__cover book-card__cover--placeholder" href="book-detail.html?id=${first.id}"${first.available ? '' : ' data-lent'}
+               style="background: ${window.LB_UI.bookCoverGradient(first)};" tabindex="-1" aria-hidden="true">
+              ${this.bookCoverImg(first, { size: 'medium' })}
+              <span class="book-card__cover-title">${esc(first.title)}</span>
+            </a>
+            <div class="showcase__text">
+              <span class="eyebrow">in vetrina</span>
+              <h3 class="showcase__title"><a href="book-detail.html?id=${first.id}"${first.available ? '' : ' data-lent'}>${esc(first.title)}</a></h3>
+              <p class="showcase__author">${esc(first.author)}${first.year ? `, ${first.year}` : ''}</p>
+              ${desc ? `<p class="showcase__desc">${desc}</p>` : ''}
+              <p class="showcase__status">${first.available ? 'Disponibile al prestito' : 'In prestito'}</p>
+            </div>
+          </article>
+          ${
+            rest.length
+              ? `<div class="books-grid books-grid--compact">${rest.map((b) => this.renderBookCard(b)).join('')}</div>`
+              : ''
+          }
         </div>`;
         break;
+      }
 
       case 'grid':
       default:
-        /* renderBookCard restituisce già un <a class="book-card">.
-           Lo si avvolge nel contenitore .books-grid perché in
-           library.html #books-container è un div neutro e senza
-           la classe di griglia le card si impilerebbero a tutta
-           larghezza. */
+        /* renderBookCard restituisce gia' un <a class="book-card">: il
+           contenitore .books-grid le mette in colonne */
         container.innerHTML = `<div class="books-grid">
           ${books.map((b) => this.renderBookCard(b)).join('')}
         </div>`;
@@ -1916,15 +2292,24 @@ export const UI = {
           }
         }
 
-        // Messaggi italianizzati per i validity state nativi
+        // Messaggi italianizzati per i validity state nativi; un campo
+        // puo' dire cosa manca (data-msg-missing) o quali valori servono
+        // (data-msg-range)
         if (!ok && !msg) {
-          if (field.validity.valueMissing) msg = 'Campo obbligatorio.';
+          const range =
+            field.validity.rangeUnderflow ||
+            field.validity.rangeOverflow ||
+            field.validity.badInput;
+          if (field.validity.valueMissing) msg = field.dataset.msgMissing || 'Campo obbligatorio.';
+          else if (range && field.dataset.msgRange) msg = field.dataset.msgRange;
           else if (field.validity.typeMismatch) msg = 'Formato non valido.';
           else if (field.validity.patternMismatch) msg = 'Formato non valido.';
           else if (field.validity.tooShort) msg = `Minimo ${field.minLength} caratteri.`;
           else if (field.validity.tooLong) msg = `Massimo ${field.maxLength} caratteri.`;
           else if (field.validity.rangeUnderflow) msg = `Valore minimo: ${field.min}.`;
           else if (field.validity.rangeOverflow) msg = `Valore massimo: ${field.max}.`;
+          // Messaggio impostato dalla pagina (es. "Nome utente già in uso")
+          else if (field.validity.customError) msg = field.validationMessage;
           else msg = 'Valore non valido.';
         }
 
@@ -1966,6 +2351,7 @@ export const UI = {
      profile.html. Si aggiorna se cambia lo stato di autenticazione.
      ------------------------------------------------------------- */
   initProfileAvatar() {
+    const ORG_PAGE_SEEN_KEY = 'lb_org_page_seen';
     const nav = document.querySelector('.site-nav');
     if (!nav || nav.querySelector('.nav-avatar-wrap')) return;
 
@@ -1984,14 +2370,24 @@ export const UI = {
           <span class="nav-avatar__menu-name"></span>
           <span class="nav-avatar__menu-user"></span>
         </div>
-        <a href="profile.html" class="nav-avatar__menu-item" role="menuitem">
-          <span aria-hidden="true">◆</span> Vai al profilo
+        <a href="profile.html" class="nav-avatar__menu-item" role="menuitem" id="nav-library-item">
+          <span aria-hidden="true">◆</span> La tua libreria
         </a>
         <a href="loans.html" class="nav-avatar__menu-item" role="menuitem">
           <span aria-hidden="true">↪</span> I miei prestiti
         </a>
-        <a href="profile-setup.html" class="nav-avatar__menu-item" role="menuitem">
-          <span aria-hidden="true">⚙</span> Personalizza
+        <a href="profile.html" class="nav-avatar__menu-item" role="menuitem">
+          <span aria-hidden="true">⚙</span> Impostazioni
+        </a>
+        <a href="diventa-ente.html" class="nav-avatar__menu-item" role="menuitem"
+           id="nav-org-item" hidden>
+          <svg class="nav-avatar__menu-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor"
+               stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 17 L24 6 L43 17 Z"/><path d="M8 21 H40"/>
+            <path d="M12 21 V35 M20 21 V35 M28 21 V35 M36 21 V35"/><path d="M8 35 H40"/><path d="M5 40 H43"/>
+          </svg>
+          Diventa un ente
+          <span class="nav-avatar__badge" id="nav-org-badge" hidden>Nuovo</span>
         </a>
         <button type="button" class="nav-avatar__menu-item nav-avatar__menu-item--danger"
                 role="menuitem" id="nav-logout-btn">
@@ -2010,7 +2406,7 @@ export const UI = {
     const userEl = wrap.querySelector('.nav-avatar__menu-user');
     const logoutBtn = wrap.querySelector('#nav-logout-btn');
 
-    // Preferenze (tema, simbolo) lette dal server una volta per pagina
+    // Preferenze (tema) lette dal server una volta per pagina
     let prefs = {};
     async function loadPrefs() {
       if (!window.LB_UI.currentUser()) return;
@@ -2026,21 +2422,27 @@ export const UI = {
       const me = window.LB_UI.currentUser();
       if (!me) return;
       const themeClass = `cover--${prefs.theme || 'classic'}`;
-      // Foto profilo se presente, altrimenti iniziale o simbolo scelto
-      if (me.avatarUrl) {
-        button.className = `nav-avatar nav-avatar--photo ${themeClass}`;
-        glyph.innerHTML = `<img class="nav-avatar__img" src="${UI._escapeHtml(me.avatarUrl)}" alt="">`;
-      } else {
-        const symbol =
-          prefs.avatarStyle === 'symbol' && prefs.avatarSymbol
-            ? prefs.avatarSymbol
-            : (me.displayName || me.username || '?').trim()[0].toUpperCase();
-        button.className = `nav-avatar ${themeClass}`;
-        glyph.textContent = symbol;
-      }
+      // Foto profilo se presente, altrimenti l'icona scelta o l'iniziale
+      button.className = `nav-avatar ${me.avatarUrl ? 'nav-avatar--photo ' : ''}${themeClass}`;
+      glyph.innerHTML = window.LB_UI.avatarInner(me, { imgClass: 'nav-avatar__img' });
       button.title = me.displayName || me.username || '';
       nameEl.textContent = me.displayName || '';
       userEl.textContent = '@' + (me.username || '');
+      // La propria libreria: la pagina pubblica, con gli strumenti di chi la cura
+      wrap.querySelector('#nav-library-item').href = `library.html?id=${encodeURIComponent(me.id)}`;
+      // «Diventa un ente» solo per le persone; «Nuovo» finche' non si apre
+      // la pagina (ricordato in questo browser)
+      const isPerson = me.accountType !== 'organization' && !me.isAdmin;
+      wrap.querySelector('#nav-org-item').hidden = !isPerson;
+      wrap.querySelector('#nav-org-badge').hidden = !isPerson || orgPageSeen();
+    }
+
+    function orgPageSeen() {
+      try {
+        return localStorage.getItem(ORG_PAGE_SEEN_KEY) === '1';
+      } catch (_) {
+        return false;
+      }
     }
 
     function openMenu() {
@@ -2116,7 +2518,7 @@ export const UI = {
     wrap.className = 'notif auth-only';
     wrap.innerHTML = `
       <button class="notif__bell" type="button" aria-haspopup="true" aria-expanded="false"
-              aria-label="Notifiche">
+              aria-label="Notifiche" title="Notifiche">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <path d="M12 3 C8.7 3 6 5.7 6 9 v3.5 L4.4 15.2 C4 15.9 4.5 17 5.4 17 h13.2 c0.9 0 1.4 -1.1 1 -1.8 L18 12.5 V9 c0 -3.3 -2.7 -6 -6 -6 z"
                 fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -2129,12 +2531,12 @@ export const UI = {
           <span>Notifiche</span>
           <button type="button" class="notif__readall">Segna tutte come lette</button>
         </div>
-        <div class="notif__filters" role="tablist" aria-label="Filtra notifiche">
-          <button type="button" class="notif__filter is-active" data-filter="all">Tutte</button>
-          <button type="button" class="notif__filter" data-filter="loans">Prestiti</button>
-          <button type="button" class="notif__filter" data-filter="reviews">Recensioni</button>
-          <button type="button" class="notif__filter" data-filter="social">Social</button>
-          <button type="button" class="notif__filter" data-filter="system">Sistema</button>
+        <div class="notif__filters" role="group" aria-label="Filtra notifiche">
+          <button type="button" class="notif__filter is-active" data-filter="all" aria-pressed="true">Tutte</button>
+          <button type="button" class="notif__filter" data-filter="loans" aria-pressed="false">Prestiti</button>
+          <button type="button" class="notif__filter" data-filter="reviews" aria-pressed="false">Recensioni</button>
+          <button type="button" class="notif__filter" data-filter="social" aria-pressed="false">Social</button>
+          <button type="button" class="notif__filter" data-filter="system" aria-pressed="false">Sistema</button>
         </div>
         <div class="notif__list"></div>
       </div>`;
@@ -2185,6 +2587,7 @@ export const UI = {
       heart:
         '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
       info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+      flag: '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>',
     };
     // [glifo, tono]: neutral (bordeaux), success (verde), danger (rosso), warning (oro)
     const ICONS = {
@@ -2202,7 +2605,20 @@ export const UI = {
       loan_deadline_upcoming_lender: ['calendar', 'warning'],
       new_review: ['star', 'warning'],
       new_follower: ['userPlus', 'neutral'],
+      book_available: ['checkCircle', 'success'],
+      book_lent: ['book', 'neutral'],
       post_reaction: ['heart', 'neutral'],
+      moderation_report: ['flag', 'warning'],
+      moderation_warning: ['alert', 'danger'],
+      moderation_dismissed: ['checkCircle', 'success'],
+      moderation_outcome: ['flag', 'neutral'],
+      moderation_appeal: ['flag', 'neutral'],
+      account_organization: ['checkCircle', 'success'],
+      loan_party_blocked: ['alert', 'danger'],
+      jury_case: ['flag', 'warning'],
+      jury_status: ['flag', 'neutral'],
+      content_removed: ['alert', 'danger'],
+      report_outcome: ['flag', 'neutral'],
     };
     const icon = (t) => {
       const [glyph, tone] = ICONS[t] || ['info', 'neutral'];
@@ -2228,19 +2644,41 @@ export const UI = {
     const matchesFilter = (n) => {
       const t = n.type || '';
       if (activeFilter === 'all') return true;
-      if (activeFilter === 'loans') return t.startsWith('loan_');
+      if (activeFilter === 'loans') return t.startsWith('loan_') || t.startsWith('book_');
       if (activeFilter === 'reviews') return t === 'new_review';
       if (activeFilter === 'social') return t === 'new_follower' || t === 'post_reaction';
-      return !t.startsWith('loan_') && !['new_review', 'new_follower', 'post_reaction'].includes(t);
+      return (
+        !t.startsWith('loan_') &&
+        !t.startsWith('book_') &&
+        !['new_review', 'new_follower', 'post_reaction'].includes(t)
+      );
     };
 
     // Dove porta una notifica
     const hrefFor = (n) => {
       if (n.loanId) return `loans.html#loan-${n.loanId}`;
       if ((n.type || '').startsWith('loan_')) return 'loans.html';
-      if (n.type === 'new_review') return 'profile.html#panel-reviews';
-      if (n.type === 'post_reaction') return 'profile.html#panel-posts';
-      if (n.type === 'new_follower' && n.actor) {
+      // Recensioni e reazioni ai post: nella propria libreria
+      const mine = window.LB_UI.currentUser();
+      const myLibrary = mine ? `library.html?id=${encodeURIComponent(mine.id)}` : 'profile.html';
+      if (n.type === 'new_review') return `${myLibrary}#recensioni`;
+      if (n.type === 'post_reaction') return `${myLibrary}#posts`;
+      // Segnalazioni ricevute e loro esito: scheda Moderazione del profilo
+      if (
+        [
+          'moderation_report',
+          'moderation_warning',
+          'moderation_dismissed',
+          'moderation_appeal',
+        ].includes(n.type)
+      ) {
+        return 'profile.html#panel-moderation';
+      }
+      if (n.type === 'jury_case' || n.type === 'jury_status') return 'profile.html#panel-jury';
+      // Contenuto tolto dall'amministrazione: il volume, se c'e' ancora;
+      // altrimenti il profilo (la motivazione e' nel testo della notifica)
+      if (n.type === 'content_removed' && !n.book) return 'profile.html';
+      if ((n.type === 'new_follower' || n.type === 'moderation_outcome') && n.actor) {
         return `library.html?id=${encodeURIComponent(n.actor.id)}`;
       }
       if (n.book) return `book-detail.html?id=${n.book.id}`;
@@ -2254,6 +2692,16 @@ export const UI = {
     const paint = (unread) => {
       badge.textContent = unread > 99 ? '99+' : unread;
       badge.hidden = !unread;
+      // Il numero visibile sta anche nel nome letto dai lettori di schermo
+      // (WCAG 2.5.3: il nome contiene il testo che si vede)
+      bell.setAttribute(
+        'aria-label',
+        unread === 1
+          ? '1 notifica non letta'
+          : unread
+            ? `${badge.textContent} notifiche non lette`
+            : 'Notifiche'
+      );
       bell.classList.toggle('has-unread', unread > 0);
 
       if (loadError) {
@@ -2268,19 +2716,23 @@ export const UI = {
       if (!items.length) {
         list.innerHTML =
           activeFilter === 'all'
-            ? `<p class="notif__empty">Nessuna notifica. Segui una libreria o metti «mi piace» a un volume per ricevere aggiornamenti.</p>`
+            ? `<p class="notif__empty">Nessuna notifica. Qui arrivano richieste e messaggi dei prestiti, recensioni, nuovi follower, reazioni ai tuoi post, i volumi con il tuo «mi piace» che tornano disponibili e le segnalazioni che ti riguardano.</p>`
             : `<p class="notif__empty">Nessuna notifica in questa categoria.</p>`;
         return;
       }
       list.innerHTML = items
         .map(
-          (n) => `<a class="notif__item ${n.isRead ? '' : 'is-unread'}" href="${hrefFor(n)}">
-          ${icon(n.type)}
-          <span class="notif__item-body">
-            <span class="notif__item-msg">${messageHtml(n)}</span>
-            <span class="notif__item-time">${timeAgo(n.createdAt)}</span>
-          </span>
-        </a>`
+          (n) => `<div class="notif__row">
+          <a class="notif__item ${n.isRead ? '' : 'is-unread'}" href="${hrefFor(n)}">
+            ${icon(n.type)}
+            <span class="notif__item-body">
+              <span class="notif__item-msg">${messageHtml(n)}</span>
+              <span class="notif__item-time">${timeAgo(n.createdAt)}</span>
+            </span>
+          </a>
+          <button type="button" class="notif__remove" data-notif-remove="${n.id}"
+                  aria-label="Elimina la notifica" title="Elimina">×</button>
+        </div>`
         )
         .join('');
     };
@@ -2331,11 +2783,36 @@ export const UI = {
     });
     readAll.addEventListener('click', markAllRead);
 
+    // Elimina una notifica (× sulla riga)
+    list.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-notif-remove]');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const id = Number(btn.dataset.notifRemove);
+      btn.disabled = true;
+      try {
+        await window.LB_API.notifications.remove(id);
+      } catch (_err) {
+        btn.disabled = false;
+        UI.toast('Server non raggiungibile: notifica non eliminata.', 'error');
+        return;
+      }
+      const removed = (allItems || []).find((n) => n.id === id);
+      allItems = (allItems || []).filter((n) => n.id !== id);
+      if (removed && !removed.isRead) lastUnread = Math.max(0, lastUnread - 1);
+      paint(lastUnread);
+    });
+
     // wiring chip-filtro
     wrap.querySelectorAll('.notif__filter').forEach((btn) => {
       btn.addEventListener('click', () => {
-        wrap.querySelectorAll('.notif__filter').forEach((b) => b.classList.remove('is-active'));
+        wrap.querySelectorAll('.notif__filter').forEach((b) => {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-pressed', 'false');
+        });
         btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
         activeFilter = btn.dataset.filter;
         paint(lastUnread);
       });
@@ -2353,6 +2830,12 @@ export const UI = {
     document.addEventListener('auth:change', render);
     // Espone un refresh globale per altri script (es. dopo un follow/like)
     UI._refreshNotifications = render;
+    UI._notifToastsMutedUntil = 0;
+    /** Niente avvisi a comparsa delle notifiche per qualche istante (il
+        badge della campanella si aggiorna comunque) */
+    UI.muteNotificationToasts = (ms) => {
+      UI._notifToastsMutedUntil = Date.now() + ms;
+    };
 
     // aggiornamento realtime via SSE.
     // Quando arriva un evento 'notification', ricalcola il badge e mostra
@@ -2362,8 +2845,9 @@ export const UI = {
       window.LB_EVENTS.on('notification', (payload) => {
         // Refresh badge (fetch nuovo count backend)
         render();
-        // Toast solo se la lista notifiche e' chiusa
-        if (panel.hidden && payload.data?.message) {
+        // Toast solo se la lista notifiche e' chiusa e non e' in corso un
+        // passo simulato (muteNotificationToasts)
+        if (panel.hidden && payload.data?.message && Date.now() >= UI._notifToastsMutedUntil) {
           const shortMsg =
             payload.data.message.length > 90
               ? payload.data.message.slice(0, 87) + '...'

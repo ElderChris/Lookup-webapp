@@ -29,6 +29,15 @@ export const books = {
   },
 
   /**
+   * GET /api/isbn/:isbn — dati di un volume dall'ISBN (Open Library e Google
+   * Books, cercati dal server). 404 ISBN_NOT_FOUND, 503 LOOKUP_UNAVAILABLE.
+   * @returns {Promise<{isbn: string, sources: object[], fields: object}>}
+   */
+  lookupIsbn(isbn) {
+    return apiClient.get(`/api/isbn/${encodeURIComponent(isbn)}`);
+  },
+
+  /**
    * Tutti i libri che soddisfano la query, letti a pagine di 100 (il massimo
    * accettato dal server). Ritorna { data, pagination: { total }, place? }:
    * place e' il comune riconosciuto nel testo cercato (o null).
@@ -81,8 +90,16 @@ export const books = {
   },
 
   /**
+   * GET /api/books/:id/timeline — visualizzazioni, "mi piace" e richieste
+   * di prestito per giorno (ultimi `days` giorni, predefinito 30).
+   */
+  timeline(id, days = 30) {
+    return apiClient.get(`/api/books/${encodeURIComponent(id)}/timeline`, { query: { days } });
+  },
+
+  /**
    * POST /api/books — crea un nuovo libro (richiede auth).
-   * @param {object} body - { title, author, year?, publisher?, pages?, description?, coverUrl?, categoryIds, tags? }
+   * @param {object} body - { title, author, year?, pages?, description?, categoryIds }
    */
   create(body) {
     return apiClient.post('/api/books', { body });
@@ -98,6 +115,21 @@ export const books = {
   /**
    * DELETE /api/books/:id — elimina un libro (solo owner).
    */
+  /**
+   * Carica la copertina di un proprio volume: il file (JPEG, PNG o WebP,
+   * max 5 MB) va nel corpo della richiesta. Ritorna { coverUrl, coverThumbUrl }.
+   * @param {number} id
+   * @param {Blob} file
+   */
+  uploadCover(id, file) {
+    return apiClient.put(`/api/books/${encodeURIComponent(id)}/cover`, { rawBody: file });
+  },
+
+  /** Toglie la copertina caricata (torna quella di Open Library, se c'e') */
+  removeCover(id) {
+    return apiClient.delete(`/api/books/${encodeURIComponent(id)}/cover`);
+  },
+
   remove(id) {
     return apiClient.delete(`/api/books/${encodeURIComponent(id)}`);
   },
@@ -122,5 +154,20 @@ export const books = {
    */
   unlike(id) {
     return apiClient.delete(`/api/books/${encodeURIComponent(id)}/like`);
+  },
+
+  /**
+   * POST /api/books/:id/watch — email al prossimo rientro di un volume in
+   * prestito (una volta sola, richiede auth). Idempotente.
+   */
+  watch(id) {
+    return apiClient.post(`/api/books/${encodeURIComponent(id)}/watch`);
+  },
+
+  /**
+   * DELETE /api/books/:id/watch — annulla l'avviso.
+   */
+  unwatch(id) {
+    return apiClient.delete(`/api/books/${encodeURIComponent(id)}/watch`);
   },
 };

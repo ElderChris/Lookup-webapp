@@ -19,7 +19,7 @@ describe('GET /api/books', () => {
         .data.map((b) => b.title);
     expect(await titles('Calvno')).toContain('Le città invisibili');
     expect(await titles('Gatopardo')).toContain('Il Gattopardo');
-    expect(await titles('promesi sposi')).toContain('I Promessi Sposi');
+    expect(await titles('promesi sposi')).toContain('I promessi sposi');
     // Parole diverse e ricerche corte restano senza risultati imprecisi
     expect(await titles('zzzqqq')).toEqual([]);
     expect(await titles('Gtp')).not.toContain('Il Gattopardo');
@@ -91,6 +91,8 @@ describe('GET /api/books/:id', () => {
     expect(body.owner.id).toBe(SEED.USER_CHIARA);
     expect(body.categories.length).toBeGreaterThan(0);
     expect(body).toHaveProperty('likesCount');
+    // Campi tolti: editore, tag e tipo di prestito
+    for (const gone of ['publisher', 'tags', 'loanPolicy']) expect(body).not.toHaveProperty(gone);
   });
 
   it('ritorna 404 per id inesistente', async () => {
@@ -362,6 +364,7 @@ describe('DELETE /api/books/:id', () => {
       method: 'DELETE',
       url: `/api/admin/books/${bookId}`,
       headers: await authHeaders(SEED.USER_ADMIN),
+      payload: { rule: 'volumi', reason: 'Prova con un prestito in corso.' },
     });
     expect(res.statusCode).toBe(409);
     expect(res.json().error.code).toBe('BOOK_ON_LOAN');

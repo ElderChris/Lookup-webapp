@@ -8,14 +8,11 @@
    ============================================================================= */
 
 import { UI } from './ui.js';
-import { LIBRARY_COVER_DESIGNS } from './coverDesigns.js';
 
 /* -----------------------------------------------------------------
    GLOBALI USATI DAGLI SCRIPT DELLE PAGINE
    ----------------------------------------------------------------- */
 window.UI = UI;
-// Selettore della copertina in profile-setup.html
-window.LIBRARY_COVER_DESIGNS = LIBRARY_COVER_DESIGNS;
 
 /* -----------------------------------------------------------------
    DATI DEL PROTOTIPO NEL BROWSER
@@ -50,11 +47,16 @@ function runInits() {
   UI.initNotifications();
   UI.initProfileAvatar();
   UI.initLikeChips();
+  UI.initLentCardFeedback();
+  UI.initIllegalContentLink();
   UI.initAdminLink();
   UI.initOfflineBadge(); // badge PWA offline
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Logo e ricerca nella barra non dipendono dalla sessione
+  UI.initLogoAnimation();
+  UI.initSiteSearch();
   // Aspetta il session lookup di api-bootstrap prima di init UI (window.LB_AUTH_USER
   // popolato). Se gia' pronto, procedi subito; altrimenti attendi l'evento.
   if (window.LB_AUTH_READY) {

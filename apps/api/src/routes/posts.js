@@ -38,6 +38,7 @@ function userSummaryDto(u) {
     city: u.publicCity ?? null,
     accountType: u.accountType,
     avatarUrl: u.avatarUrl,
+    avatarIcon: u.avatarIcon ?? null,
   };
 }
 
@@ -86,6 +87,7 @@ const POST_INCLUDE = {
       publicCity: true,
       accountType: true,
       avatarUrl: true,
+      avatarIcon: true,
     },
   },
   reactions: { select: { emoji: true, userId: true } }, // serve per aggregato + myReactions

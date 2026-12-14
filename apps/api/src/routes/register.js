@@ -17,6 +17,7 @@
 
 import { auth } from '../lib/auth.js';
 import { trustedPageUrl } from '../lib/authLinks.js';
+import { isEmailBanned } from '../lib/accountBan.js';
 
 const ORG_CATEGORIES = [
   'biblioteca_pubblica',
@@ -42,13 +43,10 @@ const registerBodySchema = {
     password: { type: 'string', minLength: 8, maxLength: 128 },
     name: { type: 'string', minLength: 1, maxLength: 100 },
     username: { type: 'string', pattern: USERNAME_PATTERN },
-    // person | organization; il lettore e' una persona con libraryRole borrower
+    // person | organization: la libreria e' aperta in ogni caso (dic 2026)
     accountType: { type: 'string', enum: ['person', 'organization'] },
-    libraryRole: { type: 'string', enum: ['curator', 'borrower'], default: 'curator' },
     bio: { type: 'string', maxLength: 500 },
     city: { type: 'string', maxLength: 150 },
-    motto: { type: 'string', maxLength: 120 },
-    theme: { type: 'string', enum: ['classic', 'bordeaux', 'sage', 'midnight'] },
     organization: {
       type: 'object',
       additionalProperties: false,
@@ -74,6 +72,9 @@ const registerBodySchema = {
           title: { type: 'string', minLength: 1, maxLength: 500 },
           author: { type: 'string', minLength: 1, maxLength: 300 },
           year: { type: 'integer', minimum: 1400, maximum: 2100 },
+          // Dalla ricerca per ISBN (facoltativi): con l'ISBN arriva anche la copertina
+          isbn: { type: 'string', pattern: '^(\\d{10}|\\d{13})$' },
+          pages: { type: 'integer', minimum: 1, maximum: 10000 },
           categoryId: { type: 'integer', minimum: 1 },
         },
       },
@@ -147,6 +148,7 @@ export default async function registerRoutes(fastify) {
         description:
           "Crea l'account senza aprire una sessione e invia l'email di conferma. " +
           "I volumi restano nascosti finche' l'email non viene confermata. " +
+          'La libreria si apre con la conferma, anche senza volumi (si aggiungono dopo). ' +
           "Con un'email gia' registrata la risposta e' la stessa.",
         body: registerBodySchema,
         response: {
@@ -178,9 +180,6 @@ export default async function registerRoutes(fastify) {
           'I dati di un ente valgono solo per gli enti'
         );
       }
-      if (isOrg && b.libraryRole === 'borrower') {
-        return fail(reply, 400, 'INVALID_LIBRARY_ROLE', 'Un ente cura sempre la propria libreria');
-      }
       let callbackURL;
       if (b.callbackURL) {
         const page = trustedPageUrl(b.callbackURL, '/verify-email.html');
@@ -198,6 +197,15 @@ export default async function registerRoutes(fastify) {
         if (found !== ids.length) {
           return fail(reply, 400, 'INVALID_CATEGORY', 'Categoria inesistente');
         }
+      }
+      // Email di un account eliminato dopo il blocco per avvertimenti
+      if (await isEmailBanned(fastify.prisma, email)) {
+        return fail(
+          reply,
+          403,
+          'EMAIL_BLOCKED',
+          "Con questa email non è possibile iscriversi. Per informazioni scrivi all'amministrazione."
+        );
       }
       const usernameTaken = await fastify.prisma.user.count({ where: { username } });
       if (usernameTaken) {
@@ -255,22 +263,10 @@ export default async function registerRoutes(fastify) {
             where: { id: userId },
             data: {
               status: 'pending',
-              libraryRole: b.libraryRole ?? 'curator',
               termsAcceptedAt: new Date(),
             },
           }),
         ];
-        if (b.theme || clean(b.motto)) {
-          ops.push(
-            fastify.prisma.userPreference.create({
-              data: {
-                userId,
-                ...(b.theme && { theme: b.theme }),
-                motto: clean(b.motto),
-              },
-            })
-          );
-        }
         if (isOrg) {
           const o = b.organization;
           ops.push(
@@ -284,6 +280,8 @@ export default async function registerRoutes(fastify) {
                 publicPhone: clean(o.publicPhone),
                 publicAddress: clean(o.publicAddress),
                 openingHours: clean(o.openingHours),
+                // Consenso confirmAge: maggiore eta' o rappresentanza dell'ente
+                representationDeclaredAt: new Date(),
               },
             })
           );
@@ -296,6 +294,8 @@ export default async function registerRoutes(fastify) {
                 title: book.title.trim(),
                 author: book.author.trim(),
                 ...(book.year && { year: book.year }),
+                ...(book.isbn && { isbn: book.isbn }),
+                ...(book.pages && { pages: book.pages }),
                 status: 'pending_email',
                 categories: { create: [{ categoryId: book.categoryId, isPrimary: true }] },
               },

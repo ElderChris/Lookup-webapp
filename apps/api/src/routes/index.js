@@ -8,6 +8,7 @@ import { userVisibilityHook } from '../lib/accountStatus.js';
 import { getCurrentUserId } from '../lib/authHelpers.js';
 import healthRoutes from './health.js';
 import booksRoutes from './books.js';
+import isbnRoutes from './isbn.js';
 import usersRoutes from './users.js';
 import registerRoutes from './register.js';
 import accountRoutes from './account.js';
@@ -20,9 +21,17 @@ import categoriesRoutes from './categories.js';
 import prefsRoutes from './prefs.js';
 import orgProfileRoutes from './orgProfile.js';
 import libraryRoutes from './library.js';
+import homeRoutes from './home.js';
+import libraryCatalogRoutes from './libraryCatalog.js';
 import dataExportRoutes from './dataExport.js';
 // Amministrazione
 import adminRoutes from './admin.js';
+// Moderazione comunitaria (segnalazioni di librerie, avvertimenti)
+import moderationRoutes from './moderation.js';
+import accountBanRoutes from './accountBan.js';
+import juryRoutes from './jury.js';
+// Regolamento UE 2022/2065: segnalazioni aperte a tutti, destinatari attivi
+import dsaRoutes from './dsa.js';
 // Eventi in tempo reale (SSE)
 import eventsRoutes from './events.js';
 // Metriche Prometheus
@@ -35,6 +44,7 @@ export default async function routes(fastify) {
 
   await fastify.register(healthRoutes);
   await fastify.register(booksRoutes);
+  await fastify.register(isbnRoutes);
   await fastify.register(registerRoutes);
   await fastify.register(accountRoutes);
   await fastify.register(usersRoutes);
@@ -46,8 +56,14 @@ export default async function routes(fastify) {
   await fastify.register(prefsRoutes);
   await fastify.register(orgProfileRoutes);
   await fastify.register(libraryRoutes);
+  await fastify.register(homeRoutes);
+  await fastify.register(libraryCatalogRoutes);
   await fastify.register(dataExportRoutes);
   await fastify.register(adminRoutes);
+  await fastify.register(moderationRoutes);
+  await fastify.register(accountBanRoutes);
+  await fastify.register(juryRoutes);
+  await fastify.register(dsaRoutes);
   await fastify.register(eventsRoutes);
   await fastify.register(metricsRoutes);
 }

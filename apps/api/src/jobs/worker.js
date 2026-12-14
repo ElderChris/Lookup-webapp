@@ -24,6 +24,7 @@ import { makeConnection } from './queue.js';
 import { processOverdueLoans } from './overdueLoans.js';
 import { processRetentionPurge } from './retention.js';
 import { processUpcomingDeadlines } from './upcomingDeadline.js';
+import { processModerationTick } from './moderationTick.js';
 import { instrumentJobHandler } from '../lib/metrics.js';
 
 const workers = [];
@@ -62,6 +63,17 @@ export function startWorkers(logger) {
       'upcoming-deadline',
       instrumentJobHandler('upcoming-deadline', async (job) =>
         processUpcomingDeadlines(job, logger.child({ job: 'upcoming-deadline' }))
+      ),
+      { connection, concurrency: 1 }
+    )
+  );
+
+  // Moderazione: giurie da estrarre e voti scaduti
+  workers.push(
+    new Worker(
+      'moderation',
+      instrumentJobHandler('moderation', async (job) =>
+        processModerationTick(job, logger.child({ job: 'moderation' }))
       ),
       { connection, concurrency: 1 }
     )

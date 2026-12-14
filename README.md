@@ -60,10 +60,46 @@ npm run db:seed -w apps/api
 ```
 
 Il primo comando crea le tabelle, il secondo carica i dati di prova
-(utenti, libri, categorie).
+(utenti, libri, categorie): circa cinquanta librerie tra Napoli, Bari, Roma,
+Milano e Pisa, con volumi, prestiti, recensioni e aggiornamenti, e gli
+account dimostrativi (vedi «Account di prova»).
 
 > Il comando `db:seed` **azzera** i dati esistenti prima di ricaricare
-> quelli di prova. Va eseguito solo al primo avvio o dopo un reset.
+> quelli di prova. Va eseguito solo al primo avvio o dopo un reset, e mai in
+> produzione: crea account di prova con una password nota.
+
+#### Script SQL del database
+
+La struttura del database è definita dalle migrazioni
+(`apps/api/prisma/migrations`, SQL leggibile) e i dati di prova da
+`apps/api/prisma/seed.mjs`. Per leggere il database o crearlo senza Node, le
+stesse informazioni sono in tre file SQL in `apps/api/prisma/sql`:
+
+| File | Contenuto |
+|---|---|
+| `01-schema.sql` | struttura completa: estensioni PostGIS, pg_trgm e citext; tabelle; campi geografici `geography(Point, 4326)` con indice GiST; funzioni, trigger, indici e vincoli |
+| `02-comuni.sql` | elenco dei comuni italiani usato dalla ricerca per luogo |
+| `03-dati-di-prova.sql` | dati di prova: generi, 55 utenti (persone, enti, amministratore), 393 volumi |
+
+Si caricano in ordine su un database vuoto (PostgreSQL 16 con PostGIS):
+
+```bash
+psql -d lookup -f apps/api/prisma/sql/01-schema.sql
+psql -d lookup -f apps/api/prisma/sql/02-comuni.sql
+psql -d lookup -f apps/api/prisma/sql/03-dati-di-prova.sql
+```
+
+L'applicazione invece usa i due comandi qui sopra. I file si rigenerano dopo
+ogni nuova migrazione o modifica del seed, con i servizi avviati:
+
+```bash
+cd apps/api
+node scripts/export-sql.mjs
+```
+
+Lo script crea un database temporaneo, applica le migrazioni, carica i dati di
+prova, esporta i tre file con `pg_dump` e cancella il database temporaneo. Un
+test automatico segnala se `01-schema.sql` non corrisponde più alle migrazioni.
 
 ### 3. Indirizzi
 
@@ -81,21 +117,95 @@ password, notifiche) non escono dal computer: si leggono in Mailpit.
 
 ## Account di prova
 
-Tutti gli account hanno la stessa password: **`Lookup2026!`**
+I dati di prova (`npm run db:seed -w apps/api`, o `-Reseed` nel verify)
+creano 55 account già confermati. **Tutti hanno la stessa password:
+`Lookup2026!`**, amministratore compreso. Si accede da
+http://localhost:8080/login.html con l'email e la password.
 
-| Email | Tipo |
-|---|---|
-| `admin@lookup.local` | Amministratore |
-| `c.morandi@mail.it` | Persona |
-| `m.devito@mail.it` | Persona |
-| `a.russo@mail.it` | Persona |
-| `l.esposito@mail.it` | Persona |
-| `g.ferrari@mail.it` | Persona |
-| `r.mazzone@mail.it` | Persona |
-| `info@bibliosanita.org` | Organizzazione |
-| `contatti@lettorierranti.it` | Organizzazione |
-| `ciao@libreriaspaccanapoli.it` | Organizzazione |
-| `info@centromezzogiorno.it` | Organizzazione |
+> La password è nota a chiunque legga questo file: vale solo per i dati di
+> prova in locale. Il seed cancella il database e non va mai eseguito in
+> produzione, dove ogni account sceglie la propria password.
+
+### Per una dimostrazione
+
+Account pensati per mostrare le funzioni principali, a Bari. I test
+automatici non li usano: restano come descritti qui finché qualcuno non li
+modifica a mano (`-Reseed` o `npm run db:seed -w apps/api` li riporta così).
+
+| Email | Password | Tipo | Cosa mostra |
+|---|---|---|---|
+| `demo.lettrice@lookup.test` | `Lookup2026!` | Persona (Sofia) | Chi segue molte librerie: home con le storie delle librerie vicine e la selezione per te; preferiti, alcuni in prestito; un avviso «Avvisami» attivo; notifiche da leggere |
+| `demo.prestiti@lookup.test` | `Lookup2026!` | Persona (Davide) | I prestiti in ogni stato: richieste da accettare, volume da consegnare, restituzione da confermare («Tocca a te»), prestiti in corso con chat, uno scaduto, uno chiesto e uno ricevuto da un ente |
+| `demo.ente@lookup.test` | `Lookup2026!` | Ente (Biblioteca Popolare Madonnella) | La libreria di un ente: orari e contatti, schedario dei volumi, consigliati, aggiornamenti, follower e recensioni |
+| `demo.nuovo@lookup.test` | `Lookup2026!` | Persona (Giorgia) | Un account appena iscritto: nessun volume e nessuna libreria seguita, con gli inviti a cominciare (aspetto della libreria senza disposizioni finché non pubblica un volume) |
+| `admin@lookup.local` | `Lookup2026!` | Amministratore | Pannello di amministrazione: utenti, volumi, librerie, post e contenuti segnalati (vuoti finché qualcuno non segnala), registro delle azioni, stato del sistema |
+
+### Librerie di Napoli
+
+Usate anche dai test automatici.
+
+| Email | Password | Tipo |
+|---|---|---|
+| `c.morandi@mail.it` | `Lookup2026!` | Persona |
+| `m.devito@mail.it` | `Lookup2026!` | Persona |
+| `a.russo@mail.it` | `Lookup2026!` | Persona |
+| `l.esposito@mail.it` | `Lookup2026!` | Persona |
+| `g.ferrari@mail.it` | `Lookup2026!` | Persona |
+| `r.mazzone@mail.it` | `Lookup2026!` | Persona |
+| `info@bibliosanita.org` | `Lookup2026!` | Ente |
+| `contatti@lettorierranti.it` | `Lookup2026!` | Ente |
+| `ciao@libreriaspaccanapoli.it` | `Lookup2026!` | Ente |
+| `info@centromezzogiorno.it` | `Lookup2026!` | Ente |
+
+### Librerie di Bari, Milano, Pisa e Roma
+
+<details>
+<summary>Quaranta account (definiti in <code>apps/api/prisma/seed-cinque-citta.mjs</code>)</summary>
+
+| Email | Password | Tipo | Città |
+|---|---|---|---|
+| `annalisa.recchia@lettori.test` | `Lookup2026!` | Persona (Annalisa Recchia) | Bari |
+| `francesca.ladisa@lettori.test` | `Lookup2026!` | Persona (Francesca Ladisa) | Bari |
+| `giovanni.lorusso@lettori.test` | `Lookup2026!` | Persona (Giovanni Lorusso) | Bari |
+| `michele.caputo@lettori.test` | `Lookup2026!` | Persona (Michele Caputo) | Bari |
+| `rosanna.lacalamita@lettori.test` | `Lookup2026!` | Persona (Rosanna Lacalamita) | Bari |
+| `vito.partipilo@lettori.test` | `Lookup2026!` | Persona (Vito Partipilo) | Bari |
+| `biblioteca@scuolacarrassi.test` | `Lookup2026!` | Ente (Biblioteca scolastica Carrassi) | Bari |
+| `ciao@paginedelmolo.test` | `Lookup2026!` | Ente (Libreria Le Pagine del Molo) | Bari |
+| `info@biblioliberta.test` | `Lookup2026!` | Ente (Biblioteca di Quartiere Libertà) | Bari |
+| `lettorialporto@esempio.test` | `Lookup2026!` | Ente (Associazione Lettori al Porto) | Bari |
+| `andrea.villa@lettori.test` | `Lookup2026!` | Persona (Andrea Villa) | Milano |
+| `federica.colombo@lettori.test` | `Lookup2026!` | Persona (Federica Colombo) | Milano |
+| `laura.fumagalli@lettori.test` | `Lookup2026!` | Persona (Laura Fumagalli) | Milano |
+| `paolo.brambilla@lettori.test` | `Lookup2026!` | Persona (Paolo Brambilla) | Milano |
+| `stefano.galli@lettori.test` | `Lookup2026!` | Persona (Stefano Galli) | Milano |
+| `valentina.sala@lettori.test` | `Lookup2026!` | Persona (Valentina Sala) | Milano |
+| `biblioteca@liceocittastudi.test` | `Lookup2026!` | Ente (Biblioteca del Liceo Città Studi) | Milano |
+| `ciao@tramgiallo.test` | `Lookup2026!` | Ente (Libreria Il Tram Giallo) | Milano |
+| `info@bibliobovisa.test` | `Lookup2026!` | Ente (Biblioteca Condominiale Bovisa) | Milano |
+| `isoladeilibri@esempio.test` | `Lookup2026!` | Ente (Associazione Isola dei Libri) | Milano |
+| `beatrice.simoncini@lettori.test` | `Lookup2026!` | Persona (Beatrice Simoncini) | Pisa |
+| `filippo.guidi@lettori.test` | `Lookup2026!` | Persona (Filippo Guidi) | Pisa |
+| `irene.pardini@lettori.test` | `Lookup2026!` | Persona (Irene Pardini) | Pisa |
+| `matteo.lenzi@lettori.test` | `Lookup2026!` | Persona (Matteo Lenzi) | Pisa |
+| `niccolo.bertini@lettori.test` | `Lookup2026!` | Persona (Niccolò Bertini) | Pisa |
+| `sara.nardi@lettori.test` | `Lookup2026!` | Persona (Sara Nardi) | Pisa |
+| `ciao@libreriadellungarno.test` | `Lookup2026!` | Ente (Libreria del Lungarno) | Pisa |
+| `info@bibliosangiusto.test` | `Lookup2026!` | Ente (Biblioteca Popolare San Giusto) | Pisa |
+| `marinalegge@esempio.test` | `Lookup2026!` | Ente (Associazione Marina Legge) | Pisa |
+| `segreteria@studiletterari.test` | `Lookup2026!` | Ente (Centro Studi Letterari Pisani) | Pisa |
+| `daniele.mancini@lettori.test` | `Lookup2026!` | Persona (Daniele Mancini) | Roma |
+| `elena.cardarelli@lettori.test` | `Lookup2026!` | Persona (Elena Cardarelli) | Roma |
+| `lorenzo.ferraresi@lettori.test` | `Lookup2026!` | Persona (Lorenzo Ferraresi) | Roma |
+| `marta.bellucci@lettori.test` | `Lookup2026!` | Persona (Marta Bellucci) | Roma |
+| `silvia.proietti@lettori.test` | `Lookup2026!` | Persona (Silvia Proietti) | Roma |
+| `tommaso.ricci@lettori.test` | `Lookup2026!` | Persona (Tommaso Ricci) | Roma |
+| `ciao@gattalettrice.test` | `Lookup2026!` | Ente (Libreria La Gatta Lettrice) | Roma |
+| `info@bibliogarbatella.test` | `Lookup2026!` | Ente (Biblioteca di Comunità Garbatella) | Roma |
+| `segreteria@centrostudiroma.test` | `Lookup2026!` | Ente (Centro Studi Letteratura Romana) | Roma |
+| `testaccio.legge@esempio.test` | `Lookup2026!` | Ente (Associazione Testaccio Legge) | Roma |
+
+</details>
 
 ---
 
@@ -154,6 +264,12 @@ pagine, iscrizione con conferma via email, richiesta di prestito da ospite,
 ciclo completo del prestito, sospensione da parte dell'amministratore,
 recupero della password ed eliminazione dell'account.
 
+Controllano anche l'**accessibilità** con [axe-core](https://github.com/dequelabs/axe-core)
+(`e2e/tests/03-accessibilita.spec.mjs`): regole WCAG 2.1 livello A e AA su
+tutte le pagine, da ospite e da amministratore, su schermo largo e a 375 px,
+più alcune finestre e pannelli aperti. Un controllo automatico non sostituisce
+la prova con la tastiera e con un lettore di schermo.
+
 Una sola volta, dalla cartella del progetto (così viene scaricata la versione
 del browser adatta a quella di Playwright installata):
 
@@ -184,6 +300,12 @@ In caso di errore il report dettagliato è in `e2e/report/index.html`.
 4. Verificare che nel secondo browser la notifica compaia **senza ricaricare
    la pagina**
 5. Accettare la richiesta e seguire il prestito fino alla restituzione
+6. Dalla pagina di una libreria scaricare il catalogo (CSV) e aprire la
+   versione da stampare; nelle impostazioni del proprietario, scheda
+   «Statistiche», i download compaiono accanto a visualizzazioni e richieste
+7. Da «Modifica» di un proprio volume caricare una foto della copertina:
+   l'anteprima compare subito; dopo il salvataggio la scheda mostra la foto e
+   gli elenchi la miniatura
 
 ---
 
@@ -206,6 +328,11 @@ docker compose --profile backend down
 docker compose --profile backend down -v
 ```
 
+I dati stanno in volumi Docker: `lookup-postgres-data` (database) e
+`lookup-media-data` (foto delle copertine caricate, in WebP). Avviando l'API
+fuori da Docker (`npm run dev -w apps/api`) le foto vanno nella cartella
+indicata da `MEDIA_DIR` (di base `apps/api/data/media`).
+
 Dopo un reset, ripetere il passo 2 dell'avvio (database).
 
 ---
@@ -218,6 +345,23 @@ principale e modificare la variabile corrispondente (`WEB_PORT`,
 
 La porta dell'API (`3000`) **non va modificata**: l'applicazione la usa
 come indirizzo fisso.
+
+Le altre impostazioni dell'API stanno in `apps/api/.env`, descritte una per
+una in `apps/api/.env.example` (per esempio `RATE_LIMIT_MAX`, le richieste al
+minuto accettate da uno stesso indirizzo: 300 di base, `verify.ps1` lo porta
+a 3000 per i test nel browser).
+
+**Prima della messa in produzione** impostare `LOAN_DEBUG=false` (nel file
+`.env` principale per Docker, in `apps/api/.env` per l'API avviata a mano):
+spegne il pulsante di debug che, nella pagina dei prestiti, fa avanzare un
+prestito di un passo anche al posto dell'altra persona. Serve solo per le
+prove.
+
+La ricerca dei dati di un volume dall'ISBN usa Open Library e, se servono,
+Google Books. Senza chiave Google Books ha una quota condivisa spesso
+esaurita: una chiave gratuita della «Books API» va in
+`GOOGLE_BOOKS_API_KEY` (facoltativa). La lettura del codice a barre con la
+fotocamera funziona solo su `localhost` o in https.
 
 ---
 
@@ -248,3 +392,25 @@ rispettive licenze, incluse nelle loro cartelle.
   database dalla migrazione `20261125150000_places`, generata con
   `apps/api/scripts/build-places-migration.mjs` (istruzioni nel file).
 - **Mappe**: © contributori di OpenStreetMap, licenza ODbL.
+- **Copertine dei volumi senza foto caricata**: cercate con l'ISBN su
+  [Open Library](https://openlibrary.org) (immagini sui server dell'Internet
+  Archive) e, se lì mancano, su [Google Books](https://books.google.it). Le
+  carica il browser di chi guarda: Lookup non le conserva.
+- **Dati dei volumi dall'ISBN** (titolo, autore, anno, pagine, lingua),
+  proposti a chi pubblica: [Open Library](https://openlibrary.org) (dati CC0)
+  e [Google Books](https://books.google.it), chiesti dal server di Lookup e
+  conservati in cache per qualche giorno.
+- **Volumi dei dati di prova di Bari, Roma, Milano e Pisa** (account
+  dimostrativi compresi): titoli,
+  ISBN-13, anno dell'edizione e pagine delle edizioni italiane verificati su
+  [Open Library](https://openlibrary.org) (dati CC0); le note sullo stato delle
+  copie e le librerie sono inventate.
+- **Foto del profilo dei lettori nei dati di prova**: volti generati da
+  [This Person Does Not Exist](https://thispersondoesnotexist.com) (immagini
+  create da una rete generativa, non ritraggono persone reali), ridotti a
+  256×256 in `apps/api/prisma/seed-assets/avatars/`; per sostituirli:
+  `apps/api/scripts/volti-seed.mjs --force`.
+- **Lettore dei codici a barre**: [barcode-detector](https://github.com/Sec-ant/barcode-detector)
+  e [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT), build in
+  WebAssembly di [ZXing-C++](https://github.com/zxing-cpp/zxing-cpp)
+  (Apache 2.0), in `apps/web/vendor`.

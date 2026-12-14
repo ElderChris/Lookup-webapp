@@ -55,6 +55,9 @@ export const retentionQueue = new Queue('retention', { connection });
 /** Upcoming deadline — reminder T-N giorni pre-scadenza */
 export const upcomingDeadlineQueue = new Queue('upcoming-deadline', { connection });
 
+/** Moderazione — sorteggio delle giurie e voti scaduti */
+export const moderationQueue = new Queue('moderation', { connection });
+
 // -----------------------------------------------------------------------------
 // QueueEvents: listener per il logging centrale
 // -----------------------------------------------------------------------------
@@ -64,7 +67,7 @@ export const upcomingDeadlineQueue = new Queue('upcoming-deadline', { connection
  * @param {import('pino').Logger} logger
  */
 export function attachQueueEvents(logger) {
-  const queues = ['overdue-loans', 'retention', 'upcoming-deadline'];
+  const queues = ['overdue-loans', 'retention', 'upcoming-deadline', 'moderation'];
   const listeners = [];
   for (const name of queues) {
     const events = new QueueEvents(name, { connection });
@@ -110,6 +113,13 @@ const SCHEDULES = [
     id: 'notify-upcoming-deadlines',
     // promemoria cortese, una volta al giorno alle 9:00 UTC
     pattern: process.env.PRE_DEADLINE_JOB_SCHEDULE || '0 9 * * *',
+    opts: { removeOnComplete: 30, removeOnFail: 100 },
+  },
+  {
+    queue: moderationQueue,
+    id: 'advance-moderation-cases',
+    // Ogni 15 minuti: giurie da estrarre, voti scaduti
+    pattern: process.env.MODERATION_JOB_SCHEDULE || '*/15 * * * *',
     opts: { removeOnComplete: 30, removeOnFail: 100 },
   },
 ];

@@ -1,0 +1,5 @@
+zxing_reader.wasm comes from the npm package zxing-wasm 3.1.8 (MIT,
+https://github.com/Sec-ant/zxing-wasm). It is a WebAssembly build of
+ZXing-C++ (https://github.com/zxing-cpp/zxing-cpp), licensed under the
+Apache License 2.0. Served from the site itself (no CDN); loaded only when
+a browser without a native BarcodeDetector opens the barcode scanner.

@@ -99,7 +99,10 @@ export const auth = betterAuth({
   // L'iscrizione diretta di Better Auth e' chiusa: si passa solo da
   // POST /api/register, che controlla consensi e dati del profilo. La
   // chiamata interna auth.api.signUpEmail resta disponibile.
-  disabledPaths: ['/sign-up/email'],
+  // Chiuso anche /update-user: accetterebbe i campi con `input: true`
+  // (tipo di account, nome utente, posizione) senza i controlli del
+  // profilo. Il profilo si modifica solo da PATCH /api/users/me.
+  disabledPaths: ['/sign-up/email', '/update-user'],
 
   // -- Verifica email --------------------------------------------------------
   emailVerification: {
@@ -139,6 +142,13 @@ export const auth = betterAuth({
             where: { id: session.userId },
             select: { status: true },
           });
+          if (user?.status === 'banned') {
+            throw new APIError('FORBIDDEN', {
+              code: 'ACCOUNT_BANNED',
+              message:
+                "Questo account è bloccato per avvertimenti ripetuti: trovi i dettagli nell'email che ti abbiamo inviato.",
+            });
+          }
           if (user && BLOCKED_STATUSES.includes(user.status)) {
             throw new APIError('FORBIDDEN', {
               code: 'ACCOUNT_SUSPENDED',
@@ -205,11 +215,10 @@ export const auth = betterAuth({
         defaultValue: 'active',
         input: false,
       },
-      // Lettore (borrower) o curatore: si cambia con PATCH /api/users/me
-      libraryRole: {
+      // Icona del profilo (PATCH /api/users/me): nella sessione per la barra
+      avatarIcon: {
         type: 'string',
         required: false,
-        defaultValue: 'curator',
         input: false,
       },
       welcomeIndex: {

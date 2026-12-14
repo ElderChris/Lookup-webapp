@@ -10,13 +10,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lookup" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
 
   <meta name="description" content="Informativa sulla privacy di Lookup." />
   <title>Informativa sulla privacy — Lookup</title>
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/auth-hint.js"></script>
-  <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%237a1e2b' stroke-width='2'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%237a1e2b'/%3E%3C/svg%3E" />
 </head>
 <body>
 
@@ -24,20 +24,30 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo" aria-label="Torna alla homepage">
-        <span class="site-logo__mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-            <rect x="6" y="6" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"/>
-            <rect x="11" y="11" width="10" height="10" fill="currentColor"/>
-          </svg>
-        </span>
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
+        <span class="site-logo__mark" aria-hidden="true"></span>
         <span class="site-logo__text">Lookup</span>
       </a>
+      <!-- Ricerca nel catalogo (in tutte le pagine): porta a Esplora con
+           ?q=; «Generi» apre le macro-aree (UI.initSiteSearch) -->
+      <form class="site-search" role="search" action="explore.html" method="get" aria-label="Cerca nel catalogo">
+        <div class="site-search__genres">
+          <button type="button" class="site-search__genres-btn" aria-expanded="false" aria-controls="site-search-genres">Generi</button>
+          <div class="site-search__menu" id="site-search-genres" hidden></div>
+        </div>
+        <label class="site-search__field">
+          <svg class="site-search__lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/></svg>
+          <span class="sr-only">Cerca titolo, autore, ISBN o comune</span>
+          <input type="search" name="q" id="site-search-q" placeholder="Cerca titolo, autore, ISBN o comune"
+                 autocomplete="off" enterkeyhint="search" maxlength="200" />
+        </label>
+        <button type="submit" class="site-search__go">Cerca</button>
+      </form>
       <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
-        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa" title="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
-        <a href="stats.html" class="nav-icon" aria-label="Statistiche" title="Statistiche"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 V10"/><path d="M10 20 V4"/><path d="M16 20 V13"/><path d="M22 20 V7"/><path d="M3 20 H23"/></svg></a>
-        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat" title="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
-        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume" title="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="favorites.html" class="auth-only nav-icon" aria-label="I tuoi preferiti"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
         <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
       </nav>
     </div>
@@ -49,7 +59,7 @@
         <span class="eyebrow">documento</span>
         <h1>Informativa sulla privacy</h1>
         <p class="legal-page__intro">Quali dati personali tratta Lookup, perché, per quanto tempo e come puoi esercitare i tuoi diritti (Regolamento UE 2016/679, «GDPR»).</p>
-        <p class="legal-page__updated">Ultimo aggiornamento: novembre 2026.</p>
+        <p class="legal-page__updated">Ultimo aggiornamento: dicembre 2026.</p>
       </header>
 
       <div class="legal-layout">
@@ -77,25 +87,35 @@
         <article class="legal-doc" aria-label="Informativa sulla privacy">
           <section class="legal-section" id="titolare" aria-labelledby="titolare-titolo">
             <h2 id="titolare-titolo"><span class="legal-section__num">1.</span> Titolare del trattamento</h2>
-            <p>Il titolare del trattamento è il soggetto che gestisce questa installazione
-            di Lookup: <strong>[denominazione del titolare]</strong>, con sede in
-            <strong>[indirizzo]</strong>, contattabile all'indirizzo
-            <strong>[email di contatto]</strong>. Se è stato nominato un responsabile della
-            protezione dei dati (DPO), i suoi contatti sono: <strong>[contatti DPO, se presente]</strong>.</p>
+            <p>Il titolare del trattamento è <strong>Christian Novara</strong>, che gestisce
+            questa installazione di Lookup, contattabile all'indirizzo
+            <a href="mailto:christian.nov99@gmail.com">christian.nov99@gmail.com</a>. Non è
+            stato nominato un responsabile della protezione dei dati (DPO).</p>
+            <p><strong>Dati di prova.</strong> Le persone, gli enti, le librerie, le
+            recensioni, i prestiti e i messaggi presenti nella versione dimostrativa di
+            Lookup sono fittizi: nomi, indirizzi, email e descrizioni sono inventati e non si
+            riferiscono a persone reali; le foto del profilo sono volti generati da un
+            programma, non ritraggono persone esistenti. I volumi sono edizioni reali, con i
+            dati bibliografici pubblici (titolo, autore, anno, ISBN).</p>
+            <p><strong>Codice aperto.</strong> Lookup è un progetto open source: il codice è
+            pubblico e distribuito con licenza
+            <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL v3</a>.
+            Chi installa una propria copia ne diventa il titolare per i dati che vi
+            raccoglie.</p>
           </section>
 
           <section class="legal-section" id="dati" aria-labelledby="dati-titolo">
             <h2 id="dati-titolo"><span class="legal-section__num">2.</span> Quali dati trattiamo e perché</h2>
             <h3>Account</h3>
-            <p>Email, password, nome visualizzato, nome utente, tipo di account (persona,
-            lettore o ente) e data in cui hai accettato termini e informativa. Servono a
+            <p>Email, password, nome visualizzato, nome utente, tipo di account (persona
+            o ente) e data in cui hai accettato termini e informativa. Servono a
             creare e gestire il tuo account e a farti accedere (base giuridica: esecuzione
             del servizio richiesto, art. 6.1.b GDPR). La password non viene mai conservata
             in chiaro ma solo come impronta crittografica (scrypt). L'email non è mostrata
             agli altri utenti.</p>
 
             <h3>Profilo pubblico</h3>
-            <p>Nome visualizzato, nome utente, biografia, città, motto, tema e immagine del
+            <p>Nome visualizzato, nome utente, biografia, città, tema e immagine del
             profilo, se li inserisci. Per gli enti anche denominazione, categoria, referente,
             sito web, telefono, indirizzo e orari. Sono visibili a chiunque visiti la tua
             libreria, perché servono a farti trovare dalla comunità.</p>
@@ -105,21 +125,67 @@
             quanto mostrarla agli altri: <em>nascosta</em> (né mappa né città),
             <em>città</em>, <em>zona</em> (un punto spostato di circa 200 metri) o
             <em>esatta</em>. Di base è «zona» per le persone ed «esatta» per gli enti; si
-            cambia in ogni momento da «Personalizza». Gli altri utenti e le ricerche per
+            cambia in ogni momento da «Impostazioni» → «Profilo e account». Gli altri utenti e le ricerche per
             distanza usano solo la versione che hai scelto di mostrare.</p>
-            <p>Se usi «Usa la mia posizione», il browser comunica la tua posizione attuale
-            solo con il tuo permesso: serve a calcolare le distanze, resta nella sessione
-            del browser e viene inviata al server solo come parametro della ricerca, senza
-            essere salvata nel tuo profilo.</p>
+            <p>Il browser comunica la tua posizione attuale solo con il tuo permesso, in due
+            casi distinti:</p>
+            <ul>
+              <li>«Usa la mia posizione» in <strong>Esplora</strong> e nella home: serve a
+              calcolare le distanze, resta nella sessione del browser e viene inviata al
+              server solo come parametro della ricerca, senza essere salvata nel tuo
+              profilo;</li>
+              <li>«Usa la mia posizione attuale» in <strong>Profilo e account</strong>: sposta sulla
+              mappa il punto della tua libreria, che viene salvato solo quando premi «Salva
+              modifiche» e mostrato agli altri secondo il livello di privacy scelto.</li>
+            </ul>
 
             <h3>Attività sulla piattaforma</h3>
             <p>Volumi pubblicati, richieste di prestito e relativi messaggi, recensioni,
-            post, reazioni, segnalazioni, persone che segui, «mi piace» e notifiche. Sono
+            post, reazioni, segnalazioni, persone che segui, «mi piace», avvisi chiesti e notifiche. Sono
             il contenuto del servizio (art. 6.1.b GDPR). I messaggi di un prestito li
             vedono solo le due persone coinvolte.</p>
+            <p>Le <strong>foto delle copertine</strong> caricate sono pubbliche come il
+            volume. Il server non conserva il file originale: ne ricava due immagini
+            (scheda e miniatura) togliendo tutti i dati della foto, come data, modello del
+            telefono e posizione GPS.</p>
             <p>Le visualizzazioni dei volumi sono contate in forma <strong>anonima</strong>:
             si registra solo quante volte al giorno è stata aperta la pagina di un volume,
-            non chi l'ha aperta.</p>
+            non chi l'ha aperta. Lo stesso vale per i cataloghi scaricati: quante volte al
+            giorno, non chi.</p>
+
+            <h3>Segnalazioni e avvertimenti</h3>
+            <p>Se segnali una libreria registriamo motivo, nota, data e chi ha segnalato.
+            La libreria segnalata vede il motivo e la nota, <strong>non il tuo nome</strong>;
+            gli amministratori vedono anche chi ha segnalato. I <strong>giurati</strong> estratti
+            per il caso vedono motivo, nota e risposta della libreria, senza i nomi di chi ha
+            segnalato. Se è la tua libreria a essere
+            segnalata, conserviamo le segnalazioni ricevute, la tua risposta, la decisione
+            con la sua motivazione, l'eventuale avvertimento, che conta per 12 mesi, e la
+            richiesta di riesame con il suo esito. Se l'account viene bloccato al terzo
+            avvertimento, dopo 30 giorni lo eliminiamo e conserviamo solo
+            un'<strong>impronta</strong> dell'email (un codice ricavato dall'indirizzo, da cui
+            non si risale all'indirizzo stesso), per impedire una nuova iscrizione con la
+            stessa email. Se ti candidi come giurato conserviamo la candidatura con la tua
+            motivazione e, per ogni caso assegnato, il voto e l'eventuale commento: li vede solo
+            l'amministrazione, non la libreria né gli altri giurati. Questi dati servono a far
+            rispettare i termini d'uso e a proteggere la comunità (legittimo interesse, art.
+            6.1.f GDPR).</p>
+
+            <h3>Segnalazioni di contenuti illegali</h3>
+            <p>Se segnali un contenuto illegale con il modulo «Segnala un contenuto
+            illegale», anche senza account, registriamo l'indirizzo del contenuto, il motivo,
+            la tua spiegazione, nome ed email (facoltativi solo per gli abusi su minori) e la
+            decisione con la sua motivazione. Li usiamo per esaminare la segnalazione e
+            scriverti la conferma e l'esito; li vedono solo gli amministratori, non chi ha
+            pubblicato il contenuto (base giuridica: obbligo di legge, art. 6.1.c GDPR e
+            regolamento UE 2022/2065, art. 16).</p>
+
+            <h3>Destinatari attivi</h3>
+            <p>Per pubblicare la media mensile degli utenti attivi, come chiede il
+            regolamento UE 2022/2065 (art. 24), registriamo per ogni account solo i
+            <strong>mesi</strong> in cui l'ha usato con l'accesso fatto: non le pagine viste
+            né gli orari. Nella pagina Statistiche compare solo il totale (obbligo di legge,
+            art. 6.1.c GDPR).</p>
 
             <h3>Dati tecnici e di sicurezza</h3>
             <p>Per ogni sessione aperta conserviamo indirizzo IP e tipo di browser, che puoi
@@ -134,9 +200,14 @@
             <h2 id="destinatari-titolo"><span class="legal-section__num">3.</span> Chi può vedere i tuoi dati</h2>
             <ul>
               <li><strong>Tutti i visitatori</strong>: profilo pubblico, volumi, post,
-              recensioni e la posizione nella forma che hai scelto.</li>
+              recensioni e la posizione nella forma che hai scelto. L'elenco dei volumi
+              della tua libreria si può anche scaricare (file CSV o versione da stampare):
+              contiene gli stessi dati della pagina della libreria, con città e, per gli
+              enti, i recapiti pubblici.</li>
               <li><strong>L'altra persona di un prestito</strong>: la richiesta e i messaggi
               della chat.</li>
+              <li><strong>La libreria che segnali</strong> e i <strong>giurati</strong> del caso:
+              il motivo e la nota della segnalazione, senza il tuo nome.</li>
               <li><strong>Gli amministratori</strong> dell'installazione: i dati
               necessari alla moderazione e all'assistenza, compresa l'email.</li>
               <li><strong>I fornitori tecnici</strong> del titolare (hosting, invio delle
@@ -149,7 +220,17 @@
             <h2 id="email-titolo"><span class="legal-section__num">4.</span> Email</h2>
             <p>Inviamo solo email legate al servizio: conferma dell'indirizzo all'iscrizione,
             reimpostazione della password, avvisi sui prestiti (promemoria di scadenza e
-            solleciti), avviso di eliminazione dell'account e, se qualcuno prova a iscriversi
+            solleciti), l'avviso che un volume a cui hai messo «mi piace» è andato in prestito
+            o è tornato disponibile (per smettere di riceverlo basta togliere il «mi piace»),
+            l'avviso che un volume è tornato disponibile se l'hai chiesto con «Avvisami» (una
+            volta sola), l'avviso che
+            la tua libreria è stata segnalata, l'esito della segnalazione e del riesame,
+            se sei giurato i casi assegnati e l'esito della candidatura,
+            l'avviso di blocco dell'account (con il link personale per scaricare i dati),
+            la motivazione delle decisioni dell'amministrazione (sospensione o eliminazione
+            dell'account, volume nascosto o eliminato, foto di una copertina o post rimossi) e
+            la revoca di una sospensione,
+            avviso di eliminazione dell'account e, se qualcuno prova a iscriversi
             con la tua email, un avviso che l'account esiste già. Nessuna newsletter né
             comunicazione promozionale.</p>
           </section>
@@ -157,17 +238,28 @@
           <section class="legal-section" id="servizi-esterni" aria-labelledby="servizi-esterni-titolo">
             <h2 id="servizi-esterni-titolo"><span class="legal-section__num">5.</span> Servizi esterni caricati dal browser</h2>
             <p>Caratteri tipografici e librerie delle pagine sono serviti direttamente da
-            Lookup. Due sole risorse arrivano da servizi di terzi, che ricevono l'indirizzo
-            IP del tuo dispositivo come per qualsiasi risorsa web:</p>
+            Lookup. Solo mappe e copertine arrivano da servizi di terzi, che ricevono
+            l'indirizzo IP del tuo dispositivo come per qualsiasi risorsa web:</p>
             <ul>
               <li><strong>OpenStreetMap</strong> (mattonelle delle mappe, nelle pagine
               che mostrano una mappa);</li>
-              <li><strong>Open Library</strong> (copertine dei volumi, richieste tramite il
-              codice ISBN del libro).</li>
+              <li><strong>Open Library</strong>, servizio dell'Internet Archive, e
+              <strong>Google Books</strong>, servizio di Google (copertine dei volumi che
+              non hanno una foto caricata, richieste tramite il codice ISBN del libro:
+              prima a Open Library, le cui immagini arrivano dai server di archive.org;
+              a Google Books solo se Open Library non ha la copertina).</li>
             </ul>
             <p>La ricerca per luogo (ad esempio «Napoli» nella pagina Esplora) usa un elenco
             dei comuni italiani conservato da Lookup: il testo che cerchi non viene inviato
             a servizi esterni.</p>
+            <p><strong>Ricerca per ISBN</strong> (pubblicazione di un volume e primi libri
+            dell'iscrizione): i dati del libro li chiede il server di Lookup a Open Library
+            e, se servono, a Google Books, inviando solo il codice ISBN; questi servizi non
+            ricevono il tuo indirizzo IP né altri tuoi dati. Le risposte restano in memoria
+            per qualche giorno, senza legarle a chi ha cercato. Se leggi il codice a barre
+            con la fotocamera, le immagini vengono esaminate solo nel tuo browser e non
+            vengono inviate né conservate; il permesso alla fotocamera lo chiede il browser
+            e puoi revocarlo quando vuoi.</p>
           </section>
 
           <section class="legal-section" id="cookie" aria-labelledby="cookie-titolo">
@@ -194,15 +286,26 @@
             <h2 id="conservazione-titolo"><span class="legal-section__num">7.</span> Per quanto tempo</h2>
             <ul>
               <li>Dati dell'account e contenuti: finché l'account esiste.</li>
+              <li>Foto delle copertine: cancellate quando la sostituisci o la togli, o
+              quando elimini il volume; quelle dei volumi spariti con l'account entro il
+              giorno successivo.</li>
               <li>Iscrizioni mai confermate: cancellate dopo 30 giorni.</li>
               <li>Link di conferma dell'email: validi 24 ore; link per reimpostare la
               password: validi un'ora.</li>
               <li>Sessioni: 7 giorni dall'ultimo utilizzo, salvo uscita o chiusura prima.</li>
               <li>Registro degli interventi degli amministratori: 12 mesi.</li>
+              <li>Segnalazioni, risposte e decisioni: finché esiste l'account interessato;
+              un avvertimento conta per 12 mesi dalla decisione.</li>
+              <li>Account bloccato al terzo avvertimento: eliminato 30 giorni dopo il blocco;
+              l'impronta dell'email si conserva per 3 anni.</li>
+              <li>Segnalazioni di contenuti illegali: 12 mesi dopo la decisione.</li>
+              <li>Mesi di attività dell'account (destinatari attivi): 12 mesi, o fino
+              all'eliminazione dell'account.</li>
             </ul>
             <p>Quando elimini l'account, o lo elimina un amministratore, vengono cancellati
             account, profilo, volumi, prestiti e chat, recensioni, post, reazioni, «mi
-            piace», persone seguite e notifiche. Le copie di sicurezza del database, se il
+            piace», persone seguite, notifiche, segnalazioni fatte e ricevute e
+            avvertimenti. Le copie di sicurezza del database, se il
             titolare le conserva, vengono sovrascritte secondo i suoi tempi di rotazione.</p>
           </section>
 
@@ -210,12 +313,12 @@
             <h2 id="diritti-titolo"><span class="legal-section__num">8.</span> I tuoi diritti</h2>
             <p>Puoi esercitare in ogni momento i diritti previsti dagli articoli 15-22 del GDPR:</p>
             <ul>
-              <li><strong>accesso e portabilità</strong>: dal tuo profilo, «Scarica i miei
-              dati», ottieni un file con tutto quanto ti riguarda;</li>
+              <li><strong>accesso e portabilità</strong>: da «Impostazioni» → «Preferenze»,
+              «Scarica i miei dati», ottieni un file con tutto quanto ti riguarda;</li>
               <li><strong>rettifica</strong>: modifichi profilo, posizione e volumi da
-              «Personalizza» e dalle pagine dei volumi;</li>
-              <li><strong>cancellazione</strong>: da «Personalizza» → «Sicurezza
-              dell'account» → «Elimina l'account», confermando con la password;</li>
+              «Impostazioni» → «Profilo e account» e dalle pagine dei volumi;</li>
+              <li><strong>cancellazione</strong>: da «Impostazioni» → «Profilo e account» →
+              «Sicurezza dell'account» → «Elimina l'account», confermando con la password;</li>
               <li><strong>limitazione e opposizione</strong>: scrivendo al titolare
               all'indirizzo indicato al <a href="#titolare">punto 1</a>.</li>
             </ul>
@@ -264,12 +367,13 @@
         <h4>Esplora</h4>
         <a href="explore.html">Mappa dei libri</a>
         <a href="stats.html">Statistiche</a>
+        <a href="favorites.html" class="auth-only">I tuoi preferiti</a>
         <a href="loans.html" class="auth-only">I miei prestiti</a>
       </div>
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -277,6 +381,7 @@
         <h4>Informazioni</h4>
         <a href="privacy.html">Informativa sulla privacy</a>
         <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
       </div>
       <div class="site-footer__colophon">
         <span>© 2026 Lookup</span>

@@ -8,6 +8,8 @@
 //   suspended sospeso da un amministratore: non accede (le sessioni vengono
 //             chiuse) e profilo, volumi e post spariscono dalle parti
 //             pubbliche; riattivandolo torna tutto com'era
+//   banned    bloccato al terzo avvertimento in corso (lib/accountBan.js):
+//             come sospeso, ed eliminato dopo 30 giorni
 // Valore storico: 'deleted' (eliminazione logica delle versioni precedenti),
 // trattato come 'suspended'. Oggi l'eliminazione cancella davvero l'account.
 // =============================================================================
@@ -16,7 +18,7 @@
 export const ACTIVE_USER = { status: 'active' };
 
 /** Stati che impediscono l'accesso anche con email confermata. */
-export const BLOCKED_STATUSES = ['suspended', 'deleted'];
+export const BLOCKED_STATUSES = ['suspended', 'banned', 'deleted'];
 
 /**
  * Email confermata: account attivo e volumi dell'iscrizione pubblicati.
@@ -91,3 +93,11 @@ export function userVisibilityHook(fastify, getViewerId) {
     });
   };
 }
+
+/** Account con email da confermare (anche gli attivi mai confermati delle
+    versioni precedenti), esclusi sospesi ed eliminati: usato da indicatori
+    e filtri dell'amministrazione */
+export const UNCONFIRMED_WHERE = {
+  emailVerified: false,
+  status: { notIn: BLOCKED_STATUSES },
+};

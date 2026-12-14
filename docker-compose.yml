@@ -159,7 +159,18 @@ services:
       SMTP_PASS: ${SMTP_PASS:-lookup-dev}
       SMTP_TLS_VERIFY: "false"   # solo per Mailpit: certificato autofirmato
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Richieste al minuto per indirizzo (verify.ps1 lo alza per i test)
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+      # Pulsante di debug che fa avanzare i prestiti (fase di prova):
+      # attivo finche' non vale "false"; da spegnere in produzione
+      LOAN_DEBUG: ${LOAN_DEBUG:-true}
       CORS_ORIGINS: http://localhost:${WEB_PORT:-8080},http://localhost:8765
+      # Copertine caricate (WebP generati dall'API): restano nel volume anche
+      # quando il container viene ricreato
+      MEDIA_DIR: /app/apps/api/data/media
+    volumes:
+      - media-data:/app/apps/api/data/media
     ports:
       - "${API_PORT:-3000}:3000"
     healthcheck:
@@ -245,6 +256,8 @@ volumes:
     name: lookup-postgres-data
   redis-data:
     name: lookup-redis-data
+  media-data:
+    name: lookup-media-data
   pgadmin-data:
     name: lookup-pgadmin-data
   # Monitoraggio
@@ -252,5 +265,3 @@ volumes:
     name: lookup-prometheus-data
   grafana-data:
     name: lookup-grafana-data
-  # uploads-data:           # TODO(fase4): per i file caricati (avatar, cover)
-  #   name: lookup-uploads

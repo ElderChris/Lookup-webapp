@@ -12,16 +12,18 @@
 //   window.LB_UI.getWelcomeMessage(user);
 // =============================================================================
 
+// Disegni delle copertine delle librerie, uno per tipo di libreria
+import { LIBRARY_COVER_DESIGN_MAP } from './coverDesigns.js';
+import { profileIconSvg, profileIconsFor } from './profileIcons.js';
+
+export { profileIconSvg, profileIconsFor };
+
 // -----------------------------------------------------------------------------
 // Welcome message rotation
 // -----------------------------------------------------------------------------
 
 /** Messaggi di benvenuto, neutri rispetto al genere (niente
     "Bentornato/Bentornata"); rotazione basata su user.welcomeIndex. */
-// Disegni delle copertine (con le funzioni render) e le loro chiavi: un'unica
-// fonte, usata anche dal selettore delle impostazioni
-import { LIBRARY_COVER_DESIGN_MAP } from './coverDesigns.js';
-
 export const WELCOME_MESSAGES = [
   'Ciao {name}, buona lettura.',
   'Eccoti, {name}.',
@@ -58,22 +60,106 @@ export function getWelcomeMessage(user) {
 // -----------------------------------------------------------------------------
 
 /**
- * Restituisce i dati grafici della cover libreria: theme class, glyph,
- * design object, letter iniziale.
- * @param {object} user - l'utente proprietario ({ displayName, username, accountType })
- * @param {object} prefs - preferenze dal server (theme, avatarStyle, avatarSymbol, coverDesign)
+ * Tipo della libreria, che decide il disegno della copertina:
+ * 'personale' o la categoria dell'ente ('altro' se mancante).
+ * @param {object} user - { accountType, orgCategory? }
+ * @param {string} [orgCategory] - categoria dell'ente, se non e' in user
  */
-export function libraryCoverData(user, prefs) {
+export function libraryCoverType(user, orgCategory) {
+  if (isOrganization(user)) {
+    const cat = orgCategory || user.orgCategory;
+    return LIBRARY_COVER_DESIGN_MAP[cat] ? cat : 'altro';
+  }
+  return 'personale';
+}
+
+/**
+ * Sfondi della pagina della libreria e colore della copertina che ciascuno
+ * porta (classe cover--<tema>): il colore non si sceglie a parte, cosi'
+ * resta sempre nella palette di Lookup. Stessi valori del server
+ * (apps/api/src/lib/appearance.js).
+ */
+export const THEME_OF_BACKGROUND = Object.freeze({
+  carta: 'classic',
+  quaderno: 'classic',
+  legno: 'bordeaux',
+  damasco: 'bordeaux',
+  mappa: 'sage',
+  lino: 'sage',
+  // Riservati agli enti
+  tufo: 'classic',
+  marmo: 'classic',
+  mattoni: 'bordeaux',
+  intonaco: 'sage',
+});
+export const LIBRARY_BACKGROUNDS = Object.freeze(Object.keys(THEME_OF_BACKGROUND));
+
+/**
+ * Testata della libreria di un ente, secondo il tipo: biblioteche, scuole e
+ * centri studi istituzionale (timbro e fascia con orari e contatti),
+ * librerie con l'insegna, associazioni con la bacheca.
+ * @param {string|null|undefined} orgCategory
+ * @returns {'istituzionale'|'insegna'|'bacheca'}
+ */
+export function orgHeaderStyle(orgCategory) {
+  if (orgCategory === 'libreria_indipendente') return 'insegna';
+  if (orgCategory === 'associazione_culturale') return 'bacheca';
+  return 'istituzionale';
+}
+
+/** @param {string} background */
+export function themeOfBackground(background) {
+  return THEME_OF_BACKGROUND[background] || 'classic';
+}
+
+/**
+ * Dati grafici della copertina della libreria: classe del tema (colore di
+ * fondo scelto dall'utente), iniziale e disegno del tipo di libreria.
+ * @param {object} user - il proprietario ({ displayName, username, accountType, orgCategory? })
+ * @param {object} prefs - preferenze dal server (theme)
+ * @param {object} [opts] - { orgCategory } quando la categoria non e' in user
+ */
+export function libraryCoverData(user, prefs, opts = {}) {
   prefs = prefs || {};
   const themeClass = `cover--${prefs.theme || 'classic'}`;
   const letter = (user.displayName || user.username || '?').trim()[0].toUpperCase();
-  const glyph = prefs.avatarStyle === 'symbol' ? prefs.avatarSymbol || '§' : letter;
+  const designKey = libraryCoverType(user, opts.orgCategory);
+  const design = LIBRARY_COVER_DESIGN_MAP[designKey];
+  // Icona del profilo scelta nel pannello «Aspetto», se c'e' (al posto dell'iniziale)
+  const icon = profileIconSvg(
+    user.avatarIcon,
+    user.accountType,
+    'profile-icon library-cover__icon'
+  );
+  return { themeClass, glyph: letter, design, designKey, letter, icon };
+}
 
-  const defaultKey = isOrganization(user) ? 'i-shelf' : 'g-section';
-  const designKey = prefs.coverDesign || defaultKey;
-  const design = LIBRARY_COVER_DESIGN_MAP[designKey] || LIBRARY_COVER_DESIGN_MAP[defaultKey];
-
-  return { themeClass, glyph, design, designKey, letter };
+/**
+ * Contenuto di un cerchio-avatar: la foto, se caricata; altrimenti l'icona
+ * del profilo; altrimenti le iniziali (una o due lettere). HTML gia' sicuro.
+ * @param {object|null} person - { displayName, username, avatarUrl, avatarIcon, accountType }
+ * @param {{ letters?: number, imgClass?: string }} [opts]
+ */
+export function avatarInner(person, { letters = 1, imgClass = '' } = {}) {
+  const esc = (v) =>
+    String(v ?? '').replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+    );
+  if (person?.avatarUrl)
+    return `<img class="${esc(imgClass)}" src="${esc(person.avatarUrl)}" alt="">`;
+  const icon = profileIconSvg(person?.avatarIcon, person?.accountType);
+  if (icon) return icon;
+  const name = (person?.displayName || person?.username || '?').trim();
+  const text =
+    letters > 1
+      ? name
+          .split(/\s+/)
+          .map((w) => w[0])
+          .join('')
+          .slice(0, letters)
+      : name[0];
+  return esc((text || '?').toUpperCase());
 }
 
 // -----------------------------------------------------------------------------
@@ -105,11 +191,6 @@ export function orgCategoryLabel(key) {
 /** True se l'utente e' un ente (accountType 'organization'). */
 export function isOrganization(user) {
   return !!user && user.accountType === 'organization';
-}
-
-/** True se l'utente e' iscritto come lettore (libraryRole 'borrower'). */
-export function isBorrower(user) {
-  return !!user && user.libraryRole === 'borrower';
 }
 
 // -----------------------------------------------------------------------------
@@ -166,8 +247,8 @@ function fromSession(sessionUser) {
     lat: sessionUser.lat ?? null,
     lng: sessionUser.lng ?? null,
     avatarUrl: sessionUser.image || null,
+    avatarIcon: sessionUser.avatarIcon || null,
     accountType: sessionUser.accountType || 'person',
-    libraryRole: sessionUser.libraryRole || null,
     role: sessionUser.role || 'user',
     isAdmin: sessionUser.role === 'admin',
     welcomeIndex: sessionUser.welcomeIndex || 0,
@@ -206,10 +287,11 @@ export async function requireUser(redirectTo = 'login.html') {
     return null;
   }
   if (!me) {
-    // Dopo l'accesso si torna alla pagina richiesta
+    // Dopo l'accesso si torna alla pagina richiesta, sulla stessa scheda
+    // (es. profile.html#panel-jury dai link delle email)
     window.location.href =
       redirectTo === 'login.html'
-        ? `login.html?next=${encodeURIComponent(location.pathname + location.search)}`
+        ? `login.html?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`
         : redirectTo;
     return null;
   }
@@ -218,15 +300,15 @@ export async function requireUser(redirectTo = 'login.html') {
 
 /**
  * Pagina interna in cui proseguire (parametro `next` di accesso e conferma
- * email). Accetta solo percorsi di questo sito del tipo /pagina.html?..., per
- * non poter essere usata per rimandare a siti esterni.
+ * email). Accetta solo percorsi di questo sito del tipo /pagina.html?...#scheda,
+ * per non poter essere usata per rimandare a siti esterni.
  *
  * @param {string|null} value
  * @returns {string|null}
  */
 export function safeNextPath(value) {
   if (!value) return null;
-  return /^\/[A-Za-z0-9_-]+\.html(\?[^#\s]*)?$/.test(value) ? value : null;
+  return /^\/[A-Za-z0-9_-]+\.html(\?[^#\s]*)?(#[A-Za-z0-9_-]+)?$/.test(value) ? value : null;
 }
 
 /** Avviso in testa al contenuto quando la sessione non e' verificabile. */
@@ -276,11 +358,11 @@ export async function refreshCurrentUser() {
 // -----------------------------------------------------------------------------
 // Punto di riferimento per le distanze (home "Librerie vicino a te", Esplora)
 // -----------------------------------------------------------------------------
-// Scelte di Chris: la posizione del browser solo quando l'utente la chiede
-// (mai in automatico, 22 nov 2026); se l'ha chiesta vale quella, altrimenti la
-// posizione del profilo (25 nov 2026: "Usa la mia posizione" anche con una
-// posizione nel profilo). Quella del browser resta per la sessione della
-// scheda (sessionStorage) e non viene salvata nel profilo.
+// La posizione del browser si chiede con «Usa la mia posizione» oppure,
+// una volta per sessione, dalla home di chi non ha una posizione nel
+// profilo; se c'e' vale quella, altrimenti la posizione del profilo.
+// Quella del browser resta per la sessione della scheda (sessionStorage) e
+// non viene salvata nel profilo.
 
 const REF_KEY = 'lb_ref_position';
 
@@ -393,4 +475,258 @@ export function currentUser() {
  */
 export function scrollBehavior() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
+/**
+ * Preposizione + data gia' formattata che inizia con il giorno:
+ * «entro l'8 dicembre», «fino all'11 marzo», «dal 1° giugno».
+ * @param {'il'|'al'|'dal'|'del'} prep
+ * @param {string} text es. "8 dicembre 2026"
+ */
+export function withPrep(prep, text) {
+  const ELIDED = { il: "l'", al: "all'", dal: "dall'", del: "dell'" };
+  const day = parseInt(text, 10);
+  if (day === 1) return `${prep} ${text.replace(/^1(?=\D)/, '1°')}`;
+  if ((day === 8 || day === 11) && ELIDED[prep]) return `${ELIDED[prep]}${text}`;
+  return `${prep} ${text}`;
+}
+
+/**
+ * Parola al singolare o al plurale secondo il numero: «1 richiesta di
+ * prestito», «3 richieste di prestito». Solo la parola, il numero lo
+ * scrive chi chiama (spesso in un elemento a parte).
+ * @param {number} n
+ * @param {string} one es. "richiesta di prestito"
+ * @param {string} many es. "richieste di prestito"
+ */
+export function countWord(n, one, many) {
+  return Number(n) === 1 ? one : many;
+}
+
+// -----------------------------------------------------------------------------
+// Copertine dall'ISBN: Open Library, poi Google Books
+// -----------------------------------------------------------------------------
+
+/**
+ * ISBN-10 o ISBN-13 con la cifra di controllo giusta (solo cifre, o X finale
+ * per l'ISBN-10). Serve a non chiedere copertine per codici sbagliati: Google
+ * Books, con un codice inesistente ma ben formato, puo' rispondere con la
+ * copertina di un altro libro.
+ * @param {string} value
+ */
+export function isValidIsbn(value) {
+  const s = String(value || '')
+    .replace(/[\s-]/g, '')
+    .toUpperCase();
+  if (/^\d{13}$/.test(s)) {
+    const sum = [...s].reduce((acc, c, i) => acc + Number(c) * (i % 2 ? 3 : 1), 0);
+    return sum % 10 === 0;
+  }
+  if (/^\d{9}[\dX]$/.test(s)) {
+    const sum = [...s].reduce((acc, c, i) => acc + (c === 'X' ? 10 : Number(c)) * (10 - i), 0);
+    return sum % 11 === 0;
+  }
+  return false;
+}
+
+/** Immagine «image not available» di Google Books (zoom 1 e 2; con lo
+    zoom 2 la stessa immagine arriva anche a 300×391) */
+const GOOGLE_PLACEHOLDERS = new Set(['128x170', '300x391', '575x750']);
+
+/**
+ * Indirizzi delle copertine da provare in ordine per un ISBN: Open Library,
+ * poi Google Books. Per l'immagine media Google si prova anche con la
+ * miniatura, perche' a volte ha solo quella. [] se l'ISBN non e' valido.
+ * @param {string} isbn
+ * @param {'thumb'|'medium'} size
+ */
+export function externalCoverUrls(isbn, size = 'thumb') {
+  if (!isValidIsbn(isbn)) return [];
+  const digits = String(isbn).replace(/[\s-]/g, '').toUpperCase();
+  const google = (zoom) =>
+    `https://books.google.com/books/content?vid=ISBN${digits}&printsec=frontcover&img=1&zoom=${zoom}`;
+  const openLibrary = `https://covers.openlibrary.org/b/isbn/${digits}-${size === 'thumb' ? 'M' : 'L'}.jpg?default=false`;
+  return size === 'thumb' ? [openLibrary, google(1)] : [openLibrary, google(2), google(1)];
+}
+
+/**
+ * Google Books manda un'immagine segnaposto quando non ha la copertina, e a
+ * volte solo una striscia piu' larga che alta: nessuna delle due e' una
+ * copertina
+ */
+export function isCoverPlaceholder(img) {
+  if (!/books\.google\.com/.test(img.currentSrc || img.src)) return false;
+  return (
+    GOOGLE_PLACEHOLDERS.has(`${img.naturalWidth}x${img.naturalHeight}`) ||
+    img.naturalHeight < img.naturalWidth
+  );
+}
+
+/** Frasi della copertina che non arriva: ogni volume ha sempre la sua */
+export const COVER_ERROR_MESSAGES = [
+  'La copertina si è persa tra gli scaffali',
+  'Copertina timida: oggi non si fa vedere',
+  'Copertina in prestito: torna presto, promesso',
+  'Qui doveva esserci una copertina…',
+  'La copertina è uscita a fare due passi',
+  'Copertina in ritardo, come certi lettori',
+];
+
+/** @param {number|string} key id del volume */
+export function coverErrorMessage(key) {
+  const n = Math.abs(Number(key) || 0);
+  return COVER_ERROR_MESSAGES[n % COVER_ERROR_MESSAGES.length];
+}
+
+/* Riquadro d'immagine spezzato in due, a tratto */
+const COVER_ERROR_ART =
+  '<svg class="cover-error__art" viewBox="0 0 64 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M8 6 H30 L27 13 L33 20 L28 28 L31 38 H8 Z"/><path d="M36 8 H56 V40 H35 L32 30 L37 22 L31 14 Z"/>' +
+  '<path d="M12 32 l6-7 5 5" opacity=".75"/><path d="M40 33 l5-6 6 7" opacity=".75"/><circle cx="48" cy="16" r="2.5" opacity=".75"/></svg>';
+
+const RETRY_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+
+/* Sotto questa larghezza (miniature di elenchi e prestiti) resta solo il bottone */
+const COVER_ERROR_MIN_WIDTH = 110;
+
+/**
+ * onload delle copertine di UI.bookCoverImg: mostra l'immagine, o passa alla
+ * fonte successiva se Google ha risposto con il segnaposto.
+ * @param {HTMLImageElement} img
+ */
+export function coverLoaded(img) {
+  if (isCoverPlaceholder(img)) {
+    coverFailed(img);
+    return;
+  }
+  img.closest('.has-cover-retrying')?.classList.remove('has-cover-retrying');
+  img.classList.add('is-loaded');
+}
+
+/**
+ * onerror delle copertine: prova la fonte successiva (data-fallback, indirizzi
+ * separati da spazi); finite le fonti nasconde l'immagine e mostra la frase e
+ * il bottone per riprovare (showCoverError).
+ * @param {HTMLImageElement} img
+ */
+export function coverFailed(img) {
+  const [next, ...rest] = (img.dataset.fallback || '').split(' ').filter(Boolean);
+  if (next) {
+    img.dataset.fallback = rest.join(' ');
+    img.removeAttribute('srcset');
+    img.src = next;
+    return;
+  }
+  img.style.display = 'none';
+  showCoverError(img);
+}
+
+/**
+ * Copertina che non e' arrivata da nessuna fonte: sopra il fondo colorato
+ * il titolo, una frase e il disegno di un'immagine spezzata, piu' il bottone
+ * per riprovare; nelle miniature solo il bottone. Il bottone c'e' solo in
+ * questo stato: mentre la copertina si carica, o se arriva, non si vede.
+ * @param {HTMLImageElement} img
+ */
+export function showCoverError(img) {
+  const box = img.parentElement;
+  if (!box) return;
+  const wasFocused = box.classList.contains('has-cover-refocus');
+  box.classList.remove('has-cover-retrying', 'has-cover-refocus');
+  box.querySelector(':scope > .cover-error')?.remove();
+  const title = img.dataset.title || '';
+  const small = box.clientWidth > 0 && box.clientWidth < COVER_ERROR_MIN_WIDTH;
+  // Copertina decorativa dentro una parte nascosta ai lettori di schermo
+  // (anteprime nelle schede delle librerie): niente bottone, resta il titolo
+  if (box.parentElement?.closest('[aria-hidden="true"]') || box.matches('a[aria-hidden="true"]')) {
+    return;
+  }
+  // Il riquadro nascosto ai lettori di schermo (titolo gia' nella scheda)
+  // non puo' contenere un bottone: lo nasconde il testo, non il riquadro
+  if (box.getAttribute('aria-hidden') === 'true') {
+    box.removeAttribute('aria-hidden');
+    for (const el of box.children) el.setAttribute('aria-hidden', 'true');
+  }
+  const error = document.createElement('div');
+  error.className = `cover-error${small ? ' cover-error--small' : ''}`;
+  if (!small) {
+    const text = document.createElement('div');
+    text.className = 'cover-error__text';
+    text.setAttribute('aria-hidden', 'true');
+    const t = document.createElement('span');
+    t.className = 'cover-error__title';
+    t.textContent = title;
+    const msg = document.createElement('span');
+    msg.className = 'cover-error__msg';
+    msg.textContent = coverErrorMessage(img.dataset.coverKey);
+    text.append(t, msg);
+    text.insertAdjacentHTML('beforeend', COVER_ERROR_ART);
+    error.append(text);
+    box.classList.add('has-cover-error');
+  }
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'cover-error__retry';
+  btn.title = 'Ricarica la copertina';
+  btn.setAttribute(
+    'aria-label',
+    title ? `Ricarica la copertina di «${title}»` : 'Ricarica la copertina'
+  );
+  btn.innerHTML = RETRY_ICON;
+  error.append(btn);
+  box.append(error);
+  if (wasFocused) btn.focus();
+}
+
+/** Lo stesso indirizzo con un parametro nuovo, per non riusare l'errore in cache */
+function withRetryParam(url, n) {
+  try {
+    const u = new URL(url, location.href);
+    u.searchParams.set('r', String(n));
+    return u.href;
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * Bottone «Ricarica la copertina»: toglie frase e bottone, mostra il
+ * caricamento e riprova tutte le fonti dall'inizio.
+ * @param {HTMLButtonElement} btn
+ */
+export function retryCover(btn) {
+  const box = btn.closest('.cover-error')?.parentElement;
+  const img = box?.querySelector(':scope > img.book-card__cover-img');
+  if (!img) return;
+  const sources = (img.dataset.sources || '').split(' ').filter(Boolean);
+  if (!sources.length) return;
+  const n = Number(img.dataset.retry || 0) + 1;
+  img.dataset.retry = String(n);
+  const [first, ...rest] = sources.map((u) => withRetryParam(u, n));
+  if (box.contains(document.activeElement)) box.classList.add('has-cover-refocus');
+  box.querySelector(':scope > .cover-error')?.remove();
+  box.classList.remove('has-cover-error');
+  box.classList.add('has-cover-retrying');
+  img.classList.remove('is-loaded');
+  img.removeAttribute('srcset');
+  img.removeAttribute('loading');
+  img.style.display = '';
+  img.dataset.fallback = rest.join(' ');
+  img.src = first;
+}
+
+// Il bottone sta dentro la scheda, che e' un link: il clic riprova e non apre il volume
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'click',
+    (event) => {
+      const btn = event.target.closest?.('.cover-error__retry');
+      if (!btn) return;
+      event.preventDefault();
+      event.stopPropagation();
+      retryCover(btn);
+    },
+    true
+  );
 }

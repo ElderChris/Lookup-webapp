@@ -41,8 +41,6 @@ function body(overrides = {}) {
     accountType: 'person',
     bio: 'Raccolgo romanzi e saggi di storia.',
     city: 'Napoli',
-    motto: 'Leggere sempre',
-    theme: 'sage',
     acceptTerms: true,
     confirmAge: true,
     callbackURL: CALLBACK,
@@ -96,11 +94,18 @@ describe('GET /api/users/check-username', () => {
 });
 
 describe('POST /api/register', () => {
-  it('crea account in attesa, preferenze e volumi nascosti; nessuna sessione', async () => {
+  it('crea account in attesa e volumi nascosti; nessuna sessione', async () => {
     const p = body({
       books: [
         { title: 'Il Gattopardo', author: 'G. Tomasi di Lampedusa', year: 1958, categoryId },
-        { title: 'Le città invisibili', author: 'Italo Calvino', categoryId },
+        // ISBN e pagine dalla ricerca per ISBN
+        {
+          title: 'Le città invisibili',
+          author: 'Italo Calvino',
+          isbn: '9788804668237',
+          pages: 173,
+          categoryId,
+        },
       ],
     });
     const res = await register(p);
@@ -114,12 +119,13 @@ describe('POST /api/register', () => {
     });
     expect(user.status).toBe('pending');
     expect(user.emailVerified).toBe(false);
-    expect(user.libraryRole).toBe('curator');
     expect(user.termsAcceptedAt).toBeInstanceOf(Date);
     expect(user.city).toBe('Napoli');
-    expect(user.preferences).toMatchObject({ theme: 'sage', motto: 'Leggere sempre' });
+    // Il colore non si sceglie piu': niente preferenze all'iscrizione (valori predefiniti)
+    expect(user.preferences).toBeNull();
     expect(user.books).toHaveLength(2);
     expect(user.books.every((b) => b.status === 'pending_email')).toBe(true);
+    expect(user.books.find((b) => b.isbn)).toMatchObject({ isbn: '9788804668237', pages: 173 });
 
     // I volumi non compaiono nel catalogo ne' nel dettaglio
     const app = await buildTestApp();
@@ -156,14 +162,15 @@ describe('POST /api/register', () => {
     expect(after.statusCode).toBe(200);
   });
 
-  it('lettore: ruolo borrower e nessun volume', async () => {
-    const p = body({ libraryRole: 'borrower', bio: undefined, motto: undefined, theme: undefined });
+  it('persona senza volumi: iscrizione completa; un ruolo inviato dal client viene scartato', async () => {
+    const p = body({ libraryRole: 'borrower', bio: undefined });
     expect((await register(p)).statusCode).toBe(201);
     const user = await prisma.user.findUnique({
       where: { email: p.email },
       include: { preferences: true, books: true },
     });
-    expect(user.libraryRole).toBe('borrower');
+    // La libreria e' aperta per tutti: il ruolo non esiste piu' (dic 2026)
+    expect(user).not.toHaveProperty('libraryRole');
     expect(user.preferences).toBeNull();
     expect(user.books).toHaveLength(0);
   });

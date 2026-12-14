@@ -9,6 +9,11 @@
 //   PATCH  /api/books/:id       Modifica (owner only)
 //   DELETE /api/books/:id       Cancella (owner only)
 //   POST   /api/books/:id/views Incrementa view (debounce 60s via Redis)
+//   PUT    /api/books/:id/cover Carica la copertina (corpo = immagine, owner only)
+//   DELETE /api/books/:id/cover Toglie la copertina caricata (owner only)
+//   GET    /api/media/covers/:file  File WebP delle copertine (pubblico)
+//   POST   /api/books/:id/watch  Avvisami al rientro (una volta, auth)
+//   DELETE /api/books/:id/watch  Annulla l'avviso
 //
 // Validazione: JSON Schema nativo di Fastify (verra' migrato a Zod in 1g).
 // Auth: sessione Better Auth (cookie), vedi lib/authHelpers.js.
@@ -17,12 +22,23 @@
 import { getCurrentUserId, requireUserId, requireOwner } from '../lib/authHelpers.js';
 import { findActiveLoan, bookOnLoanError } from '../lib/loanStatus.js';
 import { analyzeQuery } from '../lib/bookSearch.js';
+import { createReadStream } from 'node:fs';
+import path from 'node:path';
+import {
+  COVER_CONTENT_TYPES,
+  COVER_FILE_PATTERN,
+  COVER_MAX_BYTES,
+  coverUrls,
+  coversDir,
+  deleteCoverFiles,
+  saveCover,
+} from '../lib/covers.js';
 
 // -----------------------------------------------------------------------------
 // Helper: trasforma il record Prisma "raw" nel DTO che esponiamo via API
 // -----------------------------------------------------------------------------
 
-function toDto(book) {
+export function toDto(book) {
   // Prisma ritorna `categories` come array di BookCategory con `category` nested.
   // Lo appiattiamo in [{id, name, slug, isPrimary}]
   const categories = (book.categories || []).map((bc) => ({
@@ -39,15 +55,12 @@ function toDto(book) {
     year: book.year,
     language: book.language,
     isbn: book.isbn,
-    publisher: book.publisher,
     pages: book.pages,
     description: book.description,
-    tags: book.tags,
-    coverUrl: book.coverUrl,
-    coverDataUrl: book.coverDataUrl,
+    // Copertina caricata (null se manca: l'interfaccia prova Open Library)
+    ...coverUrls(book.coverKey),
     condition: book.condition,
     available: book.available,
-    loanPolicy: book.loanPolicy,
     viewCount: book.viewCount,
     requestCount: book.requestCount,
     status: book.status,
@@ -63,8 +76,11 @@ function toDto(book) {
       city: book.owner.publicCity ?? null,
       accountType: book.owner.accountType,
       avatarUrl: book.owner.avatarUrl,
+      avatarIcon: book.owner.avatarIcon ?? null,
     };
     if (book.owner.bio !== undefined) dto.owner.bio = book.owner.bio;
+    // Prestiti in pausa (impostazioni del proprietario): nel dettaglio
+    if (book.owner.acceptsLoans !== undefined) dto.owner.acceptsLoans = book.owner.acceptsLoans;
     // Posizione pubblica del proprietario (per la mappa), quando richiesta
     if (book.owner.publicLat !== undefined) {
       dto.owner.lat = book.owner.publicLat ?? null;
@@ -93,6 +109,35 @@ async function ownersNear(prisma, center, radius) {
     : await prisma.$queryRaw`
         SELECT id FROM users WHERE status = 'active' AND public_location IS NOT NULL`;
   return rows.map((r) => r.id);
+}
+
+/**
+ * Id dei proprietari attivi con la posizione pubblica dentro un rettangolo
+ * (area visibile della mappa in Esplora). box: { minLng, minLat, maxLng, maxLat }
+ */
+async function ownersInBox(prisma, box) {
+  const rows = await prisma.$queryRaw`
+    SELECT id FROM users
+    WHERE status = 'active' AND public_location IS NOT NULL
+      AND ST_Intersects(
+        public_location::geometry,
+        ST_MakeEnvelope(${box.minLng}, ${box.minLat}, ${box.maxLng}, ${box.maxLat}, 4326)
+      )`;
+  return rows.map((r) => r.id);
+}
+
+/** "minLng,minLat,maxLng,maxLat" → box, o null se non valido */
+export function parseBbox(value) {
+  const [minLng, minLat, maxLng, maxLat] = value.split(',').map(Number);
+  const ok =
+    [minLng, minLat, maxLng, maxLat].every(Number.isFinite) &&
+    minLng >= -180 &&
+    maxLng <= 180 &&
+    minLat >= -90 &&
+    maxLat <= 90 &&
+    minLng < maxLng &&
+    minLat < maxLat;
+  return ok ? { minLng, minLat, maxLng, maxLat } : null;
 }
 
 // Oltre questo numero di risultati l'ordinamento per distanza considera solo
@@ -198,7 +243,7 @@ export default async function booksRoutes(fastify) {
           b.author,
           b.year,
           b.language,
-          b.cover_url AS "coverUrl",
+          b.cover_key AS "coverKey",
           b.available,
           b.view_count AS "viewCount",
           b.request_count AS "requestCount",
@@ -209,6 +254,7 @@ export default async function booksRoutes(fastify) {
           u.public_city AS "ownerCity",
           u.account_type AS "ownerAccountType",
           u.avatar_url AS "ownerAvatarUrl",
+          u.avatar_icon AS "ownerAvatarIcon",
           ROUND(ST_Distance(
             u.public_location,
             ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography
@@ -217,6 +263,7 @@ export default async function booksRoutes(fastify) {
         JOIN users u ON u.id = b.owner_id
         WHERE b.status = 'active'
           AND u.status = 'active'
+          AND u.accepts_loans
           AND u.public_location IS NOT NULL
           AND ST_DWithin(
             u.public_location,
@@ -240,6 +287,7 @@ export default async function booksRoutes(fastify) {
         JOIN users u ON u.id = b.owner_id
         WHERE b.status = 'active'
           AND u.status = 'active'
+          AND u.accepts_loans
           AND u.public_location IS NOT NULL
           AND ST_DWithin(
             u.public_location,
@@ -259,7 +307,7 @@ export default async function booksRoutes(fastify) {
         author: r.author,
         year: r.year,
         language: r.language,
-        coverUrl: r.coverUrl,
+        ...coverUrls(r.coverKey),
         available: r.available,
         viewCount: r.viewCount,
         requestCount: r.requestCount,
@@ -272,6 +320,7 @@ export default async function booksRoutes(fastify) {
           city: r.ownerCity,
           accountType: r.ownerAccountType,
           avatarUrl: r.ownerAvatarUrl,
+          avatarIcon: r.ownerAvatarIcon ?? null,
         },
       }));
 
@@ -308,6 +357,12 @@ export default async function booksRoutes(fastify) {
             lat: { type: 'number', minimum: -90, maximum: 90 },
             lng: { type: 'number', minimum: -180, maximum: 180 },
             radius: { type: 'number', minimum: 100, maximum: 100000 },
+            // Area visibile della mappa: "ovest,sud,est,nord" (gradi)
+            bbox: {
+              type: 'string',
+              maxLength: 120,
+              pattern: '^-?[0-9.]+,-?[0-9.]+,-?[0-9.]+,-?[0-9.]+$',
+            },
             // false: il testo non viene interpretato come luogo
             place: { type: 'boolean', default: true },
             limit: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
@@ -335,6 +390,7 @@ export default async function booksRoutes(fastify) {
         lat,
         lng,
         radius,
+        bbox,
         place: placeSearch,
         limit,
         offset,
@@ -342,10 +398,21 @@ export default async function booksRoutes(fastify) {
       } = request.query;
       // 401 se si chiedono i propri preferiti o seguiti senza accesso
       const meId = liked || following ? await requireUserId(request) : null;
+      const box = bbox ? parseBbox(bbox) : null;
+      if (bbox && !box) {
+        const err = new Error('Area della mappa non valida (ovest,sud,est,nord in gradi)');
+        err.statusCode = 400;
+        err.code = 'VALIDATION_ERROR';
+        throw err;
+      }
 
       // --- Costruzione WHERE clause ---
       // Solo volumi pubblicati di account attivi
       const where = { status: 'active', owner: { status: 'active' } };
+      // Chi ha messo in pausa i prestiti esce da ricerche, mappa ed elenchi;
+      // i suoi volumi restano nella pagina della libreria (ownerId) e nei
+      // preferiti di chi li ha gia' segnati
+      if (!ownerId && !liked) where.owner.acceptsLoans = true;
 
       // Testo (lib/bookSearch.js): titolo, autore, ISBN, citta' pubblica del
       // proprietario e indirizzo pubblico degli enti, senza distinguere
@@ -374,22 +441,30 @@ export default async function booksRoutes(fastify) {
         });
       }
 
-      // Punto di riferimento: il luogo cercato, altrimenti lat/lng
+      // Punto di riferimento: il luogo cercato, altrimenti lat/lng,
+      // altrimenti il centro dell'area della mappa
       const center = place
         ? { lat: place.lat, lng: place.lng }
         : lat != null && lng != null
           ? { lat, lng }
-          : null;
+          : box
+            ? { lat: (box.minLat + box.maxLat) / 2, lng: (box.minLng + box.maxLng) / 2 }
+            : null;
 
       // Raggio: PostGIS sulla posizione pubblica dei proprietari. Chi ha la
       // posizione nascosta o solo la citta' non compare.
       const near =
         center && radius != null ? await ownersNear(fastify.prisma, center, radius) : null;
       if (near) and.push({ ownerId: { in: near } });
+      // Area della mappa: solo librerie con la posizione pubblica nel rettangolo
+      const inBox = box ? await ownersInBox(fastify.prisma, box) : null;
+      if (inBox) and.push({ ownerId: { in: inBox } });
       // Solo un comune: oltre al testo, tutte le librerie con posizione
       // pubblica (entro il raggio, se impostato)
       if (search?.mode === 'place') {
-        where.OR.push({ ownerId: { in: near ?? (await ownersNear(fastify.prisma, null, null)) } });
+        where.OR.push({
+          ownerId: { in: near ?? inBox ?? (await ownersNear(fastify.prisma, null, null)) },
+        });
       }
       if (and.length) where.AND = and;
 
@@ -408,6 +483,7 @@ export default async function booksRoutes(fastify) {
             publicLng: true,
             accountType: true,
             avatarUrl: true,
+            avatarIcon: true,
           },
         },
         categories: {
@@ -501,7 +577,9 @@ export default async function booksRoutes(fastify) {
               publicCity: true,
               accountType: true,
               avatarUrl: true,
+              avatarIcon: true,
               bio: true,
+              acceptsLoans: true,
             },
           },
           categories: {
@@ -542,6 +620,10 @@ export default async function booksRoutes(fastify) {
       dto.likedByMe = userId
         ? (await fastify.prisma.like.count({ where: { userId, bookId: id } })) > 0
         : false;
+      // Avviso al prossimo rientro chiesto dal box «Avvisami»
+      dto.watchedByMe = userId
+        ? (await fastify.prisma.bookWatch.count({ where: { userId, bookId: id } })) > 0
+        : false;
       return dto;
     }
   );
@@ -562,12 +644,8 @@ export default async function booksRoutes(fastify) {
             year: { type: 'integer', minimum: 1400, maximum: 2100 },
             language: { type: 'string', maxLength: 50 },
             isbn: { type: 'string', maxLength: 13 },
-            publisher: { type: 'string', maxLength: 200 },
             pages: { type: 'integer', minimum: 1 },
             description: { type: 'string', maxLength: 5000 },
-            tags: { type: 'array', items: { type: 'string', maxLength: 50 }, maxItems: 20 },
-            coverUrl: { type: 'string', format: 'uri', maxLength: 500 },
-            coverDataUrl: { type: 'string', maxLength: 5_000_000 },
             condition: {
               type: 'string',
               enum: [
@@ -579,7 +657,6 @@ export default async function booksRoutes(fastify) {
               ],
             },
             available: { type: 'boolean', default: true },
-            loanPolicy: { type: 'string', enum: ['loan', 'consult', 'display'], default: 'loan' },
             categoryIds: {
               type: 'array',
               items: { type: 'integer', minimum: 1 },
@@ -617,6 +694,7 @@ export default async function booksRoutes(fastify) {
               publicCity: true,
               accountType: true,
               avatarUrl: true,
+              avatarIcon: true,
             },
           },
           categories: { include: { category: { select: { id: true, name: true, slug: true } } } },
@@ -648,12 +726,8 @@ export default async function booksRoutes(fastify) {
             language: { type: 'string', maxLength: 50 },
             // null svuota i campi facoltativi (modifica dal proprietario)
             isbn: { type: ['string', 'null'], pattern: '^(\\d{10}|\\d{13})?$' },
-            publisher: { type: ['string', 'null'], maxLength: 200 },
             pages: { type: ['integer', 'null'], minimum: 1 },
             description: { type: ['string', 'null'], maxLength: 5000 },
-            tags: { type: 'array', items: { type: 'string', maxLength: 50 }, maxItems: 20 },
-            coverUrl: { type: 'string', format: 'uri', maxLength: 500 },
-            coverDataUrl: { type: 'string', maxLength: 5_000_000 },
             condition: {
               type: 'string',
               enum: [
@@ -664,7 +738,6 @@ export default async function booksRoutes(fastify) {
                 'da restauro',
               ],
             },
-            loanPolicy: { type: 'string', enum: ['loan', 'consult', 'display'] },
             categoryIds: {
               type: 'array',
               items: { type: 'integer', minimum: 1 },
@@ -717,6 +790,7 @@ export default async function booksRoutes(fastify) {
                 publicCity: true,
                 accountType: true,
                 avatarUrl: true,
+                avatarIcon: true,
               },
             },
             categories: { include: { category: { select: { id: true, name: true, slug: true } } } },
@@ -753,7 +827,7 @@ export default async function booksRoutes(fastify) {
 
       const existing = await fastify.prisma.book.findUnique({
         where: { id },
-        select: { ownerId: true, status: true },
+        select: { ownerId: true, status: true, coverKey: true },
       });
       if (!existing || existing.status === 'removed') {
         return reply.status(404).send({
@@ -773,8 +847,159 @@ export default async function booksRoutes(fastify) {
         });
       } else {
         await fastify.prisma.book.delete({ where: { id } });
+        // Il volume ritirato tiene la copertina (resta nei prestiti di chi
+        // l'ha preso); quello eliminato no
+        await deleteCoverFiles(existing.coverKey).catch((err) =>
+          request.log.warn({ err: err.message, bookId: id }, '[covers] delete failed')
+        );
       }
       return reply.status(204).send();
+    }
+  );
+
+  // ===========================================================================
+  // Copertine caricate
+  // ===========================================================================
+  // Il corpo della richiesta e' il file stesso (Content-Type image/jpeg,
+  // image/png o image/webp): un solo file per volta, niente multipart.
+  // Fastify rifiuta da solo i tipi non elencati (415) e i corpi oltre 5 MB
+  // (413); il formato reale lo controlla sharp (lib/covers.js).
+  fastify.addContentTypeParser(
+    COVER_CONTENT_TYPES,
+    { parseAs: 'buffer', bodyLimit: COVER_MAX_BYTES },
+    (request, body, done) => done(null, body)
+  );
+
+  const idParams = {
+    type: 'object',
+    properties: { id: { type: 'integer', minimum: 1 } },
+    required: ['id'],
+  };
+
+  /** Volume attivo del richiedente, o errore (404 / 403) */
+  async function ownBookForCover(request, id) {
+    const book = await fastify.prisma.book.findUnique({
+      where: { id },
+      select: { ownerId: true, status: true, coverKey: true },
+    });
+    if (!book || book.status === 'removed') {
+      const err = new Error(`Libro con id ${id} non trovato`);
+      err.statusCode = 404;
+      err.code = 'NOT_FOUND';
+      throw err;
+    }
+    await requireOwner(request, book.ownerId);
+    return book;
+  }
+
+  // PUT /api/books/:id/cover — carica o sostituisce la copertina
+  fastify.put(
+    '/api/books/:id/cover',
+    {
+      bodyLimit: COVER_MAX_BYTES,
+      config: { rateLimit: { max: 30, timeWindow: '1 hour' } },
+      schema: {
+        tags: ['Books'],
+        summary: 'Carica la copertina di un proprio volume (JPEG, PNG o WebP, max 5 MB)',
+        params: idParams,
+      },
+    },
+    async (request) => {
+      const { id } = request.params;
+      const book = await ownBookForCover(request, id);
+      if (!Buffer.isBuffer(request.body) || request.body.length === 0) {
+        // Content-Type diverso dai tre ammessi: il parser generico dell'app
+        // lascia il corpo vuoto
+        const type = String(request.headers['content-type'] || '')
+          .split(';')[0]
+          .trim();
+        const err = new Error(
+          type && !COVER_CONTENT_TYPES.includes(type)
+            ? 'Formato non ammesso: carica una foto JPEG, PNG o WebP'
+            : 'Nessuna immagine nel corpo della richiesta'
+        );
+        err.statusCode = type && !COVER_CONTENT_TYPES.includes(type) ? 415 : 400;
+        err.code = err.statusCode === 415 ? 'COVER_INVALID' : 'COVER_MISSING';
+        throw err;
+      }
+      const key = await saveCover(id, request.body);
+      try {
+        await fastify.prisma.book.update({ where: { id }, data: { coverKey: key } });
+      } catch (err) {
+        await deleteCoverFiles(key).catch(() => {});
+        throw err;
+      }
+      await deleteCoverFiles(book.coverKey).catch((err) =>
+        request.log.warn({ err: err.message, bookId: id }, '[covers] delete failed')
+      );
+      return coverUrls(key);
+    }
+  );
+
+  // DELETE /api/books/:id/cover — toglie la copertina caricata
+  fastify.delete(
+    '/api/books/:id/cover',
+    {
+      schema: {
+        tags: ['Books'],
+        summary: 'Togli la copertina caricata di un proprio volume',
+        params: idParams,
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params;
+      const book = await ownBookForCover(request, id);
+      if (book.coverKey) {
+        await fastify.prisma.book.update({ where: { id }, data: { coverKey: null } });
+        await deleteCoverFiles(book.coverKey).catch((err) =>
+          request.log.warn({ err: err.message, bookId: id }, '[covers] delete failed')
+        );
+      }
+      return reply.status(204).send();
+    }
+  );
+
+  // GET /api/media/covers/:file — file WebP (pubblici: chi vede il volume
+  // vede la copertina). Il nome contiene una parte casuale che cambia a ogni
+  // caricamento, quindi la risposta si puo' tenere in cache per un anno.
+  fastify.get(
+    '/api/media/covers/:file',
+    {
+      config: { rateLimit: false },
+      schema: {
+        tags: ['Books'],
+        summary: 'Immagine di una copertina caricata',
+        params: {
+          type: 'object',
+          properties: { file: { type: 'string', maxLength: 80 } },
+          required: ['file'],
+        },
+      },
+    },
+    async (request, reply) => {
+      const { file } = request.params;
+      if (!COVER_FILE_PATTERN.test(file)) {
+        return reply
+          .status(404)
+          .send({ error: { code: 'NOT_FOUND', message: 'Immagine non trovata' } });
+      }
+      const full = path.join(coversDir(), file);
+      const stream = createReadStream(full);
+      try {
+        await new Promise((resolve, reject) => {
+          stream.once('open', resolve);
+          stream.once('error', reject);
+        });
+      } catch (_) {
+        return reply
+          .status(404)
+          .send({ error: { code: 'NOT_FOUND', message: 'Immagine non trovata' } });
+      }
+      return reply
+        .header('Content-Type', 'image/webp')
+        .header('Cache-Control', 'public, max-age=31536000, immutable')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(stream);
     }
   );
 
@@ -909,4 +1134,56 @@ export default async function booksRoutes(fastify) {
       return { liked: false, bookId: id, likesCount };
     }
   );
+
+  // ===========================================================================
+  // POST /api/books/:id/watch — Avvisami quando torna disponibile
+  // ===========================================================================
+  // Per chi non ha il volume tra i preferiti: una email al prossimo rientro,
+  // poi l'avviso si chiude da solo. Solo per volumi in prestito di altri.
+  const watchParams = {
+    params: {
+      type: 'object',
+      properties: { id: { type: 'integer', minimum: 1 } },
+      required: ['id'],
+    },
+  };
+  fastify.post('/api/books/:id/watch', { schema: watchParams }, async (request, reply) => {
+    const { id } = request.params;
+    const userId = await requireUserId(request);
+    const book = await fastify.prisma.book.findUnique({
+      where: { id },
+      select: { id: true, status: true, available: true, ownerId: true },
+    });
+    if (!book || book.status !== 'active') {
+      return reply.status(404).send({
+        error: { code: 'NOT_FOUND', message: `Libro con id ${id} non trovato` },
+      });
+    }
+    if (book.ownerId === userId) {
+      return reply.status(400).send({
+        error: { code: 'OWN_BOOK', message: 'È un tuo volume: non serve un avviso' },
+      });
+    }
+    if (book.available) {
+      return reply.status(409).send({
+        error: { code: 'ALREADY_AVAILABLE', message: 'Il volume è già disponibile' },
+      });
+    }
+    await fastify.prisma.bookWatch.upsert({
+      where: { userId_bookId: { userId, bookId: id } },
+      create: { userId, bookId: id },
+      update: {},
+    });
+    return { watching: true, bookId: id };
+  });
+
+  // ===========================================================================
+  // DELETE /api/books/:id/watch — Annulla l'avviso (idempotente)
+  // ===========================================================================
+  fastify.delete('/api/books/:id/watch', { schema: watchParams }, async (request) => {
+    const { id } = request.params;
+    const userId = await requireUserId(request);
+    await fastify.prisma.bookWatch.deleteMany({ where: { userId, bookId: id } });
+    return { watching: false, bookId: id };
+  });
 }

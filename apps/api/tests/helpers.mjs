@@ -69,12 +69,16 @@ export function createTestPrisma() {
  * tra un test e l'altro.
  */
 export async function resetDynamicTables(prisma) {
+  await prisma.userWarning.deleteMany();
+  await prisma.libraryReport.deleteMany();
+  await prisma.moderationCase.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.postReport.deleteMany();
   await prisma.postReaction.deleteMany();
   await prisma.post.deleteMany();
   await prisma.like.deleteMany();
   await prisma.follow.deleteMany();
+  await prisma.libraryStoryView.deleteMany();
   await prisma.review.deleteMany();
   await prisma.loanMessage.deleteMany();
   await prisma.loanRequest.deleteMany();
@@ -97,11 +101,9 @@ export function randomBookData(overrides = {}) {
     title: `Test Book ${sfx}`,
     author: `Test Author`,
     year: 2024,
-    publisher: 'Test Editore',
     pages: 200,
     description: 'Descrizione di test',
     categoryIds: [1], // Narrativa
-    tags: ['test'],
     ...overrides,
   };
 }

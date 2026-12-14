@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- PWA meta tags -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#7a1e2b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lookup" />
+  <link rel="apple-touch-icon" href="/img/icon-180.png" />
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
+
+  <meta name="description" content="I volumi a cui hai messo «mi piace», le novità delle librerie che segui e i loro aggiornamenti." />
+  <title>I tuoi preferiti — Lookup</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="js/auth-hint.js"></script>
+</head>
+<body>
+
+  <a href="#main" class="skip-link">Vai al contenuto principale</a>
+
+  <header class="site-header" role="banner">
+    <div class="site-header__inner">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
+        <span class="site-logo__mark" aria-hidden="true"></span>
+        <span class="site-logo__text">Lookup</span>
+      </a>
+      <!-- Ricerca nel catalogo (in tutte le pagine): porta a Esplora con
+           ?q=; «Generi» apre le macro-aree (UI.initSiteSearch) -->
+      <form class="site-search" role="search" action="explore.html" method="get" aria-label="Cerca nel catalogo">
+        <div class="site-search__genres">
+          <button type="button" class="site-search__genres-btn" aria-expanded="false" aria-controls="site-search-genres">Generi</button>
+          <div class="site-search__menu" id="site-search-genres" hidden></div>
+        </div>
+        <label class="site-search__field">
+          <svg class="site-search__lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/></svg>
+          <span class="sr-only">Cerca titolo, autore, ISBN o comune</span>
+          <input type="search" name="q" id="site-search-q" placeholder="Cerca titolo, autore, ISBN o comune"
+                 autocomplete="off" enterkeyhint="search" maxlength="200" />
+        </label>
+        <button type="submit" class="site-search__go">Cerca</button>
+      </form>
+      <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="favorites.html" class="auth-only nav-icon" aria-label="I tuoi preferiti" aria-current="page"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Pagina dei preferiti: prima i volumi con il «mi piace» (disponibili,
+         poi in prestito), poi le novita' delle librerie seguite, poi i post
+         dei profili seguiti. Si apre dall'icona libro-cuore della barra.
+         L'indice a lato porta alle tre parti (js/legal-toc.js). -->
+    <section class="section container" aria-labelledby="page-title">
+      <span class="eyebrow">i tuoi preferiti</span>
+      <h1 id="page-title" style="font-size: 2.4rem; margin: 0.4rem 0 0.5rem;">
+        I volumi che <em style="color: var(--color-burgundy);">ami</em>, e chi segui
+      </h1>
+      <p style="color: var(--color-ink-soft); max-width: 70ch;">
+        I volumi a cui hai messo «mi piace», le novità delle librerie che segui e i
+        loro aggiornamenti.
+      </p>
+    </section>
+
+    <div class="container legal-layout favorites-layout">
+      <!-- Indice: a destra e fisso sugli schermi larghi, richiudibile in cima
+           su quelli stretti -->
+      <nav class="legal-toc favorites-toc" aria-labelledby="favorites-toc-title">
+        <details class="legal-toc__box" open>
+          <summary class="legal-toc__summary" id="favorites-toc-title">In questa pagina</summary>
+          <ol class="legal-toc__list">
+            <li><a href="#volumi-preferiti"><span class="legal-toc__num">1</span> Volumi preferiti</a></li>
+            <li><a href="#novita"><span class="legal-toc__num">2</span> Novità da chi segui</a></li>
+            <li><a href="#aggiornamenti"><span class="legal-toc__num">3</span> Aggiornamenti</a></li>
+          </ol>
+        </details>
+      </nav>
+      <div class="favorites-doc">
+        <section class="favorites-part" id="volumi-preferiti" aria-labelledby="likes-title">
+          <div class="section-header">
+            <h2 id="likes-title">Volumi preferiti</h2>
+            <span class="section-meta" id="likes-count">N° 01 — volumi con «mi piace»</span>
+          </div>
+          <div id="liked-books" aria-busy="true">
+            <h3 class="favorites-sub" id="liked-available-title" hidden>Disponibili ora</h3>
+            <div id="liked-available" class="books-grid"></div>
+            <h3 class="favorites-sub favorites-sub--loan" id="liked-loan-title" hidden>
+              In prestito · ti avvisiamo quando tornano disponibili
+            </h3>
+            <div id="liked-loan" class="books-grid"></div>
+          </div>
+        </section>
+
+        <section class="favorites-part" id="novita" aria-labelledby="feed-title">
+          <div class="section-header">
+            <h2 id="feed-title">Novità da chi segui</h2>
+            <span class="section-meta">N° 02 — volumi aggiunti di recente</span>
+          </div>
+          <div id="follow-feed" class="books-grid" aria-busy="true"></div>
+        </section>
+
+        <section class="favorites-part" id="aggiornamenti" aria-labelledby="updates-title">
+          <div class="section-header">
+            <h2 id="updates-title">Aggiornamenti</h2>
+            <span class="section-meta">N° 03 — dai profili che segui</span>
+          </div>
+          <div id="recent-updates-feed" aria-busy="true"></div>
+          <div class="favorites-more">
+            <button type="button" class="btn btn--ghost" id="updates-more" hidden>Carica altri aggiornamenti</button>
+            <p class="sr-only" id="updates-more-status" role="status"></p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <div>
+        <h4>Lookup</h4>
+        <p style="color: rgba(244,239,230,.7); font-size: .9rem;">
+          Condivisione dei libri privati e delle biblioteche di comunità, fra vicini.
+        </p>
+      </div>
+      <div>
+        <h4>Esplora</h4>
+        <a href="explore.html">Mappa dei libri</a>
+        <a href="stats.html">Statistiche</a>
+        <a href="favorites.html" class="auth-only">I tuoi preferiti</a>
+        <a href="loans.html" class="auth-only">I miei prestiti</a>
+      </div>
+      <div>
+        <h4>Partecipa</h4>
+        <a href="add-book.html" class="auth-only">Pubblica un libro</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
+        <a href="register.html" class="guest-only">Iscriviti</a>
+        <a href="login.html" class="guest-only">Accedi</a>
+      </div>
+      <div>
+        <h4>Informazioni</h4>
+        <a href="privacy.html">Informativa sulla privacy</a>
+        <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
+      </div>
+      <div class="site-footer__colophon">
+        <span>© 2026 Lookup</span>
+        <span>Codice con licenza GPL-3.0<span data-app-version></span></span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="js/api-bootstrap.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <script src="js/legal-toc.js" defer></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const me = await window.LB_UI.requireUser('login.html');
+      if (!me) return;
+      const offline = `<p style="color:var(--color-ink-soft);font-style:italic;">
+        Server non raggiungibile: riprova tra poco.</p>`;
+
+      /* ----- I tuoi preferiti: disponibili prima, poi quelli in prestito ----- */
+      async function renderLiked() {
+        const box = document.getElementById('liked-books');
+        const availBox = document.getElementById('liked-available');
+        const loanBox = document.getElementById('liked-loan');
+        const availTitle = document.getElementById('liked-available-title');
+        const loanTitle = document.getElementById('liked-loan-title');
+        let books;
+        try {
+          const res = await window.LB_API.books.list({ liked: true, limit: 100, sort: 'recent' });
+          books = res.data;
+        } catch (_err) {
+          box.removeAttribute('aria-busy');
+          availBox.innerHTML = offline;
+          return;
+        }
+        box.removeAttribute('aria-busy');
+        const count = books.length;
+        if (count) {
+          document.getElementById('likes-count').textContent =
+            count === 1 ? 'N° 01 — 1 volume' : `N° 01 — ${count} volumi`;
+        }
+        if (!count) {
+          availBox.innerHTML = `<div class="empty-feed">
+            <p>Non hai ancora preferiti. Premi il <strong>cuore</strong> su un volume
+            per salvarlo: se è in prestito, quando torna disponibile ricevi un avviso nell'app e via email.</p>
+            <a href="index.html" class="btn btn--ghost">Scopri i volumi vicini</a>
+          </div>`;
+          return;
+        }
+        const available = books.filter((b) => b.available);
+        const onLoan = books.filter((b) => !b.available);
+        // I sottotitoli servono solo se ci sono entrambi i gruppi
+        const both = available.length > 0 && onLoan.length > 0;
+        availTitle.hidden = !both;
+        loanTitle.hidden = !onLoan.length;
+        if (available.length) UI.renderBooksGrid(availBox, available);
+        else availBox.innerHTML = '';
+        if (onLoan.length) UI.renderBooksGrid(loanBox, onLoan);
+        else loanBox.innerHTML = '';
+      }
+
+      /* ----- Novità da chi segui: volumi recenti delle librerie seguite ----- */
+      async function renderFollowFeed() {
+        const feed = document.getElementById('follow-feed');
+        try {
+          const res = await window.LB_API.books.list({ following: true, limit: 8, sort: 'recent' });
+          feed.removeAttribute('aria-busy');
+          if (res.data.length) {
+            UI.renderBooksGrid(feed, res.data, { highlightRecent: true });
+          } else {
+            feed.innerHTML = `<div class="empty-feed">
+              <p>Qui compaiono i nuovi volumi delle librerie che segui. Visita una libreria
+              e premi <strong>«Segui»</strong> per vederli.</p>
+              <a href="explore.html" class="btn btn--ghost">Esplora le librerie</a>
+            </div>`;
+          }
+        } catch (_err) {
+          feed.removeAttribute('aria-busy');
+          feed.innerHTML = offline;
+        }
+      }
+
+      /* ----- Aggiornamenti: post di chi segui e propri, a gruppi ----- */
+      // I primi UPDATES_PAGE; «Carica altri aggiornamenti» aggiunge i
+      // successivi senza ricaricare quelli gia' mostrati
+      const UPDATES_PAGE = 10;
+      const updates = { posts: [], total: 0 };
+      const feedEl = document.getElementById('recent-updates-feed');
+      const moreBtn = document.getElementById('updates-more');
+      const moreStatus = document.getElementById('updates-more-status');
+
+      function showUpdates() {
+        if (!updates.posts.length) {
+          feedEl.innerHTML = `<p class="recent-updates__empty">
+            Quando un profilo che segui pubblicherà un post, lo vedrai qui.
+            Esplora i profili nella <a href="explore.html">mappa</a> per iniziare
+            a seguirne qualcuno.</p>`;
+        } else {
+          // Dopo una reazione o un'eliminazione si ricaricano gli stessi post
+          UI.renderPostsFeed(feedEl, updates.posts, { showAuthor: true, onChange: reloadUpdates });
+        }
+        moreBtn.hidden = updates.posts.length >= updates.total;
+      }
+
+      async function fetchUpdates(offset, limit) {
+        const res = await window.LB_API.posts.feed({ limit, offset });
+        return { data: res.data, total: res.pagination?.total ?? res.data.length };
+      }
+
+      async function reloadUpdates() {
+        try {
+          const res = await fetchUpdates(0, Math.max(UPDATES_PAGE, updates.posts.length));
+          updates.posts = res.data;
+          updates.total = res.total;
+        } catch (_err) {
+          feedEl.removeAttribute('aria-busy');
+          moreBtn.hidden = true;
+          feedEl.innerHTML = `<p class="recent-updates__empty">
+            Server non raggiungibile: aggiornamenti non disponibili.</p>`;
+          return;
+        }
+        feedEl.removeAttribute('aria-busy');
+        showUpdates();
+      }
+
+      moreBtn.addEventListener('click', async () => {
+        moreBtn.disabled = true;
+        moreBtn.textContent = 'Caricamento…';
+        try {
+          const res = await fetchUpdates(updates.posts.length, UPDATES_PAGE);
+          // Niente doppioni se nel frattempo e' arrivato un post nuovo
+          const seen = new Set(updates.posts.map((p) => p.id));
+          const added = res.data.filter((p) => !seen.has(p.id));
+          updates.posts = updates.posts.concat(added);
+          updates.total = res.total;
+          showUpdates();
+          moreStatus.textContent = added.length === 1
+            ? '1 aggiornamento in più'
+            : `${added.length} aggiornamenti in più`;
+        } catch (_err) {
+          UI.toast('Aggiornamenti non caricati: riprova tra poco.', 'error');
+        } finally {
+          moreBtn.disabled = false;
+          moreBtn.textContent = 'Carica altri aggiornamenti';
+        }
+      });
+
+      renderLiked();
+      renderFollowFeed();
+      reloadUpdates();
+    });
+  </script>
+</body>
+</html>

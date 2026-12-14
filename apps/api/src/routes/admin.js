@@ -3,38 +3,43 @@
 // =============================================================================
 // Route riservate al ruolo 'admin': utenti (modifica, sospensione,
 // conferma email, eliminazione definitiva), volumi (elenco completo,
-// modifica, nascondi/pubblica, eliminazione), segnalazioni dei post,
+// modifica, nascondi/pubblica, copertina tolta, eliminazione), segnalazioni dei post,
 // registro delle azioni e job in background.
 //
 // Autorizzazione: middleware `requireAdmin` verifica session + role.
 // =============================================================================
 
-import { requireUserId } from '../lib/authHelpers.js';
+import { requireAdmin } from '../lib/authHelpers.js';
+import { unbanUser } from '../lib/accountBan.js';
 import { logAdminAction } from '../lib/adminAudit.js';
-import { activateVerifiedAccount, revokeSessions, deleteAccount } from '../lib/accountStatus.js';
-import { sendAccountDeletedEmail } from '../lib/accountEmails.js';
+import {
+  activateVerifiedAccount,
+  revokeSessions,
+  deleteAccount,
+  UNCONFIRMED_WHERE,
+} from '../lib/accountStatus.js';
+import {
+  RESTRICTION_PROPS,
+  readRestriction,
+  reasonRequired,
+  restrictionLine,
+  sendRestrictionEmail,
+  sendAccountReactivatedEmail,
+} from '../lib/restrictions.js';
+import { notifyContentRemoved, notifyReportOutcome } from '../services/notifications.js';
 import { findActiveLoan, bookOnLoanError } from '../lib/loanStatus.js';
+import { coverUrls, deleteCoverFiles } from '../lib/covers.js';
 
-/**
- * Middleware admin: verifica che l'utente autenticato abbia role='admin'.
- * @param {import('fastify').FastifyRequest} request
- * @returns {Promise<string>} userId dell'admin corrente
- * @throws 401 se anonimo, 403 se role !== 'admin'
- */
-async function requireAdmin(request, fastify) {
-  const userId = await requireUserId(request);
-  const user = await fastify.prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true },
-  });
-  if (!user || user.role !== 'admin') {
-    const err = new Error('Solo gli amministratori possono accedere');
-    err.statusCode = 403;
-    err.code = 'FORBIDDEN_ADMIN_ONLY';
-    throw err;
-  }
-  return userId;
+/** Inizio di un post per le notifiche e le email (al massimo 60 caratteri) */
+function excerptOf(text) {
+  const t = String(text || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return t.length > 60 ? `${t.slice(0, 57)}…` : t;
 }
+
+/** Proprietario di un volume, per notifica ed email della motivazione */
+const OWNER_SELECT = { select: { id: true, email: true, displayName: true } };
 
 export default async function adminRoutes(fastify) {
   // ===========================================================================
@@ -51,7 +56,7 @@ export default async function adminRoutes(fastify) {
           properties: {
             q: { type: 'string', maxLength: 100 },
             accountType: { type: 'string', enum: ['person', 'organization'] },
-            status: { type: 'string', enum: ['active', 'pending', 'suspended'] },
+            status: { type: 'string', enum: ['active', 'pending', 'suspended', 'banned'] },
             role: { type: 'string', enum: ['user', 'moderator', 'admin'] },
             limit: { type: 'integer', minimum: 1, maximum: 200, default: 100 },
             offset: { type: 'integer', minimum: 0, default: 0 },
@@ -64,7 +69,12 @@ export default async function adminRoutes(fastify) {
       const { q, accountType, status, role, limit = 100, offset = 0 } = request.query;
       const where = {};
       if (accountType) where.accountType = accountType;
-      if (status) where.status = status;
+      // "Email da confermare" comprende anche gli account attivi mai
+      // confermati delle versioni precedenti; "attivi" solo i confermati
+      // (stessi criteri degli indicatori del pannello)
+      if (status === 'pending') Object.assign(where, UNCONFIRMED_WHERE);
+      else if (status === 'active') Object.assign(where, { status: 'active', emailVerified: true });
+      else if (status) where.status = status;
       if (role) where.role = role;
       if (q) {
         where.OR = [
@@ -88,8 +98,8 @@ export default async function adminRoutes(fastify) {
             city: true,
             bio: true,
             avatarUrl: true,
+            avatarIcon: true,
             accountType: true,
-            libraryRole: true,
             role: true,
             status: true,
             emailVerified: true,
@@ -134,9 +144,12 @@ export default async function adminRoutes(fastify) {
             bio: { type: ['string', 'null'] },
             city: { type: ['string', 'null'], maxLength: 150 },
             role: { type: 'string', enum: ['user', 'moderator', 'admin'] },
-            // active | pending (email da confermare) | suspended
+            // active | pending (email da confermare) | suspended. Un account
+            // bloccato per avvertimenti (banned) si sblocca con status active
             status: { type: 'string', enum: ['active', 'pending', 'suspended'] },
             emailVerified: { type: 'boolean' },
+            // Sospensione: regola violata e fatti, che l'utente riceve per email
+            ...RESTRICTION_PROPS,
           },
         },
       },
@@ -144,10 +157,10 @@ export default async function adminRoutes(fastify) {
     async (request, reply) => {
       const adminId = await requireAdmin(request, fastify);
       const { id } = request.params;
-      const patch = request.body;
+      const { rule: _rule, reason: _reason, ...patch } = request.body;
       const existing = await fastify.prisma.user.findUnique({
         where: { id },
-        select: { id: true, status: true, emailVerified: true },
+        select: { id: true, status: true, emailVerified: true, email: true, displayName: true },
       });
       if (!existing)
         return reply
@@ -165,9 +178,20 @@ export default async function adminRoutes(fastify) {
           },
         });
       }
+      // Una sospensione nuova va motivata (l'utente riceve regola e fatti)
+      const suspending = patch.status === 'suspended' && existing.status !== 'suspended';
+      const restriction = readRestriction(request.body);
+      if (suspending && !restriction) return reasonRequired(reply);
+      const reactivating = existing.status === 'suspended' && patch.status === 'active';
       // Conferma dell'email fatta dall'amministratore: come se l'utente
       // avesse aperto il link (account attivo, volumi pubblicati)
       const confirming = patch.emailVerified === true && !existing.emailVerified;
+      // Sblocco di un account bloccato per avvertimenti: niente piu'
+      // eliminazione programmata ne' link personale
+      const unbanning = existing.status === 'banned' && patch.status === 'active';
+      if (unbanning) {
+        await unbanUser({ prisma: fastify.prisma, log: request.log }, id);
+      }
       const updated = await fastify.prisma.user.update({
         where: { id },
         data: patch,
@@ -190,14 +214,27 @@ export default async function adminRoutes(fastify) {
           await fastify.prisma.user.findUnique({ where: { id }, select: { status: true } })
         ).status;
       }
-      // Sospensione: le sessioni aperte si chiudono subito
+      // Sospensione: le sessioni aperte si chiudono subito; l'utente non puo'
+      // piu' entrare, quindi la motivazione arriva per email
       if (patch.status === 'suspended') await revokeSessions(fastify.prisma, id);
+      if (suspending) {
+        await sendRestrictionEmail(
+          existing,
+          {
+            subject: 'Il tuo account è stato sospeso',
+            what: "Il tuo account Lookup è stato sospeso dall'amministrazione: non puoi accedere e il profilo, i volumi e i post non sono visibili finché la sospensione non viene revocata.",
+            ...restriction,
+          },
+          request.log
+        );
+      }
+      if (reactivating) await sendAccountReactivatedEmail(existing, request.log);
       await logAdminAction(fastify, request, {
         adminId,
         action: 'user.update',
         targetType: 'user',
         targetId: id,
-        payload: patch,
+        payload: suspending ? { ...patch, ...restriction } : patch,
       });
       return updated;
     }
@@ -230,6 +267,8 @@ export default async function adminRoutes(fastify) {
           },
         });
       }
+      const restriction = readRestriction(request.body);
+      if (!restriction) return reasonRequired(reply);
       // Cancellazione definitiva: account e dati collegati (vedi
       // lib/accountStatus.js). Per sospendere si usa PATCH con status.
       const deleted = await deleteAccount(fastify.prisma, id);
@@ -237,12 +276,21 @@ export default async function adminRoutes(fastify) {
         return reply
           .code(404)
           .send({ error: { code: 'NOT_FOUND', message: 'Utente non trovato' } });
-      await sendAccountDeletedEmail(deleted, { byAdmin: true });
+      await sendRestrictionEmail(
+        deleted,
+        {
+          subject: 'Il tuo account è stato eliminato',
+          what: "Il tuo account Lookup è stato eliminato dall'amministrazione, insieme ai dati collegati: profilo, volumi, prestiti e messaggi, recensioni e post.",
+          ...restriction,
+        },
+        request.log
+      );
       await logAdminAction(fastify, request, {
         adminId,
         action: 'user.delete',
         targetType: 'user',
         targetId: id,
+        payload: restriction,
       });
       return reply.code(204).send();
     }
@@ -347,7 +395,15 @@ export default async function adminRoutes(fastify) {
       });
       if (!existing)
         return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Post non trovato' } });
+      // Chi ha segnalato riceve l'esito: il post resta online
+      const reporters = await fastify.prisma.postReport.findMany({
+        where: { postId: id },
+        select: { reporterId: true },
+      });
       const result = await fastify.prisma.postReport.deleteMany({ where: { postId: id } });
+      for (const r of reporters) {
+        await notifyReportOutcome(fastify, { userId: r.reporterId, removed: false });
+      }
       await logAdminAction(fastify, request, {
         adminId,
         action: 'post.clear_reports',
@@ -378,19 +434,45 @@ export default async function adminRoutes(fastify) {
     async (request, reply) => {
       const adminId = await requireAdmin(request, fastify);
       const { id } = request.params;
+      const restriction = readRestriction(request.body);
+      if (!restriction) return reasonRequired(reply);
       const existing = await fastify.prisma.post.findUnique({
         where: { id },
-        select: { id: true },
+        select: {
+          id: true,
+          content: true,
+          author: { select: { id: true, email: true, displayName: true } },
+          reports: { select: { reporterId: true } },
+        },
       });
       if (!existing)
         return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Post non trovato' } });
       // Cascade: postReactions, postReports cancellati automaticamente
       await fastify.prisma.post.delete({ where: { id } });
+      // All'autore: motivazione nell'app e per email; a chi l'ha segnalato: l'esito
+      const excerpt = excerptOf(existing.content);
+      await notifyContentRemoved(fastify, {
+        userId: existing.author.id,
+        message: `Il tuo post «${excerpt}» è stato rimosso dall'amministrazione. ${restrictionLine(restriction)}`,
+      });
+      await sendRestrictionEmail(
+        existing.author,
+        {
+          subject: 'Un tuo post è stato rimosso',
+          what: `Il tuo post «${excerpt}» è stato rimosso dall'amministrazione di Lookup.`,
+          ...restriction,
+        },
+        request.log
+      );
+      for (const r of existing.reports) {
+        await notifyReportOutcome(fastify, { userId: r.reporterId, removed: true });
+      }
       await logAdminAction(fastify, request, {
         adminId,
         action: 'post.delete',
         targetType: 'post',
         targetId: id,
+        payload: restriction,
       });
       return reply.code(204).send();
     }
@@ -449,6 +531,7 @@ export default async function adminRoutes(fastify) {
             description: true,
             available: true,
             status: true,
+            coverKey: true,
             createdAt: true,
             owner: { select: { id: true, displayName: true, username: true, status: true } },
             categories: {
@@ -460,8 +543,9 @@ export default async function adminRoutes(fastify) {
         fastify.prisma.book.count({ where }),
       ]);
       return {
-        data: rows.map(({ categories, ...b }) => ({
+        data: rows.map(({ categories, coverKey, ...b }) => ({
           ...b,
+          ...coverUrls(coverKey),
           category: categories[0]?.category ?? null,
           createdAt: b.createdAt.toISOString(),
         })),
@@ -502,6 +586,8 @@ export default async function adminRoutes(fastify) {
             // Moderazione: pubblicato o nascosto
             status: { type: 'string', enum: ['active', 'hidden'] },
             categoryIds: { type: 'array', items: { type: 'integer', minimum: 1 } },
+            // Nascondere: regola violata e fatti, che il proprietario riceve
+            ...RESTRICTION_PROPS,
           },
         },
       },
@@ -509,11 +595,11 @@ export default async function adminRoutes(fastify) {
     async (request, reply) => {
       const adminId = await requireAdmin(request, fastify);
       const { id } = request.params;
-      const { categoryIds, ...patch } = request.body;
+      const { categoryIds, rule: _rule, reason: _reason, ...patch } = request.body;
 
       const existing = await fastify.prisma.book.findUnique({
         where: { id },
-        select: { id: true, status: true },
+        select: { id: true, status: true, title: true, owner: OWNER_SELECT },
       });
       if (!existing)
         return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Libro non trovato' } });
@@ -527,6 +613,11 @@ export default async function adminRoutes(fastify) {
           },
         });
       }
+
+      // Nascondere un volume pubblicato va motivato
+      const hiding = patch.status === 'hidden' && existing.status === 'active';
+      const restriction = readRestriction(request.body);
+      if (hiding && !restriction) return reasonRequired(reply);
 
       // Se admin passa categoryIds, sostituisce interamente le categorie collegate
       if (Array.isArray(categoryIds)) {
@@ -549,12 +640,28 @@ export default async function adminRoutes(fastify) {
         include: { categories: { include: { category: true } } },
       });
 
+      if (hiding) {
+        await notifyContentRemoved(fastify, {
+          userId: existing.owner.id,
+          bookId: id,
+          message: `Il tuo volume «${existing.title}» è stato nascosto dall'amministrazione. ${restrictionLine(restriction)}`,
+        });
+        await sendRestrictionEmail(
+          existing.owner,
+          {
+            subject: 'Un tuo volume è stato nascosto',
+            what: `Il tuo volume «${existing.title}» è stato nascosto dall'amministrazione di Lookup: non compare più nel catalogo, sulla mappa e nelle ricerche finché non viene pubblicato di nuovo.`,
+            ...restriction,
+          },
+          request.log
+        );
+      }
       await logAdminAction(fastify, request, {
         adminId,
         action: 'book.update',
         targetType: 'book',
         targetId: id,
-        payload: { ...patch, categoryIds },
+        payload: { ...patch, categoryIds, ...(hiding ? restriction : {}) },
       });
 
       return {
@@ -595,9 +702,11 @@ export default async function adminRoutes(fastify) {
     async (request, reply) => {
       const adminId = await requireAdmin(request, fastify);
       const { id } = request.params;
+      const restriction = readRestriction(request.body);
+      if (!restriction) return reasonRequired(reply);
       const existing = await fastify.prisma.book.findUnique({
         where: { id },
-        select: { id: true },
+        select: { id: true, coverKey: true, title: true, owner: OWNER_SELECT },
       });
       if (!existing)
         return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Libro non trovato' } });
@@ -607,12 +716,87 @@ export default async function adminRoutes(fastify) {
       const activeLoan = await findActiveLoan(fastify.prisma, id);
       if (activeLoan) return reply.code(409).send(bookOnLoanError(activeLoan));
       await fastify.prisma.book.delete({ where: { id } });
+      await deleteCoverFiles(existing.coverKey).catch(() => {});
+      // Notifica senza il volume (non esiste piu'): il titolo e' nel testo
+      await notifyContentRemoved(fastify, {
+        userId: existing.owner.id,
+        message: `Il tuo volume «${existing.title}» è stato eliminato dall'amministrazione. ${restrictionLine(restriction)}`,
+      });
+      await sendRestrictionEmail(
+        existing.owner,
+        {
+          subject: 'Un tuo volume è stato eliminato',
+          what: `Il tuo volume «${existing.title}» è stato eliminato dall'amministrazione di Lookup, insieme alle richieste di prestito concluse e ai «mi piace» collegati.`,
+          ...restriction,
+        },
+        request.log
+      );
       await logAdminAction(fastify, request, {
         adminId,
         action: 'book.delete',
         targetType: 'book',
         targetId: id,
+        payload: restriction,
       });
+      return reply.code(204).send();
+    }
+  );
+
+  // ===========================================================================
+  // DELETE /api/admin/books/:id/cover — Toglie una copertina non adatta
+  // ===========================================================================
+  // La copertina caricata e' una foto scelta dal proprietario: se non
+  // rispetta i termini (non e' la copertina, contiene persone o contenuti
+  // offensivi) l'amministratore la toglie; il volume resta.
+  fastify.delete(
+    '/api/admin/books/:id/cover',
+    {
+      schema: {
+        tags: ['Books'],
+        summary: '[ADMIN] Togli la copertina caricata di un volume',
+        params: {
+          type: 'object',
+          properties: { id: { type: 'integer', minimum: 1 } },
+          required: ['id'],
+        },
+      },
+    },
+    async (request, reply) => {
+      const adminId = await requireAdmin(request, fastify);
+      const { id } = request.params;
+      const restriction = readRestriction(request.body);
+      if (!restriction) return reasonRequired(reply);
+      const existing = await fastify.prisma.book.findUnique({
+        where: { id },
+        select: { coverKey: true, title: true, owner: OWNER_SELECT },
+      });
+      if (!existing)
+        return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Libro non trovato' } });
+      if (existing.coverKey) {
+        await fastify.prisma.book.update({ where: { id }, data: { coverKey: null } });
+        await deleteCoverFiles(existing.coverKey).catch(() => {});
+        await notifyContentRemoved(fastify, {
+          userId: existing.owner.id,
+          bookId: id,
+          message: `La foto della copertina di «${existing.title}» è stata tolta dall'amministrazione. ${restrictionLine(restriction)}`,
+        });
+        await sendRestrictionEmail(
+          existing.owner,
+          {
+            subject: 'La foto di una copertina è stata tolta',
+            what: `La foto della copertina che hai caricato per «${existing.title}» è stata tolta dall'amministrazione di Lookup. Il volume resta pubblicato; puoi caricare un'altra foto che rispetti i termini.`,
+            ...restriction,
+          },
+          request.log
+        );
+        await logAdminAction(fastify, request, {
+          adminId,
+          action: 'book.cover_remove',
+          targetType: 'book',
+          targetId: id,
+          payload: restriction,
+        });
+      }
       return reply.code(204).send();
     }
   );
@@ -710,12 +894,13 @@ export default async function adminRoutes(fastify) {
       await requireAdmin(request, fastify);
       // Import dinamico per evitare di caricare BullMQ se disabilitato
       try {
-        const { overdueLoansQueue, retentionQueue, upcomingDeadlineQueue } =
+        const { overdueLoansQueue, retentionQueue, upcomingDeadlineQueue, moderationQueue } =
           await import('../jobs/queue.js');
         const queues = {
           'overdue-loans': overdueLoansQueue,
           retention: retentionQueue,
           'upcoming-deadline': upcomingDeadlineQueue,
+          moderation: moderationQueue,
         };
         const stats = {};
         for (const [name, queue] of Object.entries(queues)) {
@@ -766,7 +951,10 @@ export default async function adminRoutes(fastify) {
         params: {
           type: 'object',
           properties: {
-            queue: { type: 'string', enum: ['overdue-loans', 'retention', 'upcoming-deadline'] },
+            queue: {
+              type: 'string',
+              enum: ['overdue-loans', 'retention', 'upcoming-deadline', 'moderation'],
+            },
           },
           required: ['queue'],
         },
@@ -776,12 +964,13 @@ export default async function adminRoutes(fastify) {
       const adminId = await requireAdmin(request, fastify);
       const { queue: queueName } = request.params;
       try {
-        const { overdueLoansQueue, retentionQueue, upcomingDeadlineQueue } =
+        const { overdueLoansQueue, retentionQueue, upcomingDeadlineQueue, moderationQueue } =
           await import('../jobs/queue.js');
         const queues = {
           'overdue-loans': overdueLoansQueue,
           retention: retentionQueue,
           'upcoming-deadline': upcomingDeadlineQueue,
+          moderation: moderationQueue,
         };
         const queue = queues[queueName];
         if (!queue) {

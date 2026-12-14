@@ -10,8 +10,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lookup" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
 
-  <title>Profilo — Lookup</title>
+  <title>Impostazioni — Lookup</title>
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/auth-hint.js"></script>
 </head>
@@ -21,16 +23,31 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
         <span class="site-logo__mark" aria-hidden="true"></span>
-        <span>Lookup</span>
+        <span class="site-logo__text">Lookup</span>
       </a>
+      <!-- Ricerca nel catalogo (in tutte le pagine): porta a Esplora con
+           ?q=; «Generi» apre le macro-aree (UI.initSiteSearch) -->
+      <form class="site-search" role="search" action="explore.html" method="get" aria-label="Cerca nel catalogo">
+        <div class="site-search__genres">
+          <button type="button" class="site-search__genres-btn" aria-expanded="false" aria-controls="site-search-genres">Generi</button>
+          <div class="site-search__menu" id="site-search-genres" hidden></div>
+        </div>
+        <label class="site-search__field">
+          <svg class="site-search__lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/></svg>
+          <span class="sr-only">Cerca titolo, autore, ISBN o comune</span>
+          <input type="search" name="q" id="site-search-q" placeholder="Cerca titolo, autore, ISBN o comune"
+                 autocomplete="off" enterkeyhint="search" maxlength="200" />
+        </label>
+        <button type="submit" class="site-search__go">Cerca</button>
+      </form>
       <button class="nav-toggle" aria-label="Apri menu" aria-expanded="false">☰</button>
             <nav class="site-nav" id="main-nav" role="navigation" aria-label="Navigazione principale">
-        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa" title="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
-        <a href="stats.html" class="nav-icon" aria-label="Statistiche" title="Statistiche"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 V10"/><path d="M10 20 V4"/><path d="M16 20 V13"/><path d="M22 20 V7"/><path d="M3 20 H23"/></svg></a>
-        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat" title="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
-        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume" title="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="favorites.html" class="auth-only nav-icon" aria-label="I tuoi preferiti"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
         <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
       </nav>
     </div>
@@ -38,72 +55,59 @@
 
   <main id="main">
 
-    <section class="section container">
-      <!-- Profilo intestazione -->
-      <div class="profile-header" id="profile-header"></div>
+    <section class="section container studio">
+      <!-- Impostazioni: gli strumenti di chi cura la libreria. La libreria stessa
+           (volumi, aggiornamenti, recensioni) e' la pagina pubblica. -->
+      <div class="studio__head" id="profile-header"></div>
 
-      <!-- Tab navigation -->
-      <!-- il banner "Vuoi condividere i tuoi libri?" è stato rimosso
-           e sostituito da una CTA dedicata nell'empty-state della tab libri,
-           che apre un wizard inline per l'apertura ufficiale della libreria. -->
-
-      <div role="tablist" aria-label="Sezioni profilo" style="display: flex; gap: 0; border-bottom: 1px solid var(--color-line); margin-bottom: 2rem; flex-wrap: wrap;">
-        <button role="tab" aria-selected="true" aria-controls="panel-books" id="tab-books"
-                class="tab-btn active" data-tab="books">La mia libreria</button>
-        <button role="tab" aria-selected="false" aria-controls="panel-posts" id="tab-posts"
-                class="tab-btn" data-tab="posts">Post</button>
-        <button role="tab" aria-selected="false" aria-controls="panel-requests" id="tab-requests"
-                class="tab-btn" data-tab="requests">Richieste ricevute</button>
+      <div class="studio__body">
+      <div role="tablist" aria-label="Sezioni delle impostazioni" aria-orientation="vertical" class="studio__tabs">
+        <button role="tab" aria-selected="true" aria-controls="panel-stats" id="tab-stats"
+                class="tab-btn active" data-tab="stats">Statistiche</button>
         <button role="tab" aria-selected="false" aria-controls="panel-reviews" id="tab-reviews"
                 class="tab-btn" data-tab="reviews">Recensioni</button>
+        <!-- Compare solo se la libreria ha ricevuto segnalazioni o avvertimenti -->
+        <button role="tab" aria-selected="false" aria-controls="panel-moderation" id="tab-moderation"
+                class="tab-btn" data-tab="moderation" hidden>Moderazione</button>
+        <button role="tab" aria-selected="false" aria-controls="panel-jury" id="tab-jury"
+                class="tab-btn" data-tab="jury">Giuria</button>
         <button role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings"
-                class="tab-btn" data-tab="settings">Impostazioni</button>
+                class="tab-btn" data-tab="settings">Preferenze</button>
       </div>
+      <div class="studio__panels">
 
-      <!-- Pannello: libri -->
-      <div role="tabpanel" id="panel-books" aria-labelledby="tab-books">
-        <div class="section-header" style="border-bottom: 1px solid var(--color-line); padding-bottom: 1rem; margin-bottom: 1.5rem;">
+      <!-- Pannello: statistiche della propria libreria (visualizzazioni dei
+           volumi, richieste di prestito ricevute, cataloghi scaricati) -->
+      <div role="tabpanel" id="panel-stats" aria-labelledby="tab-stats">
+        <div class="library-stats-head">
           <div>
-            <h2 style="font-size: 1.5rem; display: inline-flex; align-items: center; gap: 12px;">
-              La mia libreria
-              <!-- pill di stato visibilità, popolata da JS -->
-              <span id="library-visibility-pill" hidden></span>
-            </h2>
-            <span id="books-count" style="color: var(--color-ink-soft); font-size: .85rem; display: block; margin-top: 4px;">—</span>
+            <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Statistiche della libreria</h2>
+            <p class="library-stats-head__lede">
+              Quante volte sono state aperte le schede dei tuoi volumi, quante richieste di
+              prestito hai ricevuto e quante volte è stato scaricato il catalogo (CSV o
+              versione da stampare). I conteggi sono anonimi: non dicono chi.
+            </p>
           </div>
-          <div id="library-header-actions" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <!-- Unica via per raggiungere profile-setup dopo aver rimosso "Personalizza" dalla nav. -->
-            <a href="profile-setup.html" class="btn btn--ghost btn--small">⚙ Personalizza profilo</a>
-            <a href="add-book.html" class="btn btn--primary btn--small">+ Aggiungi volume</a>
-          </div>
+          <label class="library-stats-head__period">
+            <span>Periodo</span>
+            <select id="lib-stats-days" class="form__select">
+              <option value="7">Ultimi 7 giorni</option>
+              <option value="30" selected>Ultimi 30 giorni</option>
+              <option value="90">Ultimi 90 giorni</option>
+            </select>
+          </label>
         </div>
-        <!-- banner enfasi sopra all'area libri, popolato da JS solo
-             quando la libreria non è ancora visibile pubblicamente. -->
-        <div id="library-visibility-banner" hidden></div>
-        <div class="books-grid" id="my-books"></div>
-      </div>
-
-      <!-- Pannello Post — cronologia dei propri post + composer -->
-      <div role="tabpanel" id="panel-posts" aria-labelledby="tab-posts" hidden>
-        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">I tuoi post</h2>
-        <p style="color: var(--color-ink-soft); margin-bottom: 1.5rem;">
-          Condividi aggiornamenti con la comunità: novità della tua libreria,
-          consigli di lettura, eventi. I tuoi follower riceveranno una notifica
-          a ogni nuovo post.
+        <div class="stats-kpi-grid" id="lib-stats-kpi" aria-live="polite"></div>
+        <div class="chart-wrap lib-stats-chart">
+          <canvas id="lib-stats-chart" role="img"
+                  aria-label="Visualizzazioni, richieste di prestito e cataloghi scaricati per giorno: i dati sono nella tabella sotto"></canvas>
+        </div>
+        <div id="lib-stats-table"></div>
+        <p class="lib-stats-links">
+          Il tuo catalogo: <a id="lib-stats-csv" href="#" download>scaricalo in CSV</a> ·
+          <a id="lib-stats-print" href="#">versione da stampare</a>
+          <small>(i tuoi download non vengono contati)</small>
         </p>
-        <div id="post-composer"></div>
-        <div id="my-posts-list" style="margin-top: 1.5rem;" aria-live="polite"></div>
-      </div>
-
-      <!-- Pannello: richieste ricevute -->
-      <div role="tabpanel" id="panel-requests" aria-labelledby="tab-requests" hidden>
-        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Richieste di prestito ricevute</h2>
-        <p style="color: var(--color-ink-soft); margin-bottom: 2rem;">
-          Le richieste di prestito che gli altri membri della comunità hanno inviato
-          per i tuoi volumi. Conferma le richieste in attesa e chiudi i prestiti
-          quando ti viene restituito un volume.
-        </p>
-        <div id="lender-loans-list" aria-live="polite"></div>
       </div>
 
       <!-- Pannello: recensioni (ricevute / scritte) -->
@@ -133,83 +137,101 @@
         <div id="sub-panel-written" role="tabpanel" hidden>
           <p style="color: var(--color-ink-soft); margin: 1rem 0 1.5rem;">
             Le recensioni che hai scritto agli altri membri della comunità.
-            Cliccando su una libreria puoi modificarla o cancellarla.
+            Con «Modifica» apri la libreria recensita, dove puoi cambiare o cancellare la recensione.
           </p>
           <div id="my-written-reviews-list" class="reviews-list"></div>
         </div>
       </div>
 
-      <!-- Pannello: impostazioni -->
+      <!-- Pannello: moderazione (segnalazioni ricevute, risposta, avvertimenti) -->
+      <div role="tabpanel" id="panel-moderation" aria-labelledby="tab-moderation" hidden>
+        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Moderazione</h2>
+        <p class="builder-section__lead" style="margin-bottom: 1.5rem;">
+          Le segnalazioni ricevute dalla tua libreria, senza il nome di chi le ha fatte.
+          Puoi rispondere una volta entro 3 giorni; poi la segnalazione viene esaminata.
+          Un avvertimento vale 12 mesi e puoi chiederne il riesame, una volta, entro 14 giorni.
+          Al terzo avvertimento in corso l'account viene bloccato.
+        </p>
+        <div id="moderation-content"></div>
+      </div>
+
+      <!-- Pannello: giuria della comunita' (candidatura, casi assegnati, voto) -->
+      <div role="tabpanel" id="panel-jury" aria-labelledby="tab-jury" hidden>
+        <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Giuria della comunità</h2>
+        <p class="builder-section__lead" style="margin-bottom: 1.5rem;">
+          Le segnalazioni sulle librerie le esamina una giuria di 5 utenti estratti a sorte fra
+          i giurati volontari. Ogni giurato legge segnalazioni e risposta, senza sapere chi ha
+          segnalato, e vota entro 7 giorni: con almeno 3 voti la libreria riceve un avvertimento.
+          I voti degli altri giurati e le motivazioni restano riservati.
+        </p>
+        <div id="jury-content"><p class="mod-case__meta">Caricamento…</p></div>
+      </div>
+
+      <!-- Pannello: impostazioni (solo impostazioni reali, salvate sul server) -->
       <div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden>
-        <h2 style="font-size: 1.5rem; margin-bottom: 1.5rem;">Impostazioni di privacy</h2>
-        <form class="form">
+        <h2 style="font-size: 1.5rem; margin-bottom: 1.5rem;">Impostazioni</h2>
 
-          <div class="form__group">
-            <label class="form__label" for="visibility">Visibilità del profilo</label>
-            <select id="visibility" class="form__select">
-              <option>Pubblico — visibile a tutti gli utenti</option>
-              <option>Semi-pubblico — solo utenti registrati</option>
-              <option>Privato — solo su invito</option>
-            </select>
-          </div>
-
-          <div class="form__group">
-            <label class="form__label" for="loc-precision">Precisione della posizione sulla mappa</label>
-            <select id="loc-precision" class="form__select">
-              <option>Indirizzo preciso</option>
-              <option selected>Zona / quartiere (±200 m)</option>
-              <option>Solo città</option>
-              <option>Non mostrare posizione</option>
-            </select>
-            <span class="form__help">Raccomandiamo di non mostrare l\'indirizzo preciso.</span>
-          </div>
-
+        <section class="settings-block" aria-labelledby="settings-loans-title">
+          <h3 id="settings-loans-title">Prestiti</h3>
           <div class="form__check">
-            <input type="checkbox" id="show-email" />
-            <label for="show-email">Rendi visibile la mia email ai richiedenti che accetto</label>
+            <input type="checkbox" id="accepts-loans" />
+            <label for="accepts-loans">Accetto richieste di prestito</label>
           </div>
-
-          <div class="form__check">
-            <input type="checkbox" id="allow-loans" checked />
-            <label for="allow-loans">Accetto richieste di prestito</label>
-          </div>
-
-          <div class="form__check">
-            <input type="checkbox" id="allow-msg" checked />
-            <label for="allow-msg">Accetto messaggi da altri utenti</label>
-          </div>
-
-          <div class="form__check">
-            <input type="checkbox" id="newsletter" />
-            <label for="newsletter">Iscrivimi alla newsletter mensile</label>
-          </div>
-
-          <h3 style="margin-top: 2rem;">I tuoi diritti (GDPR)</h3>
-          <p style="color: var(--color-ink-soft); font-size: .9rem;">
-            In qualsiasi momento puoi:
+          <p class="form__help" id="accepts-loans-help">
+            Se la disattivi, i tuoi volumi escono da ricerche, mappa ed elenchi della
+            comunità e nessuno può chiederli in prestito; restano visibili nella pagina
+            della tua libreria. I prestiti già in corso continuano normalmente.
           </p>
-          <div style="display: flex; gap: .75rem; flex-wrap: wrap;">
-            <button type="button" class="btn btn--ghost btn--small">Scarica i miei dati (JSON)</button>
-            <button type="button" class="btn btn--ghost btn--small">Rettifica dati</button>
-            <button type="button" class="btn btn--ghost btn--small" style="color: var(--color-burgundy); border-color: var(--color-burgundy);">Elimina account</button>
-          </div>
+          <p class="settings-block__status" id="accepts-loans-status" aria-live="polite"></p>
+        </section>
 
-          <!-- GDPR data export -->
-          <div class="gdpr-export">
-            <h3>Esporta i tuoi dati</h3>
-            <p>In conformità al GDPR (art. 20 — diritto di portabilità), puoi
-            scaricare in qualsiasi momento un archivio JSON con tutto quanto la
-            piattaforma sa di te: profilo, preferenze, libri pubblicati, prestiti,
-            messaggi della chat, recensioni ricevute e scritte, notifiche.</p>
-            <button type="button" id="gdpr-export-btn" class="btn btn--ghost">
-              <span aria-hidden="true">↓</span> Scarica i miei dati (JSON)
-            </button>
-          </div>
+        <section class="settings-block" aria-labelledby="settings-profile-title">
+          <h3 id="settings-profile-title">Profilo e libreria</h3>
+          <ul class="settings-links">
+            <li><a href="profile-setup.html">Profilo</a>: nome, descrizione, città, foto del profilo e
+              dati dell'ente.</li>
+            <li><a href="profile.html" id="settings-look-link">Aspetto della libreria</a>: sfondo,
+              disposizione e ordine dei volumi, icona del profilo e consigliati, scelti sulla tua
+              libreria che fa da anteprima.</li>
+          </ul>
+        </section>
 
-          <div style="margin-top: 2rem;">
-            <button type="submit" class="btn btn--primary">Salva impostazioni</button>
-          </div>
-        </form>
+        <section class="settings-block" aria-labelledby="settings-privacy-title">
+          <h3 id="settings-privacy-title">Posizione e account</h3>
+          <ul class="settings-links">
+            <li><a href="profile-setup.html#sec-location">La tua posizione</a>: il punto della tua
+              libreria sulla mappa, da cui si misurano le distanze.</li>
+            <li><a href="profile-setup.html#sec-privacy">Privacy della posizione</a>: quanto mostrare
+              agli altri il punto della tua libreria (nascosta, città, zona, esatta).</li>
+            <li><a href="profile-setup.html#sec-security">Sicurezza dell'account</a>: sessioni attive,
+              cambio della password, eliminazione dell'account.</li>
+          </ul>
+        </section>
+
+        <!-- Le statistiche della piattaforma non sono piu' nella barra
+             (al loro posto c'e' l'icona dei preferiti) -->
+        <section class="settings-block" aria-labelledby="settings-stats-title">
+          <h3 id="settings-stats-title">Statistiche della piattaforma</h3>
+          <ul class="settings-links">
+            <li><a href="stats.html">Statistiche di Lookup</a>: numeri e attività della
+              piattaforma nelle ultime 12 settimane, generi, volumi più richiesti e utenti più attivi.</li>
+          </ul>
+        </section>
+
+        <!-- Esportazione dei dati (GDPR) -->
+        <div class="gdpr-export">
+          <h3>Esporta i tuoi dati</h3>
+          <p>In conformità al GDPR (art. 20 — diritto di portabilità), puoi
+          scaricare in qualsiasi momento un archivio JSON con tutto quanto la
+          piattaforma sa di te: profilo, preferenze, libri pubblicati, prestiti,
+          messaggi della chat, recensioni ricevute e scritte, post e reazioni,
+          persone seguite, «mi piace», notifiche.</p>
+          <button type="button" id="gdpr-export-btn" class="btn btn--ghost">
+            <span aria-hidden="true">↓</span> Scarica i miei dati (JSON)
+          </button>
+        </div>
+      </div>
+      </div>
       </div>
 
     </section>
@@ -227,12 +249,13 @@
         <h4>Esplora</h4>
         <a href="explore.html">Mappa dei libri</a>
         <a href="stats.html">Statistiche</a>
+        <a href="favorites.html" class="auth-only">I tuoi preferiti</a>
         <a href="loans.html" class="auth-only">I miei prestiti</a>
       </div>
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -240,6 +263,7 @@
         <h4>Informazioni</h4>
         <a href="privacy.html">Informativa sulla privacy</a>
         <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
       </div>
       <div class="site-footer__colophon">
         <span>© 2026 Lookup</span>
@@ -252,19 +276,6 @@
   <script type="module" src="js/app.js"></script>
   <script>
 
-    // CSS inline per il tab-btn (potrebbe andare nello stylesheet)
-    const style = document.createElement('style');
-    style.textContent = `
-      .tab-btn {
-        background: transparent; border: none; border-bottom: 2px solid transparent;
-        padding: .75rem 1.5rem; font-family: var(--font-body); cursor: pointer;
-        font-size: .9rem; letter-spacing: .05em; color: var(--color-ink-soft);
-        transition: all .2s ease;
-      }
-      .tab-btn:hover { color: var(--color-ink); }
-      .tab-btn.active { color: var(--color-ink); border-bottom-color: var(--color-burgundy); }
-    `;
-    document.head.appendChild(style);
 
     document.addEventListener('DOMContentLoaded', async () => {
       // aspetta session lookup di api-bootstrap prima di procedere
@@ -286,12 +297,23 @@
         location.href = `library.html?id=${requestedId}`;
         return;
       }
+      // Volumi, post e richieste stanno nella libreria e nei prestiti:
+      // i vecchi indirizzi del profilo portano li'
+      const myLibrary = `library.html?id=${encodeURIComponent(me.id)}`;
+      const moved = {
+        '#panel-books': myLibrary,
+        '#panel-posts': `${myLibrary}#posts`,
+        '#panel-requests': 'loans.html',
+      }[location.hash];
+      if (moved) {
+        location.replace(moved);
+        return;
+      }
 
       // Profilo, statistiche e libri dal server: aggregato
       // /api/users/:id/library + tutti i libri del proprietario (a pagine).
       const esc = (v) => UI._escapeHtml(v);
       let user;
-      let reviewSummary;
       let completedLoans;
       let books;
       try {
@@ -301,10 +323,6 @@
         ]);
         // Profilo dal server; email e ruolo restano quelli della sessione
         user = { ...me, ...agg.user };
-        reviewSummary = {
-          average: agg.stats.avgRatingReceived || 0,
-          count: agg.stats.reviewsReceivedCount,
-        };
         completedLoans = agg.stats.completedLoansCount;
         books = booksRes.data;
       } catch (err) {
@@ -319,16 +337,18 @@
         return;
       }
 
-      // Render header profilo
+      // Intestazione delle impostazioni: chi cura la libreria, con il ritorno
+      // alla pagina pubblica e l'aspetto (scelto sulla libreria stessa)
       const initials = esc(user.displayName.split(' ').map(w => w[0]).join('').slice(0, 2));
-      // Avatar cliccabile con menu per cambiare/rimuovere la foto
+      // Foto, icona del profilo o iniziali; un clic cambia la foto
+      const icon = window.LB_UI.profileIconSvg(user.avatarIcon, user.accountType);
       const avatarInner = user.avatarUrl
         ? `<img class="profile-avatar__img" src="${esc(user.avatarUrl)}" alt="">`
-        : `<span class="profile-avatar__initials">${initials}</span>`;
+        : icon || `<span class="profile-avatar__initials">${initials}</span>`;
       document.getElementById('profile-header').innerHTML = `
         <div class="profile-avatar profile-avatar--editable" id="profile-avatar"
              role="button" tabindex="0" aria-haspopup="menu"
-             aria-label="Modifica foto profilo">
+             aria-label="${user.avatarUrl || icon ? '' : `${initials}, `}modifica foto profilo">
           ${avatarInner}
           <span class="profile-avatar__edit-overlay" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -337,30 +357,19 @@
             </svg>
           </span>
         </div>
-        <div>
+        <div class="studio__who">
+          <p class="studio__eyebrow">Impostazioni della libreria</p>
           <h1 class="profile-name">${esc(user.displayName)}</h1>
-          <div class="profile-stars">
-            ${UI.renderStars(reviewSummary.average, {
-              count: reviewSummary.count,
-              asLink: '#panel-reviews',
-              size: 'md'
-            })}
-            ${completedLoans > 0
-              ? `<span class="loan-experience">
-                   <span class="loan-experience__icon" aria-hidden="true">↺</span>
-                   <strong>${completedLoans}</strong>
-                   ${completedLoans === 1 ? 'prestito completato' : 'prestiti completati'}
-                 </span>`
-              : ''}
-          </div>
-          <p class="profile-meta">@${esc(user.username)}${user.city ? ` · ${esc(user.city)}` : ''}</p>
-          <p style="color: var(--color-ink-soft); margin-top: 1rem; max-width: 60ch;">
-            ${esc(user.bio || '')}
-          </p>
-          <p style="color: var(--color-ink-soft); font-size: .8rem; margin-top: .75rem; font-family: var(--font-mono); letter-spacing: .1em; text-transform: uppercase;">
-            Iscritto dal ${new Date(user.createdAt).toLocaleDateString('it-IT')}
-          </p>
+          <p class="profile-meta">@${esc(user.username)}${user.city ? ` · ${esc(user.city)}` : ''}
+            · ${books.length} volum${books.length === 1 ? 'e' : 'i'} pubblicat${books.length === 1 ? 'o' : 'i'}
+            ${completedLoans > 0 ? ` · ${completedLoans} ${completedLoans === 1 ? 'prestito completato' : 'prestiti completati'}` : ''}</p>
+        </div>
+        <div class="studio__actions">
+          <a href="${myLibrary}" class="btn btn--primary btn--small">← La tua libreria</a>
+          <a href="${myLibrary}&aspetto=1" class="btn btn--ghost btn--small">✎ Aspetto</a>
+          <a href="add-book.html" class="btn btn--ghost btn--small">+ Pubblica un volume</a>
         </div>`;
+      document.getElementById('settings-look-link').href = `${myLibrary}&aspetto=1`;
 
       // wiring del menu avatar (cambio foto profilo)
       UI.wireAvatarMenu(document.getElementById('profile-avatar'), () => {
@@ -368,305 +377,276 @@
         location.reload();
       });
 
-      // Render libri dell'utente (books gia' caricati sopra da backend o fallback)
-      document.getElementById('books-count').textContent =
-        `${books.length} volum${books.length === 1 ? 'e' : 'i'} pubblicat${books.length === 1 ? 'o' : 'i'}`;
 
-      // stato di visibilità della libreria + enfasi per Lettori
-      // ────────────────────────────────────────────────────────────────
-      // Tre scenari distinti:
-      //   (a) libraryRole==='borrower'  → libreria NON aperta, invisibile.
-      //       Pill rossa "non ancora visibile", banner forte, bottoni
-      //       "+ Aggiungi" e "Personalizza" NASCOSTI.
-      //   (b) curator con 0 libri        → libreria aperta ma senza
-      //       contenuti. Pill ambra "vuota — non ancora visibile",
-      //       banner soft, bottoni VISIBILI (servono per aggiungere).
-      //   (c) curator con ≥1 libro       → libreria visibile, nessun
-      //       indicatore visivo aggiuntivo.
-      const pill = document.getElementById('library-visibility-pill');
-      const banner = document.getElementById('library-visibility-banner');
-      const headerActions = document.getElementById('library-header-actions');
-      const isBorrowerRole = user.libraryRole === 'borrower';
+      /* =========================================================
+         MODERAZIONE: segnalazioni ricevute, risposta, avvertimenti
+         ========================================================= */
+      const fmtDay = (d) => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+      const fmtDayTime = (d) => new Date(d).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+      // «entro l'8 dicembre», «dal 1° marzo»: preposizione e data insieme
+      const onDay = (prep, d) => window.LB_UI.withPrep(prep, fmtDay(d));
+      const onDayTime = (prep, d) => window.LB_UI.withPrep(prep, fmtDayTime(d));
 
-      if (isBorrowerRole) {
-        // (a) Lettore puro: libreria non aperta
-        pill.hidden = false;
-        pill.className = 'visibility-pill visibility-pill--locked';
-        pill.innerHTML = '<span aria-hidden="true">🔒</span> non ancora visibile';
-        banner.hidden = false;
-        banner.className = 'visibility-banner visibility-banner--strong';
-        banner.innerHTML = `
-          <span class="visibility-banner__icon" aria-hidden="true">ⓘ</span>
-          <div>
-            <strong>La tua libreria non è ancora visibile agli altri.</strong>
-            Sei iscritto come <em>lettore</em>: per apparire negli elenchi della
-            comunità e ricevere richieste di prestito, apri ufficialmente la tua
-            libreria (bio, città, motto, tema) e pubblica almeno un volume.
+      async function loadModeration(open) {
+        let data;
+        try {
+          data = await window.LB_API.moderation.mine();
+        } catch (_) {
+          return;
+        }
+        if (!data.cases.length && !data.activeWarnings.length) return;
+        document.getElementById('tab-moderation').hidden = false;
+        renderModeration(data);
+        if (open) document.getElementById('tab-moderation').click();
+      }
+
+      function renderModeration(data) {
+        const box = document.getElementById('moderation-content');
+        const STATE = {
+          defense: ['In attesa della tua risposta', 'defense'],
+          drawing: ['In attesa della giuria', 'review'],
+          voting: ['In esame dalla giuria', 'review'],
+          review: ['In esame', 'review'],
+          warned: ['Avvertimento', 'warned'],
+          dismissed: ['Archiviata', 'dismissed'],
+        };
+        const warnings = data.activeWarnings;
+        const summary = `
+          <div class="mod-summary">
+            <span class="mod-warnings">Avvertimenti in corso: <strong>${warnings.length}</strong> su 3</span>
+            ${warnings.map((w) => `<span class="mod-case__meta">uno valido fino ${onDay('al', w.expiresAt)}</span>`).join('')}
           </div>`;
-        headerActions.hidden = true;
-      } else if (books.length === 0) {
-        // (b) Curatore senza libri: tecnicamente aperta ma "vuota"
-        pill.hidden = false;
-        pill.className = 'visibility-pill visibility-pill--empty';
-        pill.innerHTML = '<span aria-hidden="true">◐</span> in attesa del primo volume';
-        banner.hidden = false;
-        banner.className = 'visibility-banner visibility-banner--soft';
-        banner.innerHTML = `
-          <span class="visibility-banner__icon" aria-hidden="true">ⓘ</span>
-          <div>
-            La tua libreria è configurata ma <strong>non ancora elencabile dagli altri
-            membri</strong>: pubblica almeno un volume per apparire nelle ricerche
-            e nelle pagine pubbliche della comunità.
-          </div>`;
-        headerActions.hidden = false;
-      } else {
-        // (c) Curatore con almeno un libro: tutto pubblico
-        pill.hidden = true;
-        banner.hidden = true;
-        headerActions.hidden = false;
-      }
-      // ────────────────────────────────────────────────────────────────
-
-      // il banner "Apri la tua libreria" sopra le tab è stato
-      // rimosso. La CTA è ora integrata nell'empty-state della tab libri
-      // e apre il wizard di apertura libreria inline.
-
-      // empty-state pieno e accogliente quando l'utente non ha
-      // ancora pubblicato nulla. Il bottone "+ Aggiungi volume" è già
-      // nella toolbar sopra, ma qui replichiamo un CTA enorme che fa
-      // chiaramente capire "questa è la cosa da fare adesso".
-      const myBooks = document.getElementById('my-books');
-      const isBorrower = user.libraryRole === 'borrower';
-
-      if (books.length === 0) {
-        myBooks.classList.remove('books-grid');
-        if (isBorrower) {
-          // Lettore senza libreria aperta — CTA per il wizard
-          // inline che la apre ufficialmente. Niente link a pagina
-          // esterna: il wizard si materializza qui sotto.
-          myBooks.innerHTML = `
-            <div class="empty-state empty-state--first-book" id="open-library-empty">
-              <div class="empty-state__art" aria-hidden="true">
-                <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="10" y="20" width="44" height="40" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/>
-                  <path d="M14 28 h 36 M14 36 h 30 M14 44 h 32 M14 52 h 28" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                  <circle cx="58" cy="50" r="11" fill="var(--color-paper)" stroke="currentColor" stroke-width="2.4"/>
-                  <path d="M58 45 v 10 M 53 50 h 10" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-                </svg>
-              </div>
-              <h3>Vuoi diventare anche tu un curatore?</h3>
-              <p>Sei iscritto come <strong>lettore</strong>: puoi continuare a prendere
-              in prestito quando vuoi. Quando ti va, apri ufficialmente la tua libreria —
-              gli altri membri della comunità potranno richiederti in prestito i tuoi volumi.</p>
-              <button type="button" class="btn btn--primary btn--lg btn--pulse" id="open-library-btn">
-                <span class="btn__icon" aria-hidden="true">📚</span> Apri ufficialmente la tua libreria
-              </button>
-              <p class="empty-state__hint">Bastano due minuti: ti chiediamo bio, città, motto e tema cromatico.</p>
-            </div>`;
-          // Wiring del wizard inline (definito più sotto)
-          document.getElementById('open-library-btn').addEventListener('click', () => {
-            startOpenLibraryWizard(myBooks, user);
-          });
-        } else {
-          // Curatore con 0 libri — empty-state classico (link diretto a add-book)
-          myBooks.innerHTML = `
-            <div class="empty-state empty-state--first-book">
-              <div class="empty-state__art" aria-hidden="true">
-                <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-                  <rect x="14" y="48" width="44" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2.4"/>
-                  <rect x="18" y="34" width="40" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2.4"/>
-                  <rect x="22" y="20" width="36" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2.4"/>
-                  <circle cx="62" cy="20" r="9" fill="currentColor" opacity="0.15"/>
-                  <path d="M62 16 v 8 M 58 20 h 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-                </svg>
-              </div>
-              <h3>La tua libreria è pronta — manca solo il primo volume.</h3>
-              <p>Pubblica il libro che vorresti far conoscere ai lettori del quartiere: bastano titolo, autore e categoria. Potrai aggiungerne altri quando vuoi.</p>
-              <a href="add-book.html" class="btn btn--primary btn--lg btn--pulse">
-                <span class="btn__icon" aria-hidden="true">+</span> Aggiungi il primo volume
-              </a>
-              <p class="empty-state__hint">Suggerimento: dalle <a href="profile-setup.html">impostazioni del profilo</a> puoi anche scegliere un tema cromatico e una grafica di copertina.</p>
-            </div>`;
-        }
-      } else {
-        myBooks.classList.add('books-grid');
-        UI.renderBooksGrid(myBooks, books);
-      }
-
-      /* wizard inline per aprire ufficialmente la libreria.
-         Sostituisce in-place l'empty-state con un wizard a 3 step
-         (Identità → Estetica → Conferma) usando le stesse classi
-         visuali della registrazione. Al termine: aggiorna
-         user.libraryRole a 'curator', salva profile_prefs, e re-render
-         dell'empty-state classico (con CTA "Aggiungi il primo volume"). */
-      function startOpenLibraryWizard(container, user) {
-        container.classList.add('is-transitioning');
-        setTimeout(() => {
-          container.innerHTML = `
-            <div class="library-wizard">
-              <div class="library-wizard__progress" role="tablist">
-                <span class="library-wizard__step is-active" data-step="1">1. Identità</span>
-                <span class="library-wizard__step" data-step="2">2. Estetica</span>
-                <span class="library-wizard__step" data-step="3">3. Conferma</span>
-              </div>
-
-              <form class="library-wizard__form" novalidate>
-                <!-- Step 1: Identità -->
-                <div class="library-wizard__panel is-active" data-panel="1">
-                  <h3>Racconta la tua libreria</h3>
-                  <div class="form__group">
-                    <label class="form__label" for="lw-bio">Biografia *</label>
-                    <textarea id="lw-bio" name="bio" rows="3" class="form__input"
-                              placeholder="I tuoi interessi di lettura, i generi che ami…"
-                              minlength="20" maxlength="500" required></textarea>
-                    <small class="form__help">Tra 20 e 500 caratteri.</small>
-                  </div>
-                  <div class="form__row">
-                    <div class="form__group">
-                      <label class="form__label" for="lw-city">Città o quartiere *</label>
-                      <input id="lw-city" name="city" type="text" class="form__input"
-                             placeholder="Napoli, Vomero" required value="${esc(user.city || '')}" />
-                    </div>
-                    <div class="form__group">
-                      <label class="form__label" for="lw-motto">Motto (facoltativo)</label>
-                      <input id="lw-motto" name="motto" type="text" class="form__input"
-                             placeholder="Un libro è un sogno che tieni in mano" maxlength="120" />
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Step 2: Estetica -->
-                <div class="library-wizard__panel" data-panel="2">
-                  <h3>Scegli un tema cromatico</h3>
-                  <p style="color: var(--color-ink-soft); margin-bottom: 1rem;">
-                    Determina la copertina generata della tua libreria. Modificabile in seguito.
-                  </p>
-                  <div class="theme-swatches" role="radiogroup" aria-label="Tema cromatico">
-                    <label class="theme-swatch" style="background: linear-gradient(135deg, #7a1e2b, #b08840);">
-                      <input type="radio" name="theme" value="classic" checked />
-                      <span class="theme-swatch__name">Classico</span>
-                      <span class="theme-swatch__desc">bordeaux e oro</span>
-                    </label>
-                    <label class="theme-swatch" style="background: linear-gradient(135deg, #5a141f, #3d342e);">
-                      <input type="radio" name="theme" value="bordeaux" />
-                      <span class="theme-swatch__name">Bordeaux</span>
-                      <span class="theme-swatch__desc">rosso profondo</span>
-                    </label>
-                    <label class="theme-swatch" style="background: linear-gradient(135deg, #6e7a5a, #b08840);">
-                      <input type="radio" name="theme" value="sage" />
-                      <span class="theme-swatch__name">Salvia</span>
-                      <span class="theme-swatch__desc">verde e oro</span>
-                    </label>
-                    <label class="theme-swatch" style="background: linear-gradient(135deg, #1a1512, #6e7a5a);">
-                      <input type="radio" name="theme" value="midnight" />
-                      <span class="theme-swatch__name">Notturno</span>
-                      <span class="theme-swatch__desc">scuro</span>
-                    </label>
-                  </div>
-                </div>
-
-                <!-- Step 3: Conferma -->
-                <div class="library-wizard__panel" data-panel="3">
-                  <h3>Tutto pronto</h3>
-                  <p style="color: var(--color-ink-soft);">
-                    Con un click la tua libreria sarà ufficialmente aperta. Diventerai un
-                    <strong>curatore</strong> a tutti gli effetti: gli altri membri della
-                    comunità potranno richiederti in prestito i volumi che pubblicherai.
-                  </p>
-                  <div class="library-wizard__summary" id="lw-summary"></div>
-                </div>
-
-                <div class="library-wizard__nav">
-                  <button type="button" class="btn btn--ghost" id="lw-back" hidden>← Indietro</button>
-                  <div style="flex:1"></div>
-                  <button type="button" class="btn btn--primary" id="lw-next">Continua →</button>
-                  <button type="submit" class="btn btn--primary" id="lw-finish" hidden>
-                    <span class="btn__icon" aria-hidden="true">📚</span> Apri la libreria
-                  </button>
-                </div>
-              </form>
-            </div>`;
-          container.classList.remove('is-transitioning');
-          container.classList.add('is-wizard-active');
-          wireOpenLibraryWizard(container, user);
-        }, 280);
-      }
-
-      function wireOpenLibraryWizard(container, user) {
-        const form = container.querySelector('.library-wizard__form');
-        const panels = container.querySelectorAll('.library-wizard__panel');
-        const steps = container.querySelectorAll('.library-wizard__step');
-        const backBtn = container.querySelector('#lw-back');
-        const nextBtn = container.querySelector('#lw-next');
-        const finishBtn = container.querySelector('#lw-finish');
-        let current = 1;
-
-        function showStep(n) {
-          current = n;
-          panels.forEach(p => p.classList.toggle('is-active', +p.dataset.panel === n));
-          steps.forEach(s => {
-            s.classList.toggle('is-active', +s.dataset.step === n);
-            s.classList.toggle('is-done', +s.dataset.step < n);
-          });
-          backBtn.hidden = (n === 1);
-          nextBtn.hidden = (n === 3);
-          finishBtn.hidden = (n !== 3);
-
-          if (n === 3) {
-            const bio = form.bio.value.trim();
-            const city = form.city.value.trim();
-            const motto = form.motto.value.trim();
-            const theme = form.theme.value;
-            document.getElementById('lw-summary').innerHTML = `
-              <dl class="library-wizard__summary-list">
-                <dt>Biografia</dt><dd>${bio}</dd>
-                <dt>Città</dt><dd>${city}</dd>
-                <dt>Motto</dt><dd>${motto || '—'}</dd>
-                <dt>Tema</dt><dd style="text-transform: capitalize;">${theme}</dd>
-              </dl>`;
+        const cases = data.cases.map((c) => {
+          const [stateLabel, stateKey] = STATE[c.phase] || [c.phase, 'review'];
+          const reports = c.reports.map((r) => `
+            <li>
+              <span class="mod-reports__reason">${esc(r.label)}</span>
+              ${r.note ? `<span class="mod-reports__note">${esc(r.note)}</span>` : ''}
+            </li>`).join('');
+          let answer = '';
+          if (c.defense) {
+            answer = `<div class="mod-block"><span class="mod-block__label">La tua risposta · ${fmtDayTime(c.defenseAt)}</span><p>${esc(c.defense)}</p></div>`;
+          } else if (c.phase === 'defense') {
+            answer = `
+              <form class="mod-defense-form form" data-case="${c.id}" novalidate>
+                <label class="form__label" for="defense-${c.id}">La tua risposta (una sola volta, entro ${onDayTime('il', c.defenseDueAt)})</label>
+                <textarea id="defense-${c.id}" class="form__textarea" rows="4" minlength="10" maxlength="2000" required
+                          placeholder="Spiega la tua versione dei fatti: verrà letta da chi esamina la segnalazione."></textarea>
+                <div class="form__actions"><button type="submit" class="btn btn--primary btn--small">Invia la risposta</button></div>
+              </form>`;
           }
-        }
-
-        function validateStep(n) {
-          if (n === 1) {
-            const bio = form.bio.value.trim();
-            const city = form.city.value.trim();
-            if (bio.length < 20) { UI.toast('La biografia deve essere lunga almeno 20 caratteri.', 'error'); return false; }
-            if (!city) { UI.toast('Inserisci la tua città o quartiere.', 'error'); return false; }
+          const w = c.warning;
+          const decision = c.decidedAt
+            ? `<div class="mod-block"><span class="mod-block__label">Decisione · ${fmtDay(c.decidedAt)}</span>
+                 <p>${c.status !== 'warned'
+                   ? 'Nessuna violazione: segnalazione archiviata.'
+                   : w.revokedAt
+                     ? 'Avvertimento annullato.'
+                     : `Avvertimento, valido fino ${onDay('al', w.expiresAt)}.`}${c.decisionNote ? `\n${esc(c.decisionNote)}` : ''}</p></div>`
+            : '';
+          // Riesame dell'avvertimento: chiesto, deciso o ancora possibile
+          let appeal = '';
+          if (w && w.appealAt) {
+            const outcome = w.appealOutcome
+              ? `<p><strong>${w.appealOutcome === 'annulled' ? 'Accolto: avvertimento annullato.' : 'Non accolto: l\'avvertimento resta valido.'}</strong>${w.appealNote ? `\n${esc(w.appealNote)}` : ''}</p>`
+              : '<p>In attesa della decisione.</p>';
+            appeal = `<div class="mod-block"><span class="mod-block__label">Riesame chiesto · ${fmtDay(w.appealAt)}</span><p>${esc(w.appealText)}</p>${outcome}</div>`;
+          } else if (w && w.canAppeal) {
+            appeal = `
+              <form class="mod-defense-form mod-appeal-form form" data-warning="${w.id}" novalidate>
+                <label class="form__label" for="appeal-${w.id}">Chiedi un riesame (una volta, entro ${onDayTime('il', w.appealDueAt)})</label>
+                <textarea id="appeal-${w.id}" class="form__textarea" rows="4" minlength="10" maxlength="2000" required
+                          placeholder="Perché l'avvertimento non è giusto: lo legge l'amministrazione."></textarea>
+                <div class="form__actions"><button type="submit" class="btn btn--ghost btn--small">Chiedi il riesame</button></div>
+              </form>`;
           }
-          return true;
-        }
+          return `
+            <article class="mod-case">
+              <div class="mod-case__head">
+                <h3 class="mod-case__title">Segnalazione ${onDay('del', c.createdAt)}</h3>
+                <span class="mod-case__state mod-case__state--${stateKey}">${stateLabel}</span>
+              </div>
+              <p class="mod-case__meta">${c.reports.length === 1 ? '1 segnalazione' : `${c.reports.length} segnalazioni`}</p>
+              <ul class="mod-reports">${reports}</ul>
+              ${answer}
+              ${decision}
+              ${appeal}
+            </article>`;
+        }).join('');
+        box.innerHTML = summary + cases;
 
-        nextBtn.addEventListener('click', () => {
-          if (!validateStep(current)) return;
-          showStep(current + 1);
+        box.querySelectorAll('.mod-defense-form').forEach((form) => {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const area = form.querySelector('textarea');
+            const text = area.value.trim();
+            if (text.length < 10) {
+              UI.toast('Scrivi almeno 10 caratteri.', 'error');
+              area.focus();
+              return;
+            }
+            const btn = form.querySelector('button');
+            btn.disabled = true;
+            try {
+              if (form.dataset.warning) {
+                await window.LB_API.moderation.appeal(form.dataset.warning, text);
+                UI.toast('Riesame chiesto: riceverai l\'esito per email.', 'success');
+              } else {
+                await window.LB_API.moderation.defend(form.dataset.case, text);
+                UI.toast('Risposta inviata.', 'success');
+              }
+              renderModeration(await window.LB_API.moderation.mine());
+            } catch (err) {
+              btn.disabled = false;
+              UI.toast(err.message || 'Invio non riuscito. Riprova.', 'error');
+            }
+          });
         });
-        backBtn.addEventListener('click', () => showStep(current - 1));
+      }
 
-        form.addEventListener('submit', async (e) => {
+      /* =========================================================
+         GIURIA: candidatura, casi assegnati, voto
+         ========================================================= */
+      async function loadJury() {
+        const box = document.getElementById('jury-content');
+        let data;
+        try {
+          data = await window.LB_API.moderation.jury();
+        } catch (err) {
+          box.innerHTML = `<p class="alert alert--error">${esc(err.message || 'Giuria non disponibile.')}</p>`;
+          return;
+        }
+        renderJury(data);
+      }
+
+      function renderJury(data) {
+        const box = document.getElementById('jury-content');
+        const j = data.juror;
+        const el = data.eligibility;
+        const applyForm = `
+          <form class="mod-defense-form form" id="jury-apply-form" novalidate>
+            <label class="form__label" for="jury-motivation">Perché vuoi fare il giurato</label>
+            <textarea id="jury-motivation" class="form__textarea" rows="3" minlength="20" maxlength="1000" required
+                      placeholder="Due righe sul tuo rapporto con la comunità: le legge l'amministrazione."></textarea>
+            <div class="form__actions"><button type="submit" class="btn btn--primary btn--small">Candidati</button></div>
+          </form>`;
+        const requirements = el.ok
+          ? applyForm
+          : `<p class="mod-case__meta">Per candidarti ti manca: ${el.missing.map(esc).join('; ')}.</p>`;
+        let status;
+        if (!j || j.status === 'withdrawn') {
+          status = `<p>Per fare il giurato servono: iscrizione da almeno 3 mesi, almeno un prestito concluso
+                    (dato o ricevuto), nessun avvertimento in corso. La candidatura la approva l'amministrazione.</p>${requirements}`;
+        } else if (j.status === 'candidate') {
+          status = `<p>Candidatura inviata ${onDay('il', j.appliedAt)}: in attesa dell'amministrazione.</p>
+                    <button type="button" class="btn btn--ghost btn--small" data-jury-withdraw>Ritira la candidatura</button>`;
+        } else if (j.status === 'active') {
+          status = `<p><strong>Sei un giurato</strong> ${onDay('dal', j.decidedAt)}. Casi assegnati: ${data.stats.assigned},
+                    votati: ${data.stats.voted}, lasciati scadere: ${data.stats.expired}.
+                    Con 3 casi scaduti sugli ultimi 10, o 2 avvertimenti votati e poi annullati in ricorso in un anno,
+                    il ruolo si perde.</p>
+                    <button type="button" class="btn btn--ghost btn--small" data-jury-withdraw>Rinuncia al ruolo</button>`;
+        } else {
+          const label = j.status === 'revoked' ? 'Il tuo ruolo di giurato è stato revocato' : 'La tua candidatura non è stata accettata';
+          status = `<p>${label}${j.statusNote ? `: ${esc(j.statusNote)}` : '.'} Puoi candidarti di nuovo.</p>${requirements}`;
+        }
+        const cases = data.cases.map((c) => {
+          const reports = c.reports.map((r) => `
+            <li><span class="mod-reports__reason">${esc(r.label)}</span>${r.note ? `<span class="mod-reports__note">${esc(r.note)}</span>` : ''}</li>`).join('');
+          const defense = c.defense
+            ? `<div class="mod-block"><span class="mod-block__label">Risposta della libreria</span><p>${esc(c.defense)}</p></div>`
+            : '<div class="mod-block"><span class="mod-block__label">Risposta della libreria</span><p>Nessuna risposta entro i 3 giorni.</p></div>';
+          let action = '';
+          if (c.phase === 'voting' && !c.myVote) {
+            action = `
+              <form class="mod-defense-form form" data-jury-case="${c.id}" novalidate>
+                <label class="form__label" for="vote-comment-${c.id}">Motivazione (facoltativa, la legge solo l'amministrazione)</label>
+                <textarea id="vote-comment-${c.id}" class="form__textarea" rows="2" maxlength="1000"></textarea>
+                <div class="form__actions" style="gap: .5rem; display: flex; flex-wrap: wrap;">
+                  <button type="button" class="btn btn--ghost btn--small" data-vote="dismiss">Nessuna violazione</button>
+                  <button type="button" class="btn btn--primary btn--small" data-vote="warn">Avvertimento</button>
+                </div>
+              </form>`;
+          } else {
+            const mine = c.myVote
+              ? `Hai votato: <strong>${c.myVote === 'warn' ? 'avvertimento' : 'nessuna violazione'}</strong>.`
+              : c.expired ? 'Non hai votato in tempo.' : 'Non hai votato.';
+            const outcome = c.status === 'warned' ? ' Esito: avvertimento.'
+              : c.status === 'dismissed' ? ' Esito: nessuna violazione.'
+              : c.phase === 'review' ? " Il caso è passato all'amministrazione." : '';
+            action = `<p class="mod-case__meta">${mine}${outcome}</p>`;
+          }
+          const stateKey = c.phase === 'voting' ? 'defense' : c.status === 'warned' ? 'warned' : c.status === 'dismissed' ? 'dismissed' : 'review';
+          const stateLabel = c.phase === 'voting'
+            ? (c.myVote ? 'In votazione' : `Vota entro ${onDayTime('il', c.votingDueAt)}`)
+            : c.status === 'open' ? 'In esame' : 'Chiuso';
+          return `
+            <article class="mod-case">
+              <div class="mod-case__head">
+                <h3 class="mod-case__title"><a href="library.html?id=${encodeURIComponent(c.target.id)}" target="_blank" rel="noopener">${esc(c.target.displayName)}</a></h3>
+                <span class="mod-case__state mod-case__state--${stateKey}">${stateLabel}</span>
+              </div>
+              <p class="mod-case__meta">Segnalazione ${onDay('del', c.createdAt)} · avvertimenti in corso della libreria: ${c.targetActiveWarnings}</p>
+              <ul class="mod-reports">${reports}</ul>
+              ${defense}
+              ${action}
+            </article>`;
+        }).join('');
+        box.innerHTML = `<div class="mod-case">${status}</div>${cases ? `<h3 style="margin: 1.5rem 0 1rem;">Casi assegnati</h3>${cases}` : ''}`;
+
+        box.querySelector('#jury-apply-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
-          if (!validateStep(1)) { showStep(1); return; }
-          finishBtn.disabled = true;
-          try {
-            // Profilo (ruolo curatore, bio, citta') e preferenze sul server
-            await window.LB_API.users.updateMe({
-              libraryRole: 'curator',
-              bio: form.bio.value.trim(),
-              city: form.city.value.trim(),
-            });
-            await window.LB_API.prefs.updateMe({
-              motto: form.motto.value.trim() || null,
-              theme: form.theme.value,
-            });
-            await window.LB_UI.refreshCurrentUser();
-          } catch (err) {
-            finishBtn.disabled = false;
-            UI.toast(err.message || 'Impossibile aprire la libreria. Riprova.', 'error');
+          const text = box.querySelector('#jury-motivation').value.trim();
+          if (text.length < 20) {
+            UI.toast('Scrivi almeno 20 caratteri.', 'error');
             return;
           }
-          UI.toast('Libreria aperta! Ora sei un curatore — puoi pubblicare il primo volume.', 'success');
-          // Re-render dopo un attimo per mostrare l'empty-state classico
-          setTimeout(() => location.reload(), 1500);
+          try {
+            await window.LB_API.moderation.applyJuror(text);
+            UI.toast("Candidatura inviata: ti avviseremo dell'esito.", 'success');
+            loadJury();
+          } catch (err) {
+            UI.toast(err.message || 'Invio non riuscito. Riprova.', 'error');
+          }
+        });
+        box.querySelector('[data-jury-withdraw]')?.addEventListener('click', async () => {
+          const ok = await UI.confirm({
+            title: j.status === 'active' ? 'Rinunciare al ruolo di giurato?' : 'Ritirare la candidatura?',
+            message: j.status === 'active' ? 'Non verrai più estratto; i casi già assegnati restano da votare.' : 'Potrai candidarti di nuovo in seguito.',
+            okLabel: 'Conferma',
+            cancelLabel: 'Indietro',
+          });
+          if (!ok) return;
+          try {
+            await window.LB_API.moderation.withdrawJuror();
+            loadJury();
+          } catch (err) {
+            UI.toast(err.message || 'Operazione non riuscita.', 'error');
+          }
+        });
+        box.querySelectorAll('form[data-jury-case]').forEach((form) => {
+          form.addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-vote]');
+            if (!b) return;
+            const v = b.dataset.vote;
+            const ok = await UI.confirm({
+              title: v === 'warn' ? 'Votare per l\'avvertimento?' : 'Votare «nessuna violazione»?',
+              message: 'Il voto non si può cambiare.',
+              okLabel: 'Vota',
+              cancelLabel: 'Indietro',
+            });
+            if (!ok) return;
+            form.querySelectorAll('button').forEach((x) => (x.disabled = true));
+            try {
+              const comment = form.querySelector('textarea').value.trim();
+              await window.LB_API.moderation.vote(form.dataset.juryCase, v, comment);
+              UI.toast('Voto registrato.', 'success');
+              loadJury();
+            } catch (err) {
+              form.querySelectorAll('button').forEach((x) => (x.disabled = false));
+              UI.toast(err.message || 'Voto non registrato.', 'error');
+            }
+          });
         });
       }
 
@@ -687,82 +667,11 @@
 
           // popola la tab Recensioni quando viene aperta
           if (btn.dataset.tab === 'reviews') renderReviewsTab(user.id);
-          // popola la tab Richieste ricevute quando viene aperta
-          if (btn.dataset.tab === 'requests') renderLenderLoansTab();
-          // popola la tab Post quando viene aperta
-          if (btn.dataset.tab === 'posts') renderPostsTab(user.id);
+          // popola la tab Giuria quando viene aperta
+          if (btn.dataset.tab === 'jury') loadJury();
+          if (btn.dataset.tab === 'stats') renderLibraryStats();
         });
       });
-
-      /* Tab Post — composer in cima per chi può pubblicare (cioè ha
-         almeno un volume), cronologia dal server sotto. */
-      function renderPostsTab(userId) {
-        const composer = document.getElementById('post-composer');
-        const list = document.getElementById('my-posts-list');
-
-        async function paint() {
-          UI.renderPostComposer(composer, { onPublished: paint, canPublish: books.length > 0 });
-
-          let myPosts;
-          const canPublish = books.length > 0;   // si pubblica con almeno un volume
-          try {
-            const res = await window.LB_API.posts.list({ authorId: userId, limit: 100 });
-            myPosts = res.data;
-          } catch (err) {
-            list.innerHTML = `<p class="alert alert--error">
-              Server non raggiungibile: impossibile caricare i post.</p>`;
-            return;
-          }
-
-          UI.renderPostsFeed(list, myPosts, {
-            showAuthor: false,
-            emptyMessage: canPublish
-              ? 'Non hai ancora pubblicato nessun aggiornamento. Scrivi il tuo primo post qui sopra.'
-              : 'Pubblica almeno un volume per iniziare a scrivere aggiornamenti.',
-            onChange: paint
-          });
-        }
-        paint();
-      }
-
-      /* Richieste di prestito ricevute (dal backend). La gestione completa
-         (accetta, rifiuta, consegna, restituzione, chat) e' in loans.html:
-         qui un riepilogo con il collegamento al prestito. */
-      async function renderLenderLoansTab() {
-        const container = document.getElementById('lender-loans-list');
-        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
-          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        })[c]);
-        const LABEL = {
-          requested: 'Da valutare', confirmed: 'Accettata, da consegnare', borrowed: 'In prestito',
-          returning: 'In restituzione', returned: 'Conclusa', rejected: 'Rifiutata', cancelled: 'Annullata',
-        };
-        container.innerHTML = '<p style="color: var(--color-ink-soft);">Caricamento…</p>';
-        let loans;
-        try {
-          loans = (await window.LB_API.loans.listReceived({ limit: 100 })).data || [];
-        } catch {
-          container.innerHTML = '<p class="alert alert--info">Server non raggiungibile: impossibile caricare le richieste. Riprova tra poco.</p>';
-          return;
-        }
-        if (loans.length === 0) {
-          container.innerHTML = `<p class="alert alert--info">
-            Nessuna richiesta di prestito ricevuta. Pubblica più volumi per
-            aumentare le possibilità di essere contattato dalla comunità.
-          </p>`;
-          return;
-        }
-        container.innerHTML = `<ul class="lender-loans">${loans.map((l) => `
-          <li class="lender-loans__item">
-            <a href="loans.html#loan-${l.id}" class="lender-loans__link">
-              <strong>${esc(l.book?.title || '—')}</strong>
-              <span>richiesto da ${esc(l.requester?.displayName || '—')}</span>
-              <span class="loan-listitem__status loan-listitem__status--${l.status}">${LABEL[l.status] || l.status}</span>
-              <span style="color: var(--color-ink-soft);">${UI.timeAgo(l.timestamps?.requested)}</span>
-            </a>
-          </li>`).join('')}</ul>
-          <p style="margin-top: 1rem;"><a href="loans.html" class="btn btn--primary btn--small">Gestisci i prestiti →</a></p>`;
-      }
 
       /* Tab "Recensioni": sotto-schede "Ricevute" e "Scritte", dal server
          (/api/users/:id/reviews con role='received' e role='written'). */
@@ -845,10 +754,130 @@
         });
       });
 
+      /* ----- Statistiche della libreria (GET /api/me/library-stats) -----
+         Indicatori di sempre e del periodo, grafico per giorno e la stessa
+         serie in tabella (alternativa testuale al grafico). */
+      document.getElementById('lib-stats-csv').href = window.LB_API.library.catalogCsvUrl(user.id);
+      document.getElementById('lib-stats-print').href = `catalog.html?id=${encodeURIComponent(user.id)}`;
+      let libStatsChart = null;
+      function loadChartJs() {
+        if (window.Chart) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          const sc = document.createElement('script');
+          sc.src = 'vendor/chartjs-4.4.0/chart.umd.min.js';
+          sc.onload = resolve;
+          sc.onerror = reject;
+          document.head.appendChild(sc);
+        });
+      }
+      async function renderLibraryStats() {
+        const days = Number(document.getElementById('lib-stats-days').value);
+        const kpiBox = document.getElementById('lib-stats-kpi');
+        let st;
+        try {
+          st = await window.LB_API.library.myStats(days);
+        } catch (err) {
+          kpiBox.innerHTML = '<p class="alert alert--error" style="grid-column: 1 / -1;">Server non raggiungibile: statistiche non disponibili.</p>';
+          return;
+        }
+        const fmt = (n) => Number(n || 0).toLocaleString('it-IT');
+        const word = window.LB_UI.countWord;
+        const card = (n, label, sub) => `
+          <div class="kpi-card kpi-card--real">
+            <div class="kpi-card__num">${fmt(n)}</div>
+            <div class="kpi-card__lbl">${label}</div>
+            <div class="kpi-card__sub">${sub}</div>
+          </div>`;
+        kpiBox.innerHTML =
+          card(st.windowTotals.views, word(st.windowTotals.views, 'visualizzazione', 'visualizzazioni'), `${fmt(st.allTime.views)} da sempre`) +
+          card(st.windowTotals.loanRequests, word(st.windowTotals.loanRequests, 'richiesta di prestito', 'richieste di prestito'), `${fmt(st.allTime.loanRequests)} da sempre`) +
+          card(st.windowTotals.downloads, word(st.windowTotals.downloads, 'catalogo scaricato', 'cataloghi scaricati'), `${fmt(st.allTime.downloads)} da sempre`);
+
+        const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+        document.getElementById('lib-stats-table').innerHTML = UI.chartDataTable({
+          caption: 'Andamento della libreria per giorno',
+          columns: ['Giorno', 'Visualizzazioni', 'Richieste', 'Catalogo CSV', 'Da stampare'],
+          rows: [...st.series].reverse().map((p) => [dayLabel(p.date), p.views, p.loanRequests, p.downloadsCsv, p.downloadsPrint]),
+        });
+
+        try {
+          await loadChartJs();
+        } catch (_) {
+          return; // restano indicatori e tabella
+        }
+        window.Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+        libStatsChart?.destroy();
+        libStatsChart = new window.Chart(document.getElementById('lib-stats-chart'), {
+          data: {
+            labels: st.series.map((p) => dayLabel(p.date)),
+            datasets: [
+              { type: 'bar', label: 'Visualizzazioni', data: st.series.map((p) => p.views),
+                backgroundColor: 'rgba(122,30,43,0.55)', borderRadius: 2 },
+              { type: 'line', label: 'Richieste di prestito', data: st.series.map((p) => p.loanRequests),
+                borderColor: '#b08840', backgroundColor: '#b08840', tension: 0.3, pointRadius: 2 },
+              { type: 'line', label: 'Cataloghi scaricati', data: st.series.map((p) => p.downloads),
+                borderColor: '#6e7a5a', backgroundColor: '#6e7a5a', tension: 0.3, pointRadius: 2 },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
+            plugins: { legend: { position: 'bottom' } },
+            scales: {
+              y: { beginAtZero: true, ticks: { precision: 0 } },
+              x: { ticks: { autoSkip: true, maxRotation: 0 } },
+            },
+          },
+        });
+      }
+      document.getElementById('lib-stats-days').addEventListener('change', renderLibraryStats);
+
       // Apri direttamente la scheda indicata dall'ancora (#panel-reviews
       // dalle stelle o dalle notifiche, #panel-posts dalle reazioni, ...)
       const hashTab = location.hash.match(/^#panel-([a-z]+)$/);
-      if (hashTab) document.getElementById(`tab-${hashTab[1]}`)?.click();
+      if (hashTab && document.getElementById(`tab-${hashTab[1]}`)) {
+        document.getElementById(`tab-${hashTab[1]}`).click();
+      } else {
+        renderLibraryStats();
+      }
+      // La scheda Moderazione compare dopo la risposta del server
+      loadModeration(hashTab && hashTab[1] === 'moderation');
+      // Link interni alle schede (es. dal riquadro "prestiti in pausa")
+      document.addEventListener('click', (e) => {
+        const link = e.target.closest('[data-open-tab]');
+        if (!link) return;
+        e.preventDefault();
+        const tab = document.getElementById(`tab-${link.dataset.openTab}`);
+        tab?.click();
+        tab?.scrollIntoView({ behavior: window.LB_UI.scrollBehavior(), block: 'start' });
+      });
+
+      // "Accetto richieste di prestito": salvata subito sul server
+      const acceptsLoans = document.getElementById('accepts-loans');
+      const acceptsStatus = document.getElementById('accepts-loans-status');
+      const paintAccepts = (on) => {
+        acceptsLoans.checked = on;
+        acceptsStatus.textContent = on
+          ? ''
+          : 'Prestiti in pausa: i tuoi volumi non compaiono nelle ricerche e non si possono chiedere.';
+      };
+      paintAccepts(user.acceptsLoans !== false);
+      acceptsLoans.addEventListener('change', async () => {
+        const on = acceptsLoans.checked;
+        acceptsLoans.disabled = true;
+        try {
+          await window.LB_API.users.updateMe({ acceptsLoans: on });
+          user.acceptsLoans = on;
+          paintAccepts(on);
+          UI.toast(on ? 'Richieste di prestito riattivate.' : 'Prestiti in pausa.', 'success');
+        } catch (err) {
+          paintAccepts(!on);
+          UI.toast('Server non raggiungibile: impostazione non salvata. Riprova tra poco.', 'error');
+        } finally {
+          acceptsLoans.disabled = false;
+        }
+      });
 
       // Esportazione dei dati (GDPR): GET /api/me/export, scaricato come JSON
       const exportBtn = document.getElementById('gdpr-export-btn');

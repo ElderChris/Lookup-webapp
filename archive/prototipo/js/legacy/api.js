@@ -6,7 +6,7 @@
 
    ⚠ TODO(alpha-fase1+2): ogni metodo qui dentro avrà un endpoint REST 1:1 nel
    backend Fastify. Es: API.getBooks() → GET /api/books. La firma esterna NON
-   cambierà, ma diventerà async (Promise-returning). Vedi docs/architecture.md §5.
+   cambierà, ma diventerà async (Promise-returning).
 
    Cosa contiene (~2600 righe, sezioni interne marcate con commenti):
    - Books, Users, Loans, Reviews, Posts, Notifications, Follows, Likes

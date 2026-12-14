@@ -10,11 +10,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Lookup" />
   <link rel="apple-touch-icon" href="/img/icon-180.png" />
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
 
   <title>Crea la tua libreria — Lookup</title>
   <link rel="stylesheet" href="css/styles.css" />
   <script src="js/auth-hint.js"></script>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%237a1e2b' stroke-width='2'/%3E%3Crect x='11' y='11' width='10' height='10' fill='%237a1e2b'/%3E%3C/svg%3E" />
 </head>
 <body>
 
@@ -22,16 +23,31 @@
 
   <header class="site-header" role="banner">
     <div class="site-header__inner">
-      <a href="index.html" class="site-logo">
+      <a href="index.html" class="site-logo" aria-label="Lookup, pagina iniziale">
         <span class="site-logo__mark" aria-hidden="true"></span>
-        <span>Lookup</span>
+        <span class="site-logo__text">Lookup</span>
       </a>
+      <!-- Ricerca nel catalogo (in tutte le pagine): porta a Esplora con
+           ?q=; «Generi» apre le macro-aree (UI.initSiteSearch) -->
+      <form class="site-search" role="search" action="explore.html" method="get" aria-label="Cerca nel catalogo">
+        <div class="site-search__genres">
+          <button type="button" class="site-search__genres-btn" aria-expanded="false" aria-controls="site-search-genres">Generi</button>
+          <div class="site-search__menu" id="site-search-genres" hidden></div>
+        </div>
+        <label class="site-search__field">
+          <svg class="site-search__lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/></svg>
+          <span class="sr-only">Cerca titolo, autore, ISBN o comune</span>
+          <input type="search" name="q" id="site-search-q" placeholder="Cerca titolo, autore, ISBN o comune"
+                 autocomplete="off" enterkeyhint="search" maxlength="200" />
+        </label>
+        <button type="submit" class="site-search__go">Cerca</button>
+      </form>
       <button class="nav-toggle" aria-label="Apri menu" aria-expanded="false">☰</button>
       <nav class="site-nav" role="navigation">
-        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa" title="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
-        <a href="stats.html" class="nav-icon" aria-label="Statistiche" title="Statistiche"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 V10"/><path d="M10 20 V4"/><path d="M16 20 V13"/><path d="M22 20 V7"/><path d="M3 20 H23"/></svg></a>
-        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat" title="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
-        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume" title="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
+        <a href="explore.html" class="nav-icon" aria-label="Esplora la mappa"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 L9 4 L15 6.5 L21 4 V17.5 L15 20 L9 17.5 L3 20 Z"/><path d="M9 4 V17.5 M15 6.5 V20"/><circle cx="17" cy="14" r="2.4"/><path d="M18.8 15.8 L21 18"/></svg></a>
+        <a href="favorites.html" class="auth-only nav-icon" aria-label="I tuoi preferiti"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11c2.7-1.2 5.8-1.2 9.5.8 3.7-2 6.8-2 9.5-.8v9c-2.7-1.2-5.8-1.2-9.5.8-3.7-2-6.8-2-9.5-.8z"/><path d="M12 11.8v9"/><path d="M12 8.4C9.3 6.8 8.5 5.7 9 4.7c.5-1.1 2.3-1 3 .3.7-1.3 2.5-1.4 3-.3.5 1-.3 2.1-3 3.7z" fill="currentColor" stroke-width="1.1"/></svg></a>
+        <a href="loans.html" class="auth-only nav-icon" aria-label="Prestiti e chat"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5 H17 A2 2 0 0 1 19 7 V13 A2 2 0 0 1 17 15 H10 L6 19 V15 H5 A2 2 0 0 1 3 13 Z"/><path d="M7 9 H15"/><path d="M7 12 H12"/></svg></a>
+        <a href="add-book.html" class="auth-only nav-publish nav-icon" aria-label="Pubblica un volume"><svg class="nav-icon__svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 H14 L19 9 V20 A1 1 0 0 1 18 21 H5 A1 1 0 0 1 4 20 V5 A1 1 0 0 1 5 4 Z"/><path d="M14 4 V9 H19"/><path d="M11.5 12 V17.5 M8.75 14.75 H14.25"/></svg></a>
         <a href="register.html" class="nav-auth-cta guest-only">Registrati / Accedi</a>
       </nav>
     </div>
@@ -46,25 +62,45 @@
         Hai già un account? <a href="login.html" id="login-link">Accedi</a>
       </p>
 
-      <span class="eyebrow">unisciti alla rete diffusa</span>
-      <h1 style="font-size: 2.5rem; margin-bottom: .5rem;">
-        Crea la tua <em style="color: var(--color-burgundy);">libreria</em>
-      </h1>
-      <p id="register-lede" style="color: var(--color-ink-soft); margin-bottom: 2rem;">
-        Una libreria è la raccolta di volumi di un membro della comunità: può essere
-        la collezione personale di un lettore oppure il fondo di un ente che mette i
-        propri libri a disposizione per il prestito. Tre passi e sei pronto.
-      </p>
+      <h1 class="register-title">Crea la tua <em>libreria</em></h1>
+
+      <!-- Chi arriva da «Segui» su una libreria -->
+      <div class="intent-banner" id="follow-banner" role="status" hidden>
+        <span class="intent-banner__icon" aria-hidden="true">+</span>
+        <div>
+          <strong>Iscriviti per seguire la libreria.</strong>
+          Dopo la conferma dell'email torni alla libreria e la segui: i suoi aggiornamenti
+          compaiono nella tua home.
+        </div>
+      </div>
+      <!-- Chi arriva da «Avvisami» su un volume in prestito -->
+      <div class="intent-banner" id="watch-banner" role="status" hidden>
+        <span class="intent-banner__icon" aria-hidden="true">🔔</span>
+        <div>
+          <strong>Ti avvisiamo quando il volume torna disponibile.</strong>
+          Dopo la conferma dell'email torni al volume e l'avviso si attiva: una email
+          al rientro, una volta sola.
+        </div>
+      </div>
+      <!-- Chi arriva dal cuore di un volume: iscrizione normale, poi il
+           volume finisce fra i salvati -->
+      <div class="intent-banner" id="like-banner" role="status" hidden>
+        <span class="intent-banner__icon" aria-hidden="true">♥</span>
+        <div>
+          <strong>Il volume ti aspetta fra i salvati.</strong>
+          Dopo la conferma dell'email torni al volume, che finisce fra i tuoi salvati:
+          ti avvisiamo quando torna disponibile.
+        </div>
+      </div>
 
       <!-- Banner mostrato a chi arriva da una richiesta di prestito interrotta -->
       <div class="intent-banner" id="intent-banner" role="status" hidden>
         <span class="intent-banner__icon" aria-hidden="true">📖</span>
         <div>
           <strong>Un solo passo prima del prestito.</strong>
-          Da <em>lettore</em> puoi richiedere prestiti subito dopo l'iscrizione,
-          senza pubblicare alcun volume. Quando vorrai condividere i tuoi libri,
-          potrai aprire la tua libreria in qualsiasi momento dalla tua area
-          personale — diventando a tutti gli effetti un curatore.
+          Puoi richiedere prestiti appena confermi l'email, senza pubblicare
+          alcun volume. La tua libreria è già pronta: i libri da prestare li
+          aggiungi quando vuoi dalla tua libreria.
         </div>
       </div>
 
@@ -85,7 +121,7 @@
         <li class="wizard-step" data-step="3">
           <div class="wizard-step__bar"></div>
           <div class="wizard-step__label">
-            <span class="wizard-step__num"><span>3</span></span> Primi volumi
+            <span class="wizard-step__num"><span>3</span></span> Primi libri
           </div>
         </li>
       </ol>
@@ -98,51 +134,60 @@
         <!-- ============ STEP 1 — Tipo account + credenziali ============ -->
         <div class="wizard-panel is-active" data-panel="1">
 
-          <div class="wizard-panel-header">
-            <div class="wizard-panel-header__icon" aria-hidden="true">
-              <!-- Icona "scelta": due cerchi affiancati che evocano la dualità persona/ente -->
-              <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="28" cy="36" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/>
-                <circle cx="52" cy="44" r="14" fill="none" stroke="currentColor" stroke-width="2.4" opacity="0.5"/>
-                <path d="M40 56 v 14 m -6 -6 l 6 6 l 6 -6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
-              </svg>
-            </div>
+          <div class="wizard-panel-header wizard-panel-header--plain">
             <div class="wizard-panel-header__text">
-              <h2 data-account-type-label>Che tipo di libreria stai creando?</h2>
-              <p data-account-type-label>La scelta determina quali informazioni potrai pubblicare sul tuo profilo.</p>
+              <h2 data-account-type-label>Come ti iscrivi?</h2>
+              <p data-account-type-label>La scelta decide quali informazioni compaiono sulla tua pagina pubblica.</p>
             </div>
           </div>
 
-          <div class="account-type-choice account-type-choice--three account-type-grid" role="radiogroup" aria-label="Tipo di account">
+          <!-- Due scelte: persona o ente. La libreria si apre con la conferma
+               dell'email, con o senza volumi (dic 2026). -->
+          <div class="account-type-choice account-type-grid" role="radiogroup" aria-label="Tipo di account">
             <label class="account-type-card">
               <input type="radio" name="account_type" value="person" checked />
-              <div class="account-type-card__icon" aria-hidden="true">☺</div>
-              <div class="account-type-card__title">Persona</div>
-              <div class="account-type-card__desc">
-                Un lettore che condivide la propria collezione privata con il vicinato.
-              </div>
-            </label>
-            <label class="account-type-card">
-              <input type="radio" name="account_type" value="borrower" />
-              <div class="account-type-card__icon" aria-hidden="true">⇄</div>
-              <div class="account-type-card__title">Lettore</div>
-              <div class="account-type-card__desc">
-                Voglio solo prendere in prestito. Potrò aprire la mia libreria
-                quando vorrò.
-              </div>
+              <span class="account-type-card__icon" aria-hidden="true">
+                <!-- Persona con i suoi libri sullo scaffale -->
+                <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="16" cy="13" r="6"/>
+                  <path d="M5 39 C5 29 10 24 16 24 C22 24 27 29 27 39"/>
+                  <path d="M31 39 V19 H36 V39"/>
+                  <path d="M36 39 V23 H41 V39"/>
+                  <path d="M41.5 23.5 L45.5 22.5 L47 38.5"/>
+                  <path d="M29 39 H47"/>
+                </svg>
+              </span>
+              <span class="account-type-card__body">
+                <span class="account-type-card__title">Persona</span>
+                <span class="account-type-card__desc">
+                  Un privato: prendi libri in prestito e, quando vuoi, condividi i tuoi
+                  con il vicinato.
+                </span>
+              </span>
             </label>
             <label class="account-type-card">
               <input type="radio" name="account_type" value="organization" />
-              <div class="account-type-card__icon" aria-hidden="true">⌂</div>
-              <div class="account-type-card__title">Ente</div>
-              <div class="account-type-card__desc">
-                Un'associazione, una biblioteca di quartiere, una libreria indipendente
-                o un centro culturale.
-              </div>
+              <span class="account-type-card__icon" aria-hidden="true">
+                <!-- Edificio pubblico con frontone e colonne -->
+                <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 17 L24 6 L43 17 Z"/>
+                  <path d="M8 21 H40"/>
+                  <path d="M12 21 V35 M20 21 V35 M28 21 V35 M36 21 V35"/>
+                  <path d="M8 35 H40"/>
+                  <path d="M5 40 H43"/>
+                </svg>
+              </span>
+              <span class="account-type-card__body">
+                <span class="account-type-card__title">Ente</span>
+                <span class="account-type-card__desc">
+                  Un'associazione, una biblioteca di quartiere, una libreria indipendente
+                  o un centro culturale.
+                </span>
+              </span>
             </label>
           </div>
 
-          <h3 style="font-family: var(--font-display); font-size: 1.3rem; margin: 1.5rem 0 .5rem;">Credenziali di accesso</h3>
+          <h3 class="register-subtitle">Credenziali di accesso</h3>
 
           <div class="form">
             <div class="form__row">
@@ -180,9 +225,7 @@
 
             <!-- Campi specifici dell'ente: visibili solo se account_type = organization -->
             <div class="org-fields" id="org-fields" aria-hidden="true">
-              <h3 style="font-family: var(--font-display); font-size: 1.3rem; margin: 1rem 0 .5rem;">
-                Dati dell'ente
-              </h3>
+              <h3 class="register-subtitle">Dati dell'ente</h3>
               <div class="form__group">
                 <label class="form__label" for="legal_name">Denominazione ufficiale *</label>
                 <input type="text" id="legal_name" name="legal_name" class="form__input"
@@ -217,7 +260,7 @@
                 <label class="form__label" for="public_address">Indirizzo pubblico *</label>
                 <input type="text" id="public_address" name="public_address" class="form__input"
                        maxlength="200" autocomplete="off" />
-                <span class="form__help">Compare nella pagina dell'ente. Il punto sulla mappa lo scegli dopo, dal profilo.</span>
+                <span class="form__help">Compare nella pagina dell'ente. Il punto sulla mappa lo scegli dopo, da «Profilo e account».</span>
               </div>
               <div class="form__group">
                 <label class="form__label" for="opening_hours">Orari di apertura *</label>
@@ -242,79 +285,44 @@
             </div>
             <div class="wizard-panel-header__text">
               <h2>Racconta la tua libreria</h2>
-              <p>Queste informazioni compaiono sulla pagina pubblica della libreria. Potrai arricchirle e cambiare l'aspetto in seguito dalla pagina «Personalizza».</p>
+              <p>Queste informazioni compaiono sulla pagina pubblica della libreria. Potrai arricchirle in seguito da «Impostazioni» → «Profilo e account» e scegliere l'aspetto della libreria dalla sua pagina, con «Aspetto».</p>
             </div>
           </div>
 
           <div class="form">
             <div class="form__group">
               <label class="form__label" for="bio">
-                <span data-label-person>Biografia *</span>
+                <span data-label-person>Biografia</span>
                 <span data-label-org hidden>Descrizione dell'ente *</span>
               </label>
               <textarea id="bio" name="bio" class="form__textarea" required
-                        minlength="20" maxlength="500"
+                        minlength="5" maxlength="500"
                         placeholder="I tuoi interessi di lettura, il tipo di volumi che raccogli, la missione del tuo ente…"></textarea>
-              <span class="form__help">Tra 20 e 500 caratteri.</span>
-            </div>
-
-            <div class="form__row">
-              <div class="form__group">
-                <label class="form__label" for="city">Città o quartiere *</label>
-                <input type="text" id="city" name="city" class="form__input"
-                       required minlength="2" maxlength="150"
-                       placeholder="Napoli, Vomero" autocomplete="off" />
-              </div>
-              <div class="form__group">
-                <label class="form__label" for="motto">Motto (facoltativo)</label>
-                <input type="text" id="motto" name="motto" class="form__input"
-                       maxlength="120" placeholder='"Un libro è un sogno che tieni in mano"'
-                       autocomplete="off" />
-              </div>
+              <span class="form__help" id="bio-help">Tra 5 e 500 caratteri.</span>
             </div>
 
             <div class="form__group">
-              <span class="form__label">Tema cromatico della libreria</span>
-              <div class="theme-swatches" role="radiogroup" aria-label="Tema cromatico">
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #7a1e2b, #b08840);">
-                  <input type="radio" name="theme" value="classic" checked />
-                  <span class="theme-swatch__name">Classico</span>
-                  <span class="theme-swatch__desc">bordeaux e oro</span>
-                </label>
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #5a141f, #3d342e);">
-                  <input type="radio" name="theme" value="bordeaux" />
-                  <span class="theme-swatch__name">Bordeaux</span>
-                  <span class="theme-swatch__desc">rosso profondo</span>
-                </label>
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #6e7a5a, #b08840);">
-                  <input type="radio" name="theme" value="sage" />
-                  <span class="theme-swatch__name">Salvia</span>
-                  <span class="theme-swatch__desc">verde e oro</span>
-                </label>
-                <label class="theme-swatch" style="background: linear-gradient(135deg, #1a1512, #6e7a5a);">
-                  <input type="radio" name="theme" value="midnight" />
-                  <span class="theme-swatch__name">Notturno</span>
-                  <span class="theme-swatch__desc">scuro</span>
-                </label>
-              </div>
-              <span class="form__help">Determina la copertina generata della tua libreria. Modificabile in seguito.</span>
+              <label class="form__label" for="city">Città o quartiere *</label>
+              <input type="text" id="city" name="city" class="form__input"
+                     required minlength="2" maxlength="150"
+                     placeholder="Napoli, Vomero" autocomplete="off" />
             </div>
 
-            <fieldset id="consent-block" style="border: 1px solid var(--color-line); border-radius: var(--radius); padding: 1rem 1.25rem;">
-              <legend style="font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .1em; color: var(--color-ink-soft); padding: 0 .5rem;">Consensi</legend>
+            <fieldset id="consent-block" class="register-consents">
+              <legend>Consensi</legend>
               <div class="form__check">
                 <input type="checkbox" id="consent_tos" required aria-required="true" />
                 <label for="consent_tos">Accetto i <a href="terms.html" target="_blank" rel="noopener">termini di servizio</a> e ho letto l'<a href="privacy.html" target="_blank" rel="noopener">informativa sulla privacy</a>. *</label>
               </div>
-              <div class="form__check" style="margin-top: .5rem;">
+              <div class="form__check">
                 <input type="checkbox" id="consent_age" required aria-required="true" />
                 <label for="consent_age">Dichiaro di avere almeno 18 anni (o di rappresentare legalmente l'ente). *</label>
               </div>
             </fieldset>
 
-            <div class="alert alert--info" role="note" style="margin-top: 1rem;">
+            <div class="alert alert--info register-note" role="note">
               <strong>Privacy della posizione:</strong>
-              il punto sulla mappa lo scegli dopo, dal profilo, insieme a quanto mostrarlo.
+              il punto sulla mappa lo scegli dopo, da «Profilo e account», insieme a quanto mostrarlo.
               <span data-label-person>Per le persone di base è approssimato (circa 200 m) e la città resta visibile.</span>
               <span data-label-org hidden>Per gli enti di base è esatto, così la comunità può raggiungervi.</span>
             </div>
@@ -337,45 +345,76 @@
               </svg>
             </div>
             <div class="wizard-panel-header__text">
-              <h2>I tuoi primi volumi <span style="color: var(--color-ink-soft); font-weight: 400; font-size: 0.7em;">(opzionale)</span></h2>
-              <p>Se vuoi puoi aggiungere subito fino a 10 libri, oppure completare l'iscrizione senza: la tua libreria nascerà comunque e potrai pubblicare i volumi più tardi. Quelli aggiunti qui diventano visibili quando confermi l'email.</p>
+              <h2>I tuoi primi libri</h2>
+              <p>Aggiungi i libri che vuoi prestare. Saranno visibili dopo la conferma dell'email.</p>
             </div>
           </div>
 
-          <div class="form">
-            <div class="form__row">
-              <div class="form__group">
-                <label class="form__label" for="bk_title">Titolo</label>
-                <input type="text" id="bk_title" class="form__input" maxlength="500" autocomplete="off" />
-              </div>
-              <div class="form__group">
-                <label class="form__label" for="bk_author">Autore</label>
-                <input type="text" id="bk_author" class="form__input" maxlength="300" autocomplete="off" />
-              </div>
-            </div>
-            <div class="form__row">
-              <div class="form__group">
-                <label class="form__label" for="bk_year">Anno (facoltativo)</label>
-                <input type="number" id="bk_year" class="form__input" min="1400" max="2100" />
-              </div>
-              <div class="form__group">
-                <label class="form__label" for="bk_category">Genere</label>
-                <select id="bk_category" class="form__select">
-                  <option value="">Seleziona…</option>
-                </select>
-              </div>
-            </div>
-            <button type="button" class="btn btn--ghost btn--small" id="add-book-btn">
-              + Aggiungi alla libreria
-            </button>
-          </div>
+          <div class="first-books">
+            <p class="first-books__count" id="book-count-line" hidden>
+              <span id="book-count">0</span> <span id="book-count-word">libri aggiunti</span>
+            </p>
+            <ul class="first-books__list" id="onboarding-books" aria-label="Libri aggiunti"></ul>
+            <p class="sr-only" id="books-status" aria-live="polite"></p>
 
-          <h3 style="font-family: var(--font-display); font-size: 1.2rem; margin: 1.5rem 0 .5rem;">
-            Volumi aggiunti (<span id="book-count">0</span>)
-          </h3>
-          <div class="onboarding-books" id="onboarding-books">
-            <div class="onboarding-empty" id="onboarding-empty">
-              Nessun volume aggiunto: puoi farlo anche dopo l'iscrizione.
+            <!-- Campi del libro: compaiono con «Aggiungi libro» -->
+            <div class="first-books__editor" id="book-editor" role="group" aria-labelledby="book-editor-title" hidden>
+              <h3 id="book-editor-title">Nuovo libro</h3>
+              <div class="form">
+                <!-- Con l'ISBN (letto o incollato) titolo, autore e anno si riempiono -->
+                <div class="isbn-lookup isbn-lookup--compact">
+                  <div class="isbn-lookup__bar">
+                    <div class="form__group">
+                      <label class="form__label" for="bk_isbn">ISBN (facoltativo)</label>
+                      <input type="text" id="bk_isbn" name="bk_isbn" class="form__input" inputmode="numeric"
+                             maxlength="20" autocomplete="off" placeholder="978…" aria-describedby="bk_isbn-help" />
+                    </div>
+                    <button type="button" class="btn btn--primary btn--small isbn-lookup__btn" id="bk-isbn-search">Cerca</button>
+                    <button type="button" class="btn btn--ghost btn--small isbn-lookup__btn" id="bk-isbn-scan" hidden>
+                      <svg class="btn__svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8 H7.5 L9 5.5 H15 L16.5 8 H20 V19 H4 Z"/><circle cx="12" cy="13" r="3.6"/></svg> Scansiona
+                    </button>
+                  </div>
+                  <span class="form__help" id="bk_isbn-help">Leggi il codice a barre o incolla l'ISBN: titolo, autore e anno li cerchiamo noi.</span>
+                  <div class="isbn-result" id="bk-isbn-result" role="status" aria-live="polite" hidden></div>
+                </div>
+                <div class="form__group">
+                  <label class="form__label" for="bk_title">Titolo *</label>
+                  <input type="text" id="bk_title" name="bk_title" class="form__input" maxlength="500"
+                         autocomplete="off" required data-msg-missing="Scrivi il titolo." />
+                </div>
+                <div class="form__group">
+                  <label class="form__label" for="bk_author">Autore *</label>
+                  <input type="text" id="bk_author" name="bk_author" class="form__input" maxlength="300"
+                         autocomplete="off" required data-msg-missing="Scrivi l'autore." />
+                </div>
+                <div class="form__row">
+                  <div class="form__group">
+                    <label class="form__label" for="bk_year">Anno (facoltativo)</label>
+                    <input type="number" id="bk_year" name="bk_year" class="form__input" min="1400" max="2100"
+                           inputmode="numeric" />
+                  </div>
+                  <div class="form__group">
+                    <label class="form__label" for="bk_category">Genere *</label>
+                    <select id="bk_category" name="bk_category" class="form__select" required
+                            data-msg-missing="Scegli il genere.">
+                      <option value="">Seleziona…</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="first-books__editor-actions">
+                <button type="button" class="btn btn--ghost" id="book-cancel">Annulla</button>
+                <button type="button" class="btn btn--primary" id="book-confirm">Conferma libro</button>
+              </div>
+            </div>
+
+            <div class="first-books__actions" id="first-books-actions">
+              <button type="button" class="btn btn--primary btn--lg first-books__add" id="add-book-btn">
+                <span aria-hidden="true">+</span> <span id="add-book-label">Aggiungi libro</span>
+              </button>
+              <p class="first-books__max" id="books-max" hidden>Hai aggiunto 10 libri, il massimo qui: gli altri li aggiungi dalla tua libreria.</p>
+              <button type="submit" class="btn btn--primary btn--lg" id="first-books-finish" hidden>Completa l'iscrizione</button>
+              <button type="submit" class="link-button first-books__later" id="first-books-later">Aggiungo più tardi</button>
             </div>
           </div>
         </div>
@@ -383,7 +422,7 @@
         <!-- ============ Navigazione del wizard ============ -->
         <div class="wizard-nav">
           <button type="button" class="btn btn--ghost" id="wizard-back" hidden>← Indietro</button>
-          <div style="flex: 1;"></div>
+          <div class="wizard-nav__spacer"></div>
           <button type="button" class="btn btn--primary" id="wizard-next">Continua →</button>
           <button type="submit" class="btn btn--primary" id="wizard-finish" hidden>Crea la libreria</button>
         </div>
@@ -391,17 +430,17 @@
       </form>
 
       <!-- Dopo l'invio: conferma dell'email -->
-      <section id="check-email" class="card" style="padding: 2rem;" hidden tabindex="-1" aria-labelledby="check-email-title">
-        <h2 id="check-email-title" style="margin-top: 0;">Controlla la tua email</h2>
+      <section id="check-email" class="card register-check-email" hidden tabindex="-1" aria-labelledby="check-email-title">
+        <h2 id="check-email-title">Controlla la tua email</h2>
         <p>
           Abbiamo inviato un link di conferma a <strong id="check-email-address"></strong>.
           Aprilo, anche da un altro dispositivo, per attivare l'account ed entrare<span id="check-email-next"></span>.
         </p>
-        <p style="color: var(--color-ink-soft); font-size: .9rem;">
+        <p class="register-check-email__note">
           Il link vale 24 ore. Se non trovi l'email, controlla la cartella spam.
         </p>
         <button type="button" class="btn btn--ghost btn--small" id="resend-btn">Invia di nuovo l'email</button>
-        <p id="resend-msg" aria-live="polite" style="margin: .5rem 0 0; font-size: .9rem;"></p>
+        <p id="resend-msg" class="register-check-email__msg" aria-live="polite"></p>
       </section>
 
     </section>
@@ -419,12 +458,13 @@
         <h4>Esplora</h4>
         <a href="explore.html">Mappa dei libri</a>
         <a href="stats.html">Statistiche</a>
+        <a href="favorites.html" class="auth-only">I tuoi preferiti</a>
         <a href="loans.html" class="auth-only">I miei prestiti</a>
       </div>
       <div>
         <h4>Partecipa</h4>
         <a href="add-book.html" class="auth-only">Pubblica un libro</a>
-        <a href="profile.html" class="auth-only">Il tuo profilo</a>
+        <a href="profile.html" class="auth-only">Impostazioni</a>
         <a href="register.html" class="guest-only">Iscriviti</a>
         <a href="login.html" class="guest-only">Accedi</a>
       </div>
@@ -432,6 +472,7 @@
         <h4>Informazioni</h4>
         <a href="privacy.html">Informativa sulla privacy</a>
         <a href="terms.html">Termini di utilizzo</a>
+        <a href="segnala.html">Segnala un contenuto illegale</a>
       </div>
       <div class="site-footer__colophon">
         <span>© 2026 Lookup</span>
@@ -468,10 +509,42 @@
       /* ----- Intento "prestito" ----- */
       const params = new URLSearchParams(location.search);
       const isBorrowIntent = params.get('intent') === 'borrow';
-      const pendingBookId =
-        parseInt(params.get('book'), 10) || parseInt(sessionStorage.getItem('pending_loan_book'), 10) || null;
+      // Dal cuore di un volume (?intent=like): iscrizione completa, poi il
+      // volume fra i salvati (book-detail.html?like=1)
+      const likedBookId = params.get('intent') === 'like' ? parseInt(params.get('book'), 10) || null : null;
+      // Da «Avvisami» su un volume in prestito (?intent=watch): dopo la
+      // conferma si torna al volume e l'avviso si attiva (book-detail.html?watch=1)
+      const watchBookId = params.get('intent') === 'watch' ? parseInt(params.get('book'), 10) || null : null;
+      // Da «Segui» su una libreria (?intent=follow&library=id): dopo la
+      // conferma si torna alla libreria e si comincia a seguirla
+      const followLibraryId = params.get('intent') === 'follow'
+        ? (params.get('library') || '').replace(/[^\w-]/g, '') || null
+        : null;
+      const pendingBookId = likedBookId || watchBookId || followLibraryId
+        ? null
+        : parseInt(params.get('book'), 10) || parseInt(sessionStorage.getItem('pending_loan_book'), 10) || null;
       // Pagina in cui proseguire dopo la conferma dell'email
-      const nextPath = pendingBookId ? `/book-detail.html?id=${pendingBookId}&loan=1` : '/profile.html';
+      const nextPath = likedBookId
+        ? `/book-detail.html?id=${likedBookId}&like=1`
+        : watchBookId
+          ? `/book-detail.html?id=${watchBookId}&watch=1`
+          : followLibraryId
+            ? `/library.html?id=${followLibraryId}&follow=1`
+          : pendingBookId
+          ? `/book-detail.html?id=${pendingBookId}&loan=1`
+          : '/library.html';
+      if (followLibraryId) {
+        document.getElementById('follow-banner').hidden = false;
+        document.getElementById('login-link').href = `login.html?next=${encodeURIComponent(nextPath)}`;
+      }
+      if (watchBookId) {
+        document.getElementById('watch-banner').hidden = false;
+        document.getElementById('login-link').href = `login.html?next=${encodeURIComponent(nextPath)}`;
+      }
+      if (likedBookId) {
+        document.getElementById('like-banner').hidden = false;
+        document.getElementById('login-link').href = `login.html?next=${encodeURIComponent(nextPath)}`;
+      }
       if (pendingBookId) {
         document.getElementById('login-link').href = `login.html?next=${encodeURIComponent(nextPath)}`;
       }
@@ -506,22 +579,19 @@
 
       /* ----- Campi in base al tipo di account ----- */
       const orgFields = document.getElementById('org-fields');
-      const step3Indicator = document.querySelector('.wizard-step[data-step="3"]');
 
-      // Il "lettore" e' una persona che per ora vuole solo prendere in
-      // prestito: salta i primi volumi e parte con ruolo 'borrower'
-      function isBorrower() {
-        return form.account_type.value === 'borrower';
+      function isOrganization() {
+        return form.account_type.value === 'organization';
       }
       function lastStep() {
-        if (isBorrowIntent) return 1;
-        return isBorrower() ? 2 : 3;
+        return isBorrowIntent ? 1 : 3;
+      }
+      function finishLabel() {
+        return "Completa l'iscrizione";
       }
 
       function syncAccountType() {
-        const type = form.account_type.value;
-        const isOrg = type === 'organization';
-        const borrower = type === 'borrower';
+        const isOrg = isOrganization();
 
         orgFields.classList.toggle('is-visible', isOrg);
         orgFields.setAttribute('aria-hidden', String(!isOrg));
@@ -532,22 +602,20 @@
         document.querySelectorAll('[data-label-person]').forEach((el) => (el.hidden = isOrg));
         document.querySelectorAll('[data-label-org]').forEach((el) => (el.hidden = !isOrg));
 
-        step3Indicator.classList.toggle('is-skipped', borrower);
+        // Presentazione: obbligatoria per gli enti, facoltativa per le
+        // persone (la chiede il profilo quando aprono la libreria)
         const bioField = form.elements.bio;
-        bioField.required = !borrower;
-        bioField.minLength = borrower ? 0 : 20;
-        const help = bioField.parentElement.querySelector('.form__help');
-        if (help) {
-          help.textContent = borrower
-            ? 'Facoltativa per i lettori: scrivi due righe se vuoi presentarti.'
-            : 'Tra 20 e 500 caratteri.';
-        }
+        bioField.required = isOrg;
+        bioField.minLength = isOrg ? 5 : 0;
+        document.getElementById('bio-help').textContent = isOrg
+          ? 'Tra 5 e 500 caratteri.'
+          : 'Facoltativa: due righe su di te e su cosa leggi (almeno 5 caratteri, se la scrivi).';
         if (currentStep) showStep(Math.min(currentStep, lastStep()));
       }
       form.querySelectorAll('input[name="account_type"]').forEach((r) => r.addEventListener('change', syncAccountType));
 
       if (isBorrowIntent) {
-        form.querySelector('input[value="borrower"]').checked = true;
+        form.querySelector('input[value="person"]').checked = true;
         document.getElementById('intent-banner').hidden = false;
         form.querySelector('.account-type-grid').style.display = 'none';
         form.querySelectorAll('[data-account-type-label]').forEach((el) => (el.hidden = true));
@@ -562,10 +630,14 @@
         username: (v) =>
           /^[a-z0-9._]{3,30}$/.test(v) || 'Da 3 a 30 caratteri: minuscole, numeri, punto e underscore.',
         password: (v) => v.length >= 8 || 'La password deve avere almeno 8 caratteri.',
+        bk_isbn: (v) =>
+          !v.trim() || window.LB_ISBN.normalize(v)
+            ? true
+            : "ISBN non valido: controlla le cifre (10 o 13, l'ultima è di controllo).",
         bio: (v) => {
           const len = v.trim().length;
-          if (isBorrower() && len === 0) return true;
-          if (len < 20) return `Ancora ${20 - len} caratteri al minimo.`;
+          if (!isOrganization() && len === 0) return true;
+          if (len < 5) return `Ancora ${5 - len} caratteri al minimo.`;
           if (len > 500) return 'Massimo 500 caratteri.';
           return true;
         },
@@ -573,22 +645,25 @@
 
       /* ----- Nome utente libero? (controllo sul server all'uscita dal campo) ----- */
       const usernameInput = document.getElementById('username');
+      // Il risultato aggiorna il messaggio sotto il campo (validazione dal vivo)
+      const refreshUsernameFeedback = () => usernameInput.dispatchEvent(new Event('input'));
       async function checkUsername() {
         const value = usernameInput.value.trim().toLowerCase();
-        usernameInput.value = value;
+        if (usernameInput.value !== value) usernameInput.value = value;
+        const wasTaken = usernameInput.validity.customError;
         usernameInput.setCustomValidity('');
-        usernameInput.classList.remove('is-invalid-unique');
-        usernameInput.parentElement.querySelector('.form__error-unique')?.remove();
-        if (!/^[a-z0-9._]{3,30}$/.test(value)) return true;
+        if (!/^[a-z0-9._]{3,30}$/.test(value)) {
+          if (wasTaken) refreshUsernameFeedback();
+          return true; // il formato lo segnala la validazione dal vivo
+        }
         try {
           const res = await auth.checkUsername(value);
-          if (res.available) return true;
-          usernameInput.setCustomValidity('Nome utente già in uso.');
-          usernameInput.classList.add('is-invalid-unique');
-          const msg = document.createElement('span');
-          msg.className = 'form__error-unique';
-          msg.textContent = 'Nome utente già in uso: scegline un altro.';
-          usernameInput.parentElement.appendChild(msg);
+          if (res.available) {
+            if (wasTaken) refreshUsernameFeedback();
+            return true;
+          }
+          usernameInput.setCustomValidity('Nome utente già in uso: scegline un altro.');
+          refreshUsernameFeedback();
           return false;
         } catch (_) {
           return true; // controllo non disponibile: decide il server all'invio
@@ -606,10 +681,12 @@
           s.classList.toggle('is-done', sn < n);
         });
         const last = lastStep();
-        backBtn.hidden = n === 1 || n === last;
+        // Al passo dei libri i pulsanti per finire sono nel passo stesso
+        const booksStep = n === 3;
+        backBtn.hidden = n === 1 || (n === last && !booksStep);
         nextBtn.hidden = n >= last;
-        finishBtn.hidden = n !== last;
-        finishBtn.textContent = isBorrower() ? "Completa l'iscrizione" : 'Crea la libreria';
+        finishBtn.hidden = n !== last || booksStep;
+        finishBtn.textContent = finishLabel();
         errorBox.hidden = true;
       }
 
@@ -621,7 +698,11 @@
           if (f.type === 'checkbox') return;
           f.classList.add('touched');
           f.dispatchEvent(new Event('blur'));
-          if (!f.checkValidity()) {
+          // Anche le regole della validazione dal vivo (es. nome utente di
+          // almeno 3 caratteri: il browser non applica minlength a un
+          // valore riscritto dallo script)
+          const liveInvalid = f.closest('.form__group')?.classList.contains('is-invalid');
+          if (!f.checkValidity() || liveInvalid) {
             const label =
               f.closest('.form__group')?.querySelector('.form__label')?.innerText || f.name;
             errors.push(label.replace(/\s*\*$/, '').trim());
@@ -660,66 +741,221 @@
       });
       backBtn.addEventListener('click', () => showStep(currentStep - 1));
 
-      /* ----- Passo 3: primi volumi ----- */
+      /* ----- Passo 3: primi libri -----
+         «Aggiungi libro» apre i campi; «Conferma libro» li controlla (gli
+         errori compaiono nel campo da correggere) e aggiunge il libro
+         all'elenco. Senza libri «Aggiungo più tardi» completa l'iscrizione;
+         dal primo libro in poi lo fa «Completa l'iscrizione». */
       const booksList = document.getElementById('onboarding-books');
-      const emptyMsg = document.getElementById('onboarding-empty');
       const bookCount = document.getElementById('book-count');
+      const bookCountLine = document.getElementById('book-count-line');
+      const booksStatus = document.getElementById('books-status');
+      const editor = document.getElementById('book-editor');
+      const actions = document.getElementById('first-books-actions');
       const addBookBtn = document.getElementById('add-book-btn');
+      const laterBtn = document.getElementById('first-books-later');
+      const stepFinish = document.getElementById('first-books-finish');
+      const BOOK_FIELDS = ['bk_isbn', 'bk_title', 'bk_author', 'bk_year', 'bk_category'].map((id) =>
+        document.getElementById(id)
+      );
+      const bkYear = document.getElementById('bk_year');
+      bkYear.max = new Date().getFullYear();
+      bkYear.dataset.msgRange = `Un anno fra 1400 e ${bkYear.max}.`;
 
       function renderBooks() {
-        bookCount.textContent = addedBooks.length;
-        emptyMsg.style.display = addedBooks.length ? 'none' : 'block';
-        addBookBtn.disabled = addedBooks.length >= MAX_BOOKS;
-        booksList.querySelectorAll('.onboarding-book').forEach((el) => el.remove());
-        addedBooks.forEach((b, i) => {
-          const row = document.createElement('div');
-          row.className = 'onboarding-book';
-          row.innerHTML = `
-            <span><strong>${esc(b.title)}</strong> — ${esc(b.author)}${b.year ? `, ${b.year}` : ''}
-              <em style="color:var(--color-ink-soft)">(${esc(b.categoryName)})</em></span>
-            <button type="button" class="onboarding-book__remove" aria-label="Rimuovi ${esc(b.title)}">✕</button>`;
-          row.querySelector('button').addEventListener('click', () => {
-            addedBooks.splice(i, 1);
-            renderBooks();
-          });
-          booksList.appendChild(row);
-        });
+        const n = addedBooks.length;
+        bookCount.textContent = n;
+        document.getElementById('book-count-word').textContent = n === 1 ? 'libro aggiunto' : 'libri aggiunti';
+        bookCountLine.hidden = n === 0;
+        booksList.innerHTML = addedBooks
+          .map(
+            (b, i) => `<li class="onboarding-book">
+              <span><strong>${esc(b.title)}</strong> · <em>${esc(b.author)}</em>${b.year ? `, ${b.year}` : ''}
+                <span class="onboarding-book__genre">${esc(b.categoryName)}</span></span>
+              <button type="button" class="onboarding-book__remove" data-remove-book="${i}"
+                      aria-label="Togli ${esc(b.title)}">✕</button>
+            </li>`
+          )
+          .join('');
+        // Pulsanti: «Aggiungi libro» e «Aggiungo più tardi» finché non ce
+        // n'è uno; poi «Aggiungi un altro libro» e «Completa l'iscrizione»
+        const full = n >= MAX_BOOKS;
+        addBookBtn.hidden = full;
+        addBookBtn.classList.toggle('btn--primary', n === 0);
+        addBookBtn.classList.toggle('btn--ghost', n > 0);
+        document.getElementById('add-book-label').textContent =
+          n === 0 ? 'Aggiungi libro' : 'Aggiungi un altro libro';
+        document.getElementById('books-max').hidden = !full;
+        laterBtn.hidden = n > 0;
+        stepFinish.hidden = n === 0;
       }
 
-      addBookBtn.addEventListener('click', () => {
-        const title = document.getElementById('bk_title').value.trim();
-        const author = document.getElementById('bk_author').value.trim();
-        const yearRaw = document.getElementById('bk_year').value.trim();
-        const year = yearRaw ? parseInt(yearRaw, 10) : null;
-        const categoryId = parseInt(bkCategory.value, 10);
+      booksList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-book]');
+        if (!btn) return;
+        const [removed] = addedBooks.splice(Number(btn.dataset.removeBook), 1);
+        renderBooks();
+        booksStatus.textContent = `«${removed.title}» tolto.`;
+        (booksList.querySelector('.onboarding-book__remove') || addBookBtn).focus();
+      });
 
-        if (!title || !author || !categoryId) {
-          showErrors(['Compila titolo, autore e genere del volume da aggiungere.'], 'Volume incompleto:');
-          return;
-        }
-        if (year !== null && (!(year >= 1400) || year > 2100)) {
-          showErrors(["L'anno deve essere compreso fra 1400 e 2100."], 'Volume incompleto:');
+      /** Campi del libro allo stato iniziale (vuoti, senza errori) */
+      // Pagine trovate con l'ISBN (non c'e' un campo: vanno col libro)
+      let isbnMeta = null;
+      function resetEditor() {
+        isbnMeta = null;
+        document.getElementById('bk-isbn-result').hidden = true;
+        BOOK_FIELDS.forEach((f) => {
+          window.LB_ISBN.unmark(f);
+          f.value = '';
+          f.classList.remove('touched');
+          const group = f.closest('.form__group');
+          group.classList.remove('is-valid', 'is-invalid');
+          const fb = group.querySelector('.form__feedback');
+          if (fb) {
+            fb.textContent = '';
+            fb.className = 'form__feedback';
+          }
+        });
+      }
+      function openEditor() {
+        resetEditor();
+        editor.hidden = false;
+        actions.hidden = true;
+        document.getElementById('bk_title').focus();
+      }
+      function closeEditor() {
+        editor.hidden = true;
+        actions.hidden = false;
+        resetEditor();
+      }
+
+      addBookBtn.addEventListener('click', openEditor);
+      document.getElementById('book-cancel').addEventListener('click', () => {
+        closeEditor();
+        addBookBtn.focus();
+      });
+
+      function confirmBook() {
+        // Ogni campo mostra il suo errore; il focus va al primo da correggere
+        BOOK_FIELDS.forEach((f) => {
+          f.classList.add('touched');
+          f.dispatchEvent(new Event('blur'));
+        });
+        const wrong = BOOK_FIELDS.find((f) => f.closest('.form__group').classList.contains('is-invalid'));
+        if (wrong) {
+          wrong.focus();
           return;
         }
         if (addedBooks.length >= MAX_BOOKS) return;
-        errorBox.hidden = true;
-        addedBooks.push({
-          title,
-          author,
-          year,
-          categoryId,
+        const isbn = window.LB_ISBN.normalize(document.getElementById('bk_isbn').value);
+        const book = {
+          ...(isbn && { isbn }),
+          ...(isbn && isbnMeta?.isbn === isbn && isbnMeta.pages && { pages: isbnMeta.pages }),
+          title: document.getElementById('bk_title').value.trim(),
+          author: document.getElementById('bk_author').value.trim(),
+          year: bkYear.value ? parseInt(bkYear.value, 10) : null,
+          categoryId: parseInt(bkCategory.value, 10),
           categoryName: bkCategory.selectedOptions[0]?.textContent || '',
-        });
+        };
+        addedBooks.push(book);
+        closeEditor();
         renderBooks();
-        ['bk_title', 'bk_author', 'bk_year'].forEach((id) => (document.getElementById(id).value = ''));
-        bkCategory.value = '';
-        document.getElementById('bk_title').focus();
+        booksStatus.textContent = `«${book.title}» aggiunto.`;
+        (addBookBtn.hidden ? stepFinish : addBookBtn).focus();
+      }
+      document.getElementById('book-confirm').addEventListener('click', confirmBook);
+
+      /* ISBN del libro: «Cerca» (o Invio nel campo) e «Scansiona» */
+      const bkIsbn = document.getElementById('bk_isbn');
+      const bkIsbnSearch = document.getElementById('bk-isbn-search');
+      const bkIsbnScan = document.getElementById('bk-isbn-scan');
+      const bkIsbnResult = document.getElementById('bk-isbn-result');
+      bkIsbnScan.hidden = !window.LB_ISBN.canScan();
+      const bkResult = (html, kind) => {
+        bkIsbnResult.innerHTML = html;
+        bkIsbnResult.className = `isbn-result isbn-result--${kind}`;
+        bkIsbnResult.hidden = false;
+      };
+      async function searchBookIsbn() {
+        const raw = bkIsbn.value.trim();
+        bkIsbn.classList.add('touched');
+        bkIsbn.dispatchEvent(new Event('blur'));
+        if (!raw) {
+          bkResult("Scrivi l'ISBN o leggilo con la fotocamera.", 'error');
+          bkIsbn.focus();
+          return;
+        }
+        const isbn = window.LB_ISBN.normalize(raw);
+        if (!isbn) {
+          bkIsbnResult.hidden = true;
+          bkIsbn.focus();
+          return;
+        }
+        bkIsbn.value = isbn;
+        bkIsbnSearch.disabled = true;
+        bkIsbnSearch.textContent = 'Cerco…';
+        const fields = {
+          title: document.getElementById('bk_title'),
+          author: document.getElementById('bk_author'),
+          year: bkYear,
+        };
+        try {
+          const found = await window.LB_ISBN.lookup(isbn);
+          isbnMeta = { isbn, pages: found.fields.pages?.value || null };
+          window.LB_ISBN.fill(found.fields, fields);
+          if (!bkCategory.value) window.LB_ISBN.mark(bkCategory, 'missing', { missingText: 'Da scegliere tu' });
+          const names = found.sources
+            .map((src) =>
+              src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.name)}</a>` : esc(src.name)
+            )
+            .join(' e ');
+          bkResult(`<span aria-hidden="true">✓</span> Trovato su ${names}: controlla i campi.`, 'ok');
+        } catch (err) {
+          if (err.code === 'ISBN_NOT_FOUND') {
+            Object.values(fields).forEach((f) => {
+              if (!f.value.trim()) window.LB_ISBN.mark(f, 'missing', { missingText: 'Da inserire' });
+            });
+            bkResult('Nessun libro con questo ISBN: controlla le cifre o compila i campi a mano.', 'error');
+          } else {
+            bkResult('Ricerca non disponibile in questo momento: compila i campi a mano.', 'error');
+          }
+        } finally {
+          bkIsbnSearch.disabled = false;
+          bkIsbnSearch.textContent = 'Cerca';
+        }
+      }
+      bkIsbnSearch.addEventListener('click', searchBookIsbn);
+      bkIsbnScan.addEventListener('click', async () => {
+        const isbn = await window.LB_ISBN.scan();
+        if (!isbn) {
+          bkIsbn.focus();
+          return;
+        }
+        bkIsbn.value = isbn;
+        searchBookIsbn();
       });
+      // Invio dentro i campi del libro conferma il libro, non l'iscrizione
+      editor.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.id === 'bk_isbn') {
+          e.preventDefault();
+          searchBookIsbn();
+          return;
+        }
+        if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+          e.preventDefault();
+          confirmBook();
+        }
+        if (e.key === 'Escape') {
+          closeEditor();
+          addBookBtn.focus();
+        }
+      });
+      renderBooks();
 
       /* ----- Invio ----- */
       function payload() {
-        const choice = form.account_type.value; // person | borrower | organization
-        const isOrg = choice === 'organization';
+        const isOrg = isOrganization();
         const text = (name) => form.elements[name].value.trim() || undefined;
         const body = {
           email: form.email.value.trim(),
@@ -727,7 +963,6 @@
           name: form.display_name.value.trim(),
           username: form.username.value.trim().toLowerCase(),
           accountType: isOrg ? 'organization' : 'person',
-          libraryRole: choice === 'borrower' ? 'borrower' : 'curator',
           acceptTerms: document.getElementById('consent_tos').checked,
           confirmAge: document.getElementById('consent_age').checked,
           callbackURL: auth.verifyPageUrl(nextPath),
@@ -736,8 +971,6 @@
           Object.assign(body, {
             bio: text('bio'),
             city: text('city'),
-            motto: text('motto'),
-            theme: form.theme.value,
           });
         }
         if (isOrg) {
@@ -752,10 +985,12 @@
           };
         }
         if (lastStep() === 3 && addedBooks.length) {
-          body.books = addedBooks.map(({ title, author, year, categoryId }) => ({
+          body.books = addedBooks.map(({ title, author, year, isbn, pages, categoryId }) => ({
             title,
             author,
             ...(year && { year }),
+            ...(isbn && { isbn }),
+            ...(pages && { pages }),
             categoryId,
           }));
         }
@@ -763,14 +998,16 @@
       }
 
       function showCheckEmail(email) {
-        document.querySelectorAll('.wizard-steps, #wizard-form, #intent-banner, .auth-switch--top, #register-lede').forEach((el) => {
+        document.querySelectorAll('.wizard-steps, #wizard-form, #intent-banner, #like-banner, .auth-switch--top').forEach((el) => {
           el.hidden = true;
         });
         errorBox.hidden = true;
         document.getElementById('check-email-address').textContent = email;
         document.getElementById('check-email-next').textContent = pendingBookId
           ? ': poi tornerai al volume per completare la richiesta di prestito'
-          : '';
+          : likedBookId
+            ? ': poi tornerai al volume, che troverai fra i salvati'
+            : '';
         const panel = document.getElementById('check-email');
         panel.hidden = false;
         panel.focus();
@@ -804,9 +1041,12 @@
           }
         }
 
-        finishBtn.disabled = true;
-        const label = finishBtn.textContent;
-        finishBtn.textContent = 'Invio in corso…';
+        // Il pulsante premuto: «Completa l'iscrizione», «Aggiungo più tardi»
+        // o quello in fondo (iscrizione da una richiesta di prestito)
+        const sender = e.submitter && e.submitter.type === 'submit' ? e.submitter : finishBtn;
+        sender.disabled = true;
+        const label = sender.textContent;
+        sender.textContent = 'Invio in corso…';
         try {
           const body = payload();
           await auth.register(body);
@@ -829,8 +1069,8 @@
           showErrors([text], 'Iscrizione non completata:');
           if (focus) setTimeout(() => document.getElementById(focus)?.focus(), 300);
         } finally {
-          finishBtn.disabled = false;
-          finishBtn.textContent = label;
+          sender.disabled = false;
+          sender.textContent = label;
         }
       });
 

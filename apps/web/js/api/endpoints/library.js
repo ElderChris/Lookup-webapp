@@ -29,3 +29,26 @@ export function nearby(query = {}, options = {}) {
 export function exportMe(options = {}) {
   return apiClient.get('/api/me/export', options);
 }
+
+/**
+ * Indirizzo del catalogo CSV di una libreria (link con download: il
+ * browser salva il file; il server conta il download).
+ */
+export function catalogCsvUrl(userId) {
+  return `/api/users/${encodeURIComponent(userId)}/catalog.csv`;
+}
+
+/**
+ * Dati del catalogo per la versione da stampare (catalog.html). Con
+ * { print: true } la richiesta conta come download.
+ */
+export function catalog(userId, { print = false } = {}) {
+  return apiClient.get(`/api/users/${encodeURIComponent(userId)}/catalog`, {
+    query: print ? { print: true } : {},
+  });
+}
+
+/** Andamento della propria libreria: visualizzazioni, richieste, download */
+export function myStats(days = 30) {
+  return apiClient.get('/api/me/library-stats', { query: { days } });
+}
