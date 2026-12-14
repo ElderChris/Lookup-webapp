@@ -18,6 +18,9 @@
 //   - loan_accepted | loan_rejected | loan_cancelled
 //   - loan_borrowed | loan_returning | loan_returned
 //   - loan_message
+//   - loan_overdue_borrower | loan_overdue_lender (prestito scaduto, jobs/overdueLoans.js)
+//   - loan_deadline_upcoming_borrower | loan_deadline_upcoming_lender
+//     (scadenza vicina, jobs/upcomingDeadline.js)
 //   - post_reaction
 //   - book_available (volume tra i preferiti, o con l'avviso chiesto, di nuovo
 //     disponibile)

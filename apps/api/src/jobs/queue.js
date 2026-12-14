@@ -6,7 +6,9 @@
 //
 // Le queue registrate qui:
 //   - `overdue-loans` — controllo prestiti scaduti + reminder
-//   - `retention` — purge audit log > 12 mesi
+//   - `upcoming-deadline` — avviso qualche giorno prima della scadenza
+//   - `retention` — pulizia notturna dei dati da non conservare (jobs/retention.js)
+//   - `moderation` — avanzamento dei casi di moderazione (jobs/moderationTick.js)
 //
 // PATTERN DI USO:
 //   1. Il modulo `queue.js` esporta le queue instances (per aggiungere job)
@@ -19,8 +21,8 @@
 //   - Distributed: piu' istanze backend condividono la stessa queue Redis
 //     (un solo worker esegue ogni job — lock a livello Redis)
 //   - Retry con exponential backoff su failure
-//   - Delayed jobs (utile per reminder pre-scadenza in futuro)
-//   - Dashboard Bull Board per monitoring
+//   - Delayed jobs e job ricorrenti (Job Scheduler)
+//   - Si puo' aggiungere una dashboard (Bull Board) se servisse
 // =============================================================================
 
 import { Queue, QueueEvents } from 'bullmq';

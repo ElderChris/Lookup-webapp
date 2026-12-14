@@ -5,7 +5,7 @@
    handler agli elementi del DOM. I dati arrivano dal server tramite
    window.LB_API (vedi api-bootstrap.js).
 
-   Cosa contiene (~1800 righe):
+   Cosa contiene:
    - Render: bookCard, libraryCard, postCard, nearbyCard, stars, ridgeline
    - Wiring: avatar menu, like chips, follow buttons, post composer
    - Components: notification bell, profile dropdown, admin link, toast,
@@ -2146,7 +2146,7 @@ export const UI = {
   },
 
   /* -------------------------------------------------------------
-     Volumi di una libreria nella disposizione scelta dal curatore
+     Volumi di una libreria nella disposizione scelta da chi la cura
      (pannello «Aspetto» della pagina della libreria):
      grid (griglia) | shelf (scaffale) | showcase (vetrina) |
      catalog (schedario, solo enti).

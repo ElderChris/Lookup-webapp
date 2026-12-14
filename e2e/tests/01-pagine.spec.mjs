@@ -1759,7 +1759,7 @@ test.describe('volume in prestito: etichetta e «Avvisami»', () => {
     const id = await lentBookId(page.request);
     const owner = (await (await page.request.get(`/api/books/${id}`)).json()).owner.id;
     // Disposizione a griglia per questa prova (schede cliccabili, non le
-    // copertine sullo scaffale o la vetrina scelte dal curatore)
+    // copertine sullo scaffale o la vetrina scelte da chi cura la libreria)
     await page.route(`**/api/users/${owner}/library*`, async (route) => {
       const res = await route.fetch();
       const body = await res.json();

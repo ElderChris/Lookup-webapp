@@ -2,8 +2,8 @@
 // src/app.js
 // =============================================================================
 // Factory che costruisce e configura l'istanza Fastify. Separata da
-// server.js per essere facilmente testabile (in 1h: build app senza listen,
-// fai inject di richieste con supertest, asserisci response).
+// server.js per essere facilmente testabile: i test costruiscono l'app senza
+// aprire la porta e mandano le richieste con fastify.inject().
 //
 // Responsabilità:
 //   1. Crea Fastify con logger

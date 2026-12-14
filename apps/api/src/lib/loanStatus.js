@@ -11,7 +11,7 @@ export const ACTIVE_LOAN_STATUSES = ['requested', 'confirmed', 'borrowed', 'retu
 
 /**
  * Prestito in corso sul volume (il piu' recente), oppure null.
- * @param {import('@prisma/client').PrismaClient} prisma
+ * @param {import('../generated/prisma/client.ts').PrismaClient} prisma
  * @param {number} bookId
  * @returns {Promise<{id: number, status: string} | null>}
  */
