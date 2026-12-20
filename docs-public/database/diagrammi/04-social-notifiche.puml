@@ -1,0 +1,119 @@
+@startuml 04-social-notifiche
+skinparam backgroundColor #fdfbf7
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam ArrowColor #5f554c
+skinparam ClassBorderColor #7a1e2b
+skinparam ClassHeaderBackgroundColor #f4efe6
+skinparam ClassBackgroundColor #ffffff
+skinparam ClassFontStyle bold
+skinparam ClassAttributeFontSize 11
+skinparam ClassStereotypeFontSize 10
+hide circle
+hide methods
+hide stereotypes
+
+title Area — Comunità, notifiche e statistiche
+
+entity "reviews" as reviews #e3e9ee {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * target_user_id : text <color:#7a1e2b>FK</color>
+  * reviewer_id : text <color:#7a1e2b>FK</color>
+  * rating : smallint
+  * text : text
+  * created_at : timestamp
+    updated_at : timestamp
+}
+entity "user_follows" as user_follows #e3e9ee {
+  * follower_id : text <color:#7a1e2b>PK FK</color>
+  * followed_id : text <color:#7a1e2b>PK FK</color>
+  --
+  * created_at : timestamptz
+}
+entity "posts" as posts #e3e9ee {
+  * id : varchar(40) <color:#7a1e2b>PK</color>
+  --
+  * author_id : text <color:#7a1e2b>FK</color>
+  * content : text
+  * status : varchar(20)
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity "post_reactions" as post_reactions #e3e9ee {
+  * post_id : varchar(40) <color:#7a1e2b>PK FK</color>
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * emoji : varchar(16) <color:#7a1e2b>PK</color>
+  --
+  * created_at : timestamptz
+}
+entity "post_reports" as post_reports #e3e9ee {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * post_id : varchar(40) <color:#7a1e2b>FK</color>
+  * reporter_id : text <color:#7a1e2b>FK</color>
+  * reason : varchar(40)
+    note : text
+  * created_at : timestamptz
+}
+entity "notifications" as notifications #e3e9ee {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * user_id : text <color:#7a1e2b>FK</color>
+  * type : varchar(40)
+    actor_id : text <color:#7a1e2b>FK</color>
+    book_id : integer <color:#7a1e2b>FK</color>
+  * message : text
+  * created_at : timestamptz
+    read_at : timestamptz
+    loan_id : integer <color:#7a1e2b>FK</color>
+}
+entity "library_story_views" as library_story_views #e3e9ee {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * library_id : text <color:#7a1e2b>PK FK</color>
+  --
+  * seen_at : timestamptz
+}
+entity "catalog_download_days" as catalog_download_days #e3e9ee {
+  * owner_id : text <color:#7a1e2b>PK FK</color>
+  * day : date <color:#7a1e2b>PK</color>
+  * format : varchar(10) <color:#7a1e2b>PK</color>
+  --
+  * count : integer
+}
+entity "books" as books #efe5d3 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  <i>… 16 colonne (vedi la sua area)</i>
+}
+entity "loan_requests" as loan_requests #e6ecdf {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  <i>… 20 colonne (vedi la sua area)</i>
+}
+entity "users" as users #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  <i>… 30 colonne (vedi la sua area)</i>
+}
+
+users ||--o{ reviews : target_user_id
+users ||--o{ reviews : reviewer_id
+users ||--o{ user_follows : follower_id
+users ||--o{ user_follows : followed_id
+users ||--o{ notifications : user_id
+users |o--o{ notifications : actor_id
+books |o--o{ notifications : book_id
+users ||--o{ posts : author_id
+posts ||--o{ post_reactions : post_id
+users ||--o{ post_reactions : user_id
+posts ||--o{ post_reports : post_id
+users ||--o{ post_reports : reporter_id
+loan_requests |o--o{ notifications : loan_id
+users ||--o{ catalog_download_days : owner_id
+users ||--o{ library_story_views : user_id
+users ||--o{ library_story_views : library_id
+@enduml

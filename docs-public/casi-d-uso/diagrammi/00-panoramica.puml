@@ -1,0 +1,54 @@
+@startuml 00-panoramica
+!include _stile.iuml
+title Lookup — panoramica degli attori e delle aree
+
+actor "Ospite" as Ospite
+actor "Utente\nregistrato" as Utente
+actor "Persona" as Persona
+actor "Ente" as Ente
+actor "Giurato" as Giurato
+actor "Amministratore" as Admin
+actor "Sistema\n(processi automatici)" as Sistema
+actor "Servizio email" as Email <<sistema esterno>>
+actor "Fonti bibliografiche\n(Open Library,\nGoogle Books)" as Fonti <<sistema esterno>>
+
+Utente -|> Ospite
+Persona -|> Utente
+Ente -|> Utente
+Giurato -|> Utente
+Admin -|> Utente
+
+rectangle "Lookup" {
+  usecase "Accesso e account\n(UC-01…12)" as A1
+  usecase "Volumi\n(UC-13…20)" as A2
+  usecase "Ricerca ed esplorazione\n(UC-21…26)" as A3
+  usecase "Prestiti\n(UC-27…36)" as A4
+  usecase "Libreria e comunità\n(UC-37…45)" as A5
+  usecase "Moderazione e giuria\n(UC-46…52)" as A6
+  usecase "Contenuti illegali e\npagine legali (UC-53…54)" as A7
+  usecase "Amministrazione\n(UC-55…63)" as A8
+  usecase "Processi automatici\n(UC-64…69)" as A9
+}
+
+Ospite -- A1
+Ospite -- A3
+Ospite -- A7
+Utente -- A2
+Utente -- A4
+Utente -- A5
+Utente -- A6
+Giurato -- A6
+Admin -- A8
+A9 -- Sistema
+A1 -- Email
+A4 -- Email
+A9 -- Email
+A2 -- Fonti
+
+note right of Utente
+  Persona ed Ente hanno gli stessi casi d'uso;
+  cambiano i dati del profilo e alcune scelte
+  di aspetto (testate, sfondi e schedario
+  riservati agli enti).
+end note
+@enduml

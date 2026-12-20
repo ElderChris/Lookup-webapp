@@ -1,0 +1,115 @@
+@startuml 05-moderazione
+skinparam backgroundColor #fdfbf7
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam ArrowColor #5f554c
+skinparam ClassBorderColor #7a1e2b
+skinparam ClassHeaderBackgroundColor #f4efe6
+skinparam ClassBackgroundColor #ffffff
+skinparam ClassFontStyle bold
+skinparam ClassAttributeFontSize 11
+skinparam ClassStereotypeFontSize 10
+hide circle
+hide methods
+hide stereotypes
+
+title Area — Moderazione, giuria e amministrazione
+
+entity "moderation_cases" as moderation_cases #efe0d6 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * target_id : text <color:#7a1e2b>FK</color>
+  * status : varchar(20)
+    defense : text
+    defense_at : timestamptz
+  * defense_due_at : timestamptz
+    decided_at : timestamptz
+    decided_by : varchar(10)
+    decision_note : text
+  * created_at : timestamptz
+    review_mode : varchar(10)
+    admin_reason : varchar(20)
+    jury_drawn_at : timestamptz
+    voting_due_at : timestamptz
+}
+entity "library_reports" as library_reports #efe0d6 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * case_id : integer <color:#7a1e2b>FK</color>
+  * reporter_id : text <color:#7a1e2b>FK</color>
+  * reason : varchar(30)
+    note : text
+  * created_at : timestamptz
+}
+entity "user_warnings" as user_warnings #efe0d6 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * user_id : text <color:#7a1e2b>FK</color>
+  * case_id : integer <color:#7a1e2b>FK UQ</color>
+  * created_at : timestamptz
+  * expires_at : timestamptz
+    revoked_at : timestamptz
+    appeal_text : text
+    appeal_at : timestamptz
+    appeal_decided_at : timestamptz
+    appeal_outcome : varchar(10)
+    appeal_note : text
+}
+entity "jurors" as jurors #efe0d6 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  --
+  * status : varchar(20)
+    motivation : text
+  * applied_at : timestamptz
+    decided_at : timestamptz
+    decided_by : varchar(40)
+    status_note : text
+}
+entity "case_jurors" as case_jurors #efe0d6 {
+  * case_id : integer <color:#7a1e2b>PK FK</color>
+  * juror_id : text <color:#7a1e2b>PK FK</color>
+  --
+    vote : varchar(10)
+    comment : text
+  * assigned_at : timestamptz
+    voted_at : timestamptz
+    expired_at : timestamptz
+}
+entity "banned_emails" as banned_emails #efe0d6 {
+  * email_hash : varchar(64) <color:#7a1e2b>PK</color>
+  --
+  * banned_at : timestamptz
+  * expires_at : timestamptz
+}
+entity "admin_audit_log" as admin_audit_log #efe0d6 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * admin_id : varchar(40)
+  * action : varchar(60)
+    target_type : varchar(30)
+    target_id : varchar(60)
+    payload : jsonb
+    ip_address : varchar(45)
+    user_agent : varchar(500)
+  * created_at : timestamptz
+}
+entity "users" as users #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  <i>… 30 colonne (vedi la sua area)</i>
+}
+
+users ||--o{ moderation_cases : target_id
+moderation_cases ||--o{ library_reports : case_id
+users ||--o{ library_reports : reporter_id
+users ||--o{ user_warnings : user_id
+moderation_cases ||--o| user_warnings : case_id
+users ||--o| jurors : user_id
+moderation_cases ||--o{ case_jurors : case_id
+jurors ||--o{ case_jurors : juror_id
+users |o..o{ admin_audit_log : admin_id (senza FK)
+users |o..o{ jurors : decided_by (senza FK)
+@enduml

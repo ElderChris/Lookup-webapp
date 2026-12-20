@@ -46,6 +46,8 @@ logs/
 docs/
 *.md
 !/README.md
+# Documentazione pubblica: i .md di docs-public/ sono tracciati
+!/docs-public/**/*.md
 
 # Prisma Client generato (Prisma 7): rigenerato da `prisma generate`
 apps/api/src/generated/

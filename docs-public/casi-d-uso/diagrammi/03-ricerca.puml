@@ -1,0 +1,30 @@
+@startuml 03-ricerca
+!include _stile.iuml
+title Area 3 — Ricerca ed esplorazione
+
+actor "Ospite" as Ospite
+actor "Utente\nregistrato" as Utente
+Utente -|> Ospite
+
+rectangle "Lookup" {
+  usecase "UC-21\nCercare nel catalogo" as UC21
+  usecase "UC-22\nEsplorare la mappa" as UC22
+  usecase "UC-23\nSfogliare la home" as UC23
+  usecase "UC-24\nGuardare le storie\ndelle librerie vicine" as UC24
+  usecase "UC-25\nConsultare i preferiti" as UC25
+  usecase "UC-26\nConsultare le statistiche\ndella piattaforma" as UC26
+  usecase "UC-18\nConsultare un volume" as UC18
+  usecase "UC-37\nVisitare una libreria" as UC37
+}
+
+Ospite -- UC21
+Ospite -- UC22
+Ospite -- UC23
+Ospite -- UC26
+Utente -- UC24
+Utente -- UC25
+UC21 ..> UC22 : <<include>>\nrisultati in Esplora
+UC23 <.. UC24 : <<extend>>\ncon l'accesso
+UC22 <.. UC18 : <<extend>>
+UC22 <.. UC37 : <<extend>>\nscheda sulla mappa
+@enduml

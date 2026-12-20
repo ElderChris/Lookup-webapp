@@ -1,0 +1,75 @@
+@startuml 03-prestiti
+skinparam backgroundColor #fdfbf7
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam ArrowColor #5f554c
+skinparam ClassBorderColor #7a1e2b
+skinparam ClassHeaderBackgroundColor #f4efe6
+skinparam ClassBackgroundColor #ffffff
+skinparam ClassFontStyle bold
+skinparam ClassAttributeFontSize 11
+skinparam ClassStereotypeFontSize 10
+hide circle
+hide methods
+hide stereotypes
+
+title Area — Prestiti
+
+entity "loan_requests" as loan_requests #e6ecdf {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * book_id : integer <color:#7a1e2b>FK</color>
+  * requester_id : text <color:#7a1e2b>FK</color>
+  * lender_id : text <color:#7a1e2b>FK</color>
+    message : text
+  * status : varchar(20)
+  * requested_at : timestamptz
+    confirmed_at : timestamptz
+    borrowed_at : timestamptz
+    returning_at : timestamptz
+    returned_at : timestamptz
+    rejected_at : timestamptz
+    cancelled_at : timestamptz
+    days_requested : integer
+    deadline : timestamptz
+    reminder_sent_at : timestamptz
+    pre_reminder_sent_at : timestamptz
+    reject_reason : text
+    requester_last_read_at : timestamptz
+    lender_last_read_at : timestamptz
+    closed_at : timestamptz
+}
+entity "loan_messages" as loan_messages #e6ecdf {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * loan_id : integer <color:#7a1e2b>FK</color>
+  * sender_id : text <color:#7a1e2b>FK</color>
+  * body : text
+  * created_at : timestamptz
+}
+entity "books" as books #efe5d3 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  <i>… 16 colonne (vedi la sua area)</i>
+}
+entity "notifications" as notifications #e3e9ee {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  <i>… 8 colonne (vedi la sua area)</i>
+}
+entity "users" as users #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  <i>… 30 colonne (vedi la sua area)</i>
+}
+
+books ||--o{ loan_requests : book_id
+users ||--o{ loan_requests : requester_id
+users ||--o{ loan_requests : lender_id
+loan_requests ||--o{ loan_messages : loan_id
+users ||--o{ loan_messages : sender_id
+loan_requests |o--o{ notifications : loan_id
+@enduml

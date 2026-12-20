@@ -1,0 +1,35 @@
+@startuml 05-libreria-comunita
+!include _stile.iuml
+title Area 5 — Libreria e comunità
+
+actor "Ospite" as Ospite
+actor "Utente\nregistrato" as Utente
+actor "Proprietario della\nlibreria" as Prop
+Utente -|> Ospite
+Prop -|> Utente
+
+rectangle "Lookup" {
+  usecase "UC-37\nVisitare una libreria" as UC37
+  usecase "UC-38\nPersonalizzare l'aspetto\ndella libreria" as UC38
+  usecase "UC-39\nScaricare il catalogo" as UC39
+  usecase "UC-40\nSeguire una libreria" as UC40
+  usecase "UC-41\nPubblicare o eliminare\nun aggiornamento" as UC41
+  usecase "UC-42\nReagire a un\naggiornamento" as UC42
+  usecase "UC-43\nRecensire dopo\nun prestito" as UC43
+  usecase "UC-44\nGestire le notifiche" as UC44
+  usecase "UC-45\nConsultare le statistiche\ndella propria libreria" as UC45
+  usecase "UC-01\nIscriversi" as UC01
+}
+
+Ospite -- UC37
+Ospite -- UC39
+Ospite -- UC40
+Utente -- UC42
+Utente -- UC43
+Utente -- UC44
+Prop -- UC38
+Prop -- UC41
+Prop -- UC45
+UC40 ..> UC01 : <<include>>\nse ospite
+UC37 <.. UC39 : <<extend>>
+@enduml

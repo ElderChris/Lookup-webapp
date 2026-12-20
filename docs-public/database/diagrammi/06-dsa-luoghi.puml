@@ -1,0 +1,58 @@
+@startuml 06-dsa-luoghi
+skinparam backgroundColor #fdfbf7
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam ArrowColor #5f554c
+skinparam ClassBorderColor #7a1e2b
+skinparam ClassHeaderBackgroundColor #f4efe6
+skinparam ClassBackgroundColor #ffffff
+skinparam ClassFontStyle bold
+skinparam ClassAttributeFontSize 11
+skinparam ClassStereotypeFontSize 10
+hide circle
+hide methods
+hide stereotypes
+
+title Area — Segnalazioni DSA e luoghi
+
+entity "dsa_notices" as dsa_notices #ece8f1 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * content_url : varchar(500)
+  * category : varchar(20)
+  * explanation : varchar(4000)
+    notifier_name : varchar(120)
+    notifier_email : varchar(254)
+  * status : varchar(20)
+    decision_note : varchar(2000)
+    decided_at : timestamptz
+    decided_by : varchar(40)
+  * created_at : timestamptz
+}
+entity "places" as places #ece8f1 {
+  * code : varchar(6) <color:#7a1e2b>PK</color>
+  --
+  * name : text
+  * province_code : varchar(2)
+  * province_name : text
+  * region_name : text
+  * lat : double
+  * lng : double
+  * area_km2 : double
+}
+entity "place_names" as place_names #ece8f1 {
+  * place_code : varchar(6) <color:#7a1e2b>PK FK</color>
+  * name_norm : text <color:#7a1e2b>PK</color>
+}
+entity "users" as users #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  <i>… 30 colonne (vedi la sua area)</i>
+}
+
+places ||--o{ place_names : place_code
+users |o..o{ dsa_notices : decided_by (senza FK)
+@enduml

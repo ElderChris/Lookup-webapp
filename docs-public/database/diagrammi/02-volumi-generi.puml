@@ -1,0 +1,113 @@
+@startuml 02-volumi-generi
+skinparam backgroundColor #fdfbf7
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam ArrowColor #5f554c
+skinparam ClassBorderColor #7a1e2b
+skinparam ClassHeaderBackgroundColor #f4efe6
+skinparam ClassBackgroundColor #ffffff
+skinparam ClassFontStyle bold
+skinparam ClassAttributeFontSize 11
+skinparam ClassStereotypeFontSize 10
+hide circle
+hide methods
+hide stereotypes
+
+title Area — Volumi e generi
+
+entity "books" as books #efe5d3 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * owner_id : text <color:#7a1e2b>FK</color>
+  * title : varchar(500)
+  * author : varchar(300)
+    year : integer
+  * language : varchar(50)
+    isbn : varchar(13)
+    pages : integer
+    description : text
+  * condition : varchar(30)
+  * available : boolean
+  * view_count : integer
+  * request_count : integer
+  * status : varchar(20)
+  * created_at : timestamptz
+  * updated_at : timestamptz
+    cover_key : varchar(40)
+}
+entity "categories" as categories #efe5d3 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * name : varchar(80) <color:#7a1e2b>UQ</color>
+  * slug : varchar(80) <color:#7a1e2b>UQ</color>
+    description : text
+  * sort_order : smallint
+  * is_active : boolean
+    bisac_code : varchar(20)
+    parent_id : integer <color:#7a1e2b>FK</color>
+}
+entity "book_categories" as book_categories #efe5d3 {
+  * book_id : integer <color:#7a1e2b>PK FK</color>
+  * category_id : integer <color:#7a1e2b>PK FK</color>
+  --
+  * is_primary : boolean
+}
+entity "book_likes" as book_likes #efe5d3 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * book_id : integer <color:#7a1e2b>PK FK</color>
+  --
+  * created_at : timestamptz
+}
+entity "book_watches" as book_watches #efe5d3 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * book_id : integer <color:#7a1e2b>PK FK</color>
+  --
+  * created_at : timestamptz
+}
+entity "book_view_days" as book_view_days #efe5d3 {
+  * book_id : integer <color:#7a1e2b>PK FK</color>
+  * day : date <color:#7a1e2b>PK</color>
+  --
+  * count : integer
+}
+entity "library_picks" as library_picks #efe5d3 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * book_id : integer <color:#7a1e2b>PK FK</color>
+  --
+  * position : smallint
+    note : varchar(160)
+  * created_at : timestamptz
+}
+entity "loan_requests" as loan_requests #e6ecdf {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  <i>… 20 colonne (vedi la sua area)</i>
+}
+entity "notifications" as notifications #e3e9ee {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  <i>… 8 colonne (vedi la sua area)</i>
+}
+entity "users" as users #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  <i>… 30 colonne (vedi la sua area)</i>
+}
+
+categories |o--o{ categories : parent_id
+users ||--o{ books : owner_id
+books ||--o{ book_categories : book_id
+categories ||--o{ book_categories : category_id
+books ||--o{ loan_requests : book_id
+users ||--o{ book_likes : user_id
+books ||--o{ book_likes : book_id
+books |o--o{ notifications : book_id
+books ||--o{ book_view_days : book_id
+users ||--o{ library_picks : user_id
+books ||--o{ library_picks : book_id
+users ||--o{ book_watches : user_id
+books ||--o{ book_watches : book_id
+@enduml
