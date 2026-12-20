@@ -1047,7 +1047,9 @@ a:hover { color: var(--color-burgundy-dk); }
   color: rgba(244, 239, 230, 0.55);
   font-family: var(--font-mono);
   display: flex; justify-content: space-between;
+  flex-wrap: wrap; gap: var(--sp-2) var(--sp-4);
 }
+.site-footer__colophon a { display: inline; padding: 0; font-size: inherit; color: rgba(244, 239, 230, 0.75); text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---- 19. Utilities ------------------------------------- */
 .alert {
@@ -2474,6 +2476,8 @@ a:hover { color: var(--color-burgundy-dk); }
   }
   /* Lascia spazio in fondo alla pagina per non sovrapporsi al footer */
   [data-auth-state="guest"] main { padding-bottom: 70px; }
+  /* …e per non coprire la riga dei crediti in fondo al footer */
+  [data-auth-state="guest"] .floating-cta ~ .site-footer { padding-bottom: 96px; }
 }
 @media (min-width: 769px) {
   .floating-cta { display: none; }
