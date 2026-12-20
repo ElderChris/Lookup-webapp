@@ -2,7 +2,7 @@
 # CI — Lookup
 # =============================================================================
 # Esegue lint, controllo del formato e verifica degli schemi condivisi.
-# Niente deploy automatico (vincolo self-host: il cliente deploya in autonomia).
+# Niente deploy automatico (vincolo self-host: il deploy è a cura del gestore).
 #
 # Rami:
 #   - main    = versione stabile

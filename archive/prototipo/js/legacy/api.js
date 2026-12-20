@@ -513,7 +513,7 @@ export const API = {
       pagina del prestito potrà mostrare in un box "Demo del prototipo".
       TODO(alpha): rimuovere _saveSimulatedEmail e simulated_emails store.
       Sostituire con chiamata backend POST /api/notifications/email che
-      invia tramite nodemailer → MailHog (dev) o SMTP del cliente (prod). */
+      invia tramite nodemailer → MailHog (dev) o SMTP del gestore (prod). */
   _saveSimulatedEmail(email) {
     const inbox = Storage.get('simulated_emails', []) || [];
     inbox.push(Object.assign({ id: Date.now() }, email));

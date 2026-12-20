@@ -3,7 +3,7 @@
 // =============================================================================
 // 01-schema.sql e' generato da scripts/export-sql.mjs: se una migrazione
 // aggiunge o cambia tabelle e nessuno lo rigenera, la descrizione del
-// database consegnata al cliente non e' piu' vera. Il test confronta tabelle
+// database distribuita con il progetto non e' piu' vera. Il test confronta tabelle
 // e colonne del file con quelle del database di test (creato dalle
 // migrazioni) e controlla che i dati di prova coprano le tabelle del seed.
 // =============================================================================
