@@ -1,0 +1,40 @@
+@startuml 08-amministrazione
+!include _stile.iuml
+title Area 8 — Amministrazione
+
+actor "Amministratore" as Admin
+actor "Servizio email" as Email <<sistema esterno>>
+
+rectangle "Lookup" {
+  usecase "UC-55\nGestire gli utenti" as UC55
+  usecase "UC-56\nGestire i volumi" as UC56
+  usecase "UC-57\nEsaminare i post\nsegnalati" as UC57
+  usecase "UC-58\nDecidere un caso\ndi moderazione" as UC58
+  usecase "UC-59\nDecidere un riesame" as UC59
+  usecase "UC-60\nGestire i giurati" as UC60
+  usecase "UC-61\nDecidere una segnalazione\ndi contenuto illegale" as UC61
+  usecase "UC-62\nConsultare indicatori\ne registro delle azioni" as UC62
+  usecase "UC-63\nControllare e avviare\ni processi automatici" as UC63
+  usecase "Motivare la\nrestrizione" as MOT
+}
+
+Admin -- UC55
+Admin -- UC56
+Admin -- UC57
+Admin -- UC58
+Admin -- UC59
+Admin -- UC60
+Admin -- UC61
+Admin -- UC62
+Admin -- UC63
+UC55 ..> MOT : <<include>>
+UC56 ..> MOT : <<include>>
+UC57 ..> MOT : <<include>>
+MOT -- Email
+
+note bottom of MOT
+  Regola dei termini violata e fatti:
+  l'interessato li riceve per email
+  e nell'app (DSA art. 17).
+end note
+@enduml

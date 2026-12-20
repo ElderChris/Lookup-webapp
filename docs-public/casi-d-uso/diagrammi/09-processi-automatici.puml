@@ -1,0 +1,35 @@
+@startuml 09-processi-automatici
+!include _stile.iuml
+title Area 9 — Processi automatici
+
+actor "Sistema\n(orologio, BullMQ)" as Sistema
+actor "Servizio email" as Email <<sistema esterno>>
+actor "Utente\nregistrato" as Utente
+
+rectangle "Lookup" {
+  usecase "UC-64\nSollecitare i prestiti\nscaduti (ogni ora)" as UC64
+  usecase "UC-65\nAvvisare della scadenza\nvicina (ogni giorno)" as UC65
+  usecase "UC-66\nFar avanzare i casi di\nmoderazione (ogni 15 min)" as UC66
+  usecase "UC-67\nPulire i dati scaduti\n(ogni notte)" as UC67
+  usecase "UC-68\nAvvisare dei volumi\npreferiti" as UC68
+  usecase "UC-69\nRegistrare i\ndestinatari attivi" as UC69
+}
+
+Sistema -- UC64
+Sistema -- UC65
+Sistema -- UC66
+Sistema -- UC67
+Sistema -- UC68
+Sistema -- UC69
+UC64 -- Email
+UC65 -- Email
+UC68 -- Email
+Utente -- UC68 : riceve
+Utente -- UC69 : usa il servizio
+
+note bottom of UC68
+  Scatta quando un volume con il «mi piace»
+  va in prestito o torna disponibile
+  (UC-30, UC-32), non a orario.
+end note
+@enduml

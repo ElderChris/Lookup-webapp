@@ -1,0 +1,438 @@
+@startuml 00-schema-completo
+skinparam backgroundColor #fdfbf7
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam ArrowColor #5f554c
+skinparam ClassBorderColor #7a1e2b
+skinparam ClassHeaderBackgroundColor #f4efe6
+skinparam ClassBackgroundColor #ffffff
+skinparam ClassFontStyle bold
+skinparam ClassAttributeFontSize 11
+skinparam ClassStereotypeFontSize 10
+hide circle
+hide methods
+hide stereotypes
+
+left to right direction
+title Lookup — schema fisico completo del database (34 tabelle)
+
+entity "users" as users #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * username : varchar(30) <color:#7a1e2b>UQ</color>
+  * email : varchar(255) <color:#7a1e2b>UQ</color>
+  * display_name : varchar(100)
+    bio : text
+    avatar_url : varchar(500)
+    avatar_data_url : text
+    city : varchar(150)
+  * account_type : varchar(20)
+    lat : double
+    lng : double
+    location : geography(Point)
+  * role : varchar(20)
+  * status : varchar(20)
+  * email_verified : boolean
+  * public_profile : boolean
+  * welcome_index : integer
+  * created_at : timestamptz
+  * updated_at : timestamptz
+    last_login_at : timestamptz
+    location_precision : smallint
+    public_city : varchar(150)
+    public_lat : double
+    public_lng : double
+    public_location : geography(Point)
+    terms_accepted_at : timestamptz
+  * accepts_loans : boolean
+    banned_at : timestamptz
+    deletion_due_at : timestamptz
+    organization_since : timestamptz
+    avatar_icon : varchar(30)
+}
+entity "user_preferences" as user_preferences #f3e3e5 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  --
+  * view_mode : varchar(20)
+  * theme : varchar(20)
+  * sort_by : varchar(20)
+  * updated_at : timestamptz
+  * background : varchar(20)
+}
+entity "organization_profiles" as organization_profiles #f3e3e5 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  --
+  * legal_name : varchar(200)
+  * org_category : varchar(30)
+    contact_person : varchar(120)
+    website : varchar(300)
+    public_email : varchar(255)
+    public_phone : varchar(30)
+    public_address : varchar(200)
+    opening_hours : text
+  * created_at : timestamptz
+  * updated_at : timestamptz
+    representation_declared_at : timestamptz
+}
+entity "account" as account #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * user_id : text <color:#7a1e2b>FK</color>
+  * account_id : text
+  * provider_id : varchar(30)
+    access_token : text
+    refresh_token : text
+    id_token : text
+    access_token_expires_at : timestamptz
+    refresh_token_expires_at : timestamptz
+    scope : text
+    password : text
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity "session" as session #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * user_id : text <color:#7a1e2b>FK</color>
+  * token : text <color:#7a1e2b>UQ</color>
+  * expires_at : timestamptz
+    ip_address : varchar(45)
+    user_agent : text
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity "verification" as verification #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * identifier : varchar(255)
+  * value : text
+  * expires_at : timestamptz
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity "user_active_months" as user_active_months #f3e3e5 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * month : date <color:#7a1e2b>PK</color>
+}
+entity "books" as books #efe5d3 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * owner_id : text <color:#7a1e2b>FK</color>
+  * title : varchar(500)
+  * author : varchar(300)
+    year : integer
+  * language : varchar(50)
+    isbn : varchar(13)
+    pages : integer
+    description : text
+  * condition : varchar(30)
+  * available : boolean
+  * view_count : integer
+  * request_count : integer
+  * status : varchar(20)
+  * created_at : timestamptz
+  * updated_at : timestamptz
+    cover_key : varchar(40)
+}
+entity "categories" as categories #efe5d3 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * name : varchar(80) <color:#7a1e2b>UQ</color>
+  * slug : varchar(80) <color:#7a1e2b>UQ</color>
+    description : text
+  * sort_order : smallint
+  * is_active : boolean
+    bisac_code : varchar(20)
+    parent_id : integer <color:#7a1e2b>FK</color>
+}
+entity "book_categories" as book_categories #efe5d3 {
+  * book_id : integer <color:#7a1e2b>PK FK</color>
+  * category_id : integer <color:#7a1e2b>PK FK</color>
+  --
+  * is_primary : boolean
+}
+entity "book_likes" as book_likes #efe5d3 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * book_id : integer <color:#7a1e2b>PK FK</color>
+  --
+  * created_at : timestamptz
+}
+entity "book_watches" as book_watches #efe5d3 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * book_id : integer <color:#7a1e2b>PK FK</color>
+  --
+  * created_at : timestamptz
+}
+entity "book_view_days" as book_view_days #efe5d3 {
+  * book_id : integer <color:#7a1e2b>PK FK</color>
+  * day : date <color:#7a1e2b>PK</color>
+  --
+  * count : integer
+}
+entity "library_picks" as library_picks #efe5d3 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * book_id : integer <color:#7a1e2b>PK FK</color>
+  --
+  * position : smallint
+    note : varchar(160)
+  * created_at : timestamptz
+}
+entity "loan_requests" as loan_requests #e6ecdf {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * book_id : integer <color:#7a1e2b>FK</color>
+  * requester_id : text <color:#7a1e2b>FK</color>
+  * lender_id : text <color:#7a1e2b>FK</color>
+    message : text
+  * status : varchar(20)
+  * requested_at : timestamptz
+    confirmed_at : timestamptz
+    borrowed_at : timestamptz
+    returning_at : timestamptz
+    returned_at : timestamptz
+    rejected_at : timestamptz
+    cancelled_at : timestamptz
+    days_requested : integer
+    deadline : timestamptz
+    reminder_sent_at : timestamptz
+    pre_reminder_sent_at : timestamptz
+    reject_reason : text
+    requester_last_read_at : timestamptz
+    lender_last_read_at : timestamptz
+    closed_at : timestamptz
+}
+entity "loan_messages" as loan_messages #e6ecdf {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * loan_id : integer <color:#7a1e2b>FK</color>
+  * sender_id : text <color:#7a1e2b>FK</color>
+  * body : text
+  * created_at : timestamptz
+}
+entity "reviews" as reviews #e3e9ee {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * target_user_id : text <color:#7a1e2b>FK</color>
+  * reviewer_id : text <color:#7a1e2b>FK</color>
+  * rating : smallint
+  * text : text
+  * created_at : timestamp
+    updated_at : timestamp
+}
+entity "user_follows" as user_follows #e3e9ee {
+  * follower_id : text <color:#7a1e2b>PK FK</color>
+  * followed_id : text <color:#7a1e2b>PK FK</color>
+  --
+  * created_at : timestamptz
+}
+entity "posts" as posts #e3e9ee {
+  * id : varchar(40) <color:#7a1e2b>PK</color>
+  --
+  * author_id : text <color:#7a1e2b>FK</color>
+  * content : text
+  * status : varchar(20)
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity "post_reactions" as post_reactions #e3e9ee {
+  * post_id : varchar(40) <color:#7a1e2b>PK FK</color>
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * emoji : varchar(16) <color:#7a1e2b>PK</color>
+  --
+  * created_at : timestamptz
+}
+entity "post_reports" as post_reports #e3e9ee {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * post_id : varchar(40) <color:#7a1e2b>FK</color>
+  * reporter_id : text <color:#7a1e2b>FK</color>
+  * reason : varchar(40)
+    note : text
+  * created_at : timestamptz
+}
+entity "notifications" as notifications #e3e9ee {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * user_id : text <color:#7a1e2b>FK</color>
+  * type : varchar(40)
+    actor_id : text <color:#7a1e2b>FK</color>
+    book_id : integer <color:#7a1e2b>FK</color>
+  * message : text
+  * created_at : timestamptz
+    read_at : timestamptz
+    loan_id : integer <color:#7a1e2b>FK</color>
+}
+entity "library_story_views" as library_story_views #e3e9ee {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * library_id : text <color:#7a1e2b>PK FK</color>
+  --
+  * seen_at : timestamptz
+}
+entity "catalog_download_days" as catalog_download_days #e3e9ee {
+  * owner_id : text <color:#7a1e2b>PK FK</color>
+  * day : date <color:#7a1e2b>PK</color>
+  * format : varchar(10) <color:#7a1e2b>PK</color>
+  --
+  * count : integer
+}
+entity "moderation_cases" as moderation_cases #efe0d6 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * target_id : text <color:#7a1e2b>FK</color>
+  * status : varchar(20)
+    defense : text
+    defense_at : timestamptz
+  * defense_due_at : timestamptz
+    decided_at : timestamptz
+    decided_by : varchar(10)
+    decision_note : text
+  * created_at : timestamptz
+    review_mode : varchar(10)
+    admin_reason : varchar(20)
+    jury_drawn_at : timestamptz
+    voting_due_at : timestamptz
+}
+entity "library_reports" as library_reports #efe0d6 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * case_id : integer <color:#7a1e2b>FK</color>
+  * reporter_id : text <color:#7a1e2b>FK</color>
+  * reason : varchar(30)
+    note : text
+  * created_at : timestamptz
+}
+entity "user_warnings" as user_warnings #efe0d6 {
+  * id : integer <color:#7a1e2b>PK</color>
+  --
+  * user_id : text <color:#7a1e2b>FK</color>
+  * case_id : integer <color:#7a1e2b>FK UQ</color>
+  * created_at : timestamptz
+  * expires_at : timestamptz
+    revoked_at : timestamptz
+    appeal_text : text
+    appeal_at : timestamptz
+    appeal_decided_at : timestamptz
+    appeal_outcome : varchar(10)
+    appeal_note : text
+}
+entity "jurors" as jurors #efe0d6 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  --
+  * status : varchar(20)
+    motivation : text
+  * applied_at : timestamptz
+    decided_at : timestamptz
+    decided_by : varchar(40)
+    status_note : text
+}
+entity "case_jurors" as case_jurors #efe0d6 {
+  * case_id : integer <color:#7a1e2b>PK FK</color>
+  * juror_id : text <color:#7a1e2b>PK FK</color>
+  --
+    vote : varchar(10)
+    comment : text
+  * assigned_at : timestamptz
+    voted_at : timestamptz
+    expired_at : timestamptz
+}
+entity "banned_emails" as banned_emails #efe0d6 {
+  * email_hash : varchar(64) <color:#7a1e2b>PK</color>
+  --
+  * banned_at : timestamptz
+  * expires_at : timestamptz
+}
+entity "admin_audit_log" as admin_audit_log #efe0d6 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * admin_id : varchar(40)
+  * action : varchar(60)
+    target_type : varchar(30)
+    target_id : varchar(60)
+    payload : jsonb
+    ip_address : varchar(45)
+    user_agent : varchar(500)
+  * created_at : timestamptz
+}
+entity "dsa_notices" as dsa_notices #ece8f1 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * content_url : varchar(500)
+  * category : varchar(20)
+  * explanation : varchar(4000)
+    notifier_name : varchar(120)
+    notifier_email : varchar(254)
+  * status : varchar(20)
+    decision_note : varchar(2000)
+    decided_at : timestamptz
+    decided_by : varchar(40)
+  * created_at : timestamptz
+}
+entity "places" as places #ece8f1 {
+  * code : varchar(6) <color:#7a1e2b>PK</color>
+  --
+  * name : text
+  * province_code : varchar(2)
+  * province_name : text
+  * region_name : text
+  * lat : double
+  * lng : double
+  * area_km2 : double
+}
+entity "place_names" as place_names #ece8f1 {
+  * place_code : varchar(6) <color:#7a1e2b>PK FK</color>
+  * name_norm : text <color:#7a1e2b>PK</color>
+}
+
+users ||--o| user_preferences : user_id
+users ||--o| organization_profiles : user_id
+categories |o--o{ categories : parent_id
+users ||--o{ books : owner_id
+books ||--o{ book_categories : book_id
+categories ||--o{ book_categories : category_id
+books ||--o{ loan_requests : book_id
+users ||--o{ loan_requests : requester_id
+users ||--o{ loan_requests : lender_id
+loan_requests ||--o{ loan_messages : loan_id
+users ||--o{ loan_messages : sender_id
+users ||--o{ reviews : target_user_id
+users ||--o{ reviews : reviewer_id
+users ||--o{ user_follows : follower_id
+users ||--o{ user_follows : followed_id
+users ||--o{ book_likes : user_id
+books ||--o{ book_likes : book_id
+users ||--o{ notifications : user_id
+users |o--o{ notifications : actor_id
+books |o--o{ notifications : book_id
+users ||--o{ posts : author_id
+posts ||--o{ post_reactions : post_id
+users ||--o{ post_reactions : user_id
+posts ||--o{ post_reports : post_id
+users ||--o{ post_reports : reporter_id
+users ||--o{ session : user_id
+users ||--o{ account : user_id
+loan_requests |o--o{ notifications : loan_id
+books ||--o{ book_view_days : book_id
+places ||--o{ place_names : place_code
+users ||--o{ moderation_cases : target_id
+moderation_cases ||--o{ library_reports : case_id
+users ||--o{ library_reports : reporter_id
+users ||--o{ user_warnings : user_id
+moderation_cases ||--o| user_warnings : case_id
+users ||--o| jurors : user_id
+moderation_cases ||--o{ case_jurors : case_id
+jurors ||--o{ case_jurors : juror_id
+users ||--o{ catalog_download_days : owner_id
+users ||--o{ library_story_views : user_id
+users ||--o{ library_story_views : library_id
+users ||--o{ library_picks : user_id
+books ||--o{ library_picks : book_id
+users ||--o{ book_watches : user_id
+books ||--o{ book_watches : book_id
+users ||--o{ user_active_months : user_id
+users |o..o{ admin_audit_log : admin_id (senza FK)
+users |o..o{ dsa_notices : decided_by (senza FK)
+users |o..o{ jurors : decided_by (senza FK)
+@enduml

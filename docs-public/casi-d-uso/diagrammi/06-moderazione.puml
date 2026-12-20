@@ -1,0 +1,46 @@
+@startuml 06-moderazione
+!include _stile.iuml
+title Area 6 — Moderazione comunitaria e giuria
+
+actor "Utente\nregistrato" as Utente
+actor "Libreria\nsegnalata" as Segnalata
+actor "Giurato" as Giurato
+actor "Account\nbloccato" as Bloccato
+actor "Amministratore" as Admin
+actor "Servizio email" as Email <<sistema esterno>>
+Segnalata -|> Utente
+Giurato -|> Utente
+
+rectangle "Lookup" {
+  usecase "UC-46\nSegnalare un\naggiornamento" as UC46
+  usecase "UC-47\nSegnalare una libreria" as UC47
+  usecase "UC-48\nRispondere a una\nsegnalazione" as UC48
+  usecase "UC-49\nCandidarsi come giurato\no rinunciare" as UC49
+  usecase "UC-50\nVotare un caso" as UC50
+  usecase "UC-51\nChiedere il riesame\ndi un avvertimento" as UC51
+  usecase "UC-52\nUsare il link\ndell'account bloccato" as UC52
+  usecase "UC-58\nDecidere un caso" as UC58
+  usecase "UC-59\nDecidere un riesame" as UC59
+  usecase "UC-60\nGestire i giurati" as UC60
+}
+
+Utente -- UC46
+Utente -- UC47
+Utente -- UC49
+Segnalata -- UC48
+Segnalata -- UC51
+Giurato -- UC50
+Bloccato -- UC52
+Admin -- UC58
+Admin -- UC59
+Admin -- UC60
+UC52 ..> UC51 : <<include>>\nse entro 14 giorni
+UC47 -- Email
+UC52 -- Email
+
+note bottom of UC50
+  5 giurati estratti a sorte, 3 voti
+  decidono, entro 7 giorni. Senza giurati
+  o maggioranza decide l'amministratore.
+end note
+@enduml

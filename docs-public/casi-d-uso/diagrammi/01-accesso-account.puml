@@ -1,0 +1,45 @@
+@startuml 01-accesso-account
+!include _stile.iuml
+title Area 1 — Accesso e account
+
+actor "Ospite" as Ospite
+actor "Utente\nregistrato" as Utente
+actor "Persona" as Persona
+actor "Servizio email" as Email <<sistema esterno>>
+Persona -|> Utente
+
+rectangle "Lookup" {
+  usecase "UC-01\nIscriversi" as UC01
+  usecase "UC-02\nConfermare l'email" as UC02
+  usecase "UC-03\nAccedere" as UC03
+  usecase "UC-04\nRecuperare la password" as UC04
+  usecase "UC-05\nUscire" as UC05
+  usecase "UC-06\nModificare profilo\ne dati dell'ente" as UC06
+  usecase "UC-07\nScegliere la posizione\ne quanto mostrarla" as UC07
+  usecase "UC-08\nGestire la sicurezza\n(sessioni, password)" as UC08
+  usecase "UC-09\nTrasformare l'account\nin ente" as UC09
+  usecase "UC-10\nMettere in pausa\ni prestiti" as UC10
+  usecase "UC-11\nScaricare i propri dati" as UC11
+  usecase "UC-12\nEliminare il proprio\naccount" as UC12
+  usecase "UC-13\nPubblicare un volume" as UC13
+}
+
+Ospite -- UC01
+Ospite -- UC02
+Ospite -- UC03
+Ospite -- UC04
+Utente -- UC05
+Utente -- UC06
+Utente -- UC08
+Utente -- UC10
+Utente -- UC11
+Utente -- UC12
+Persona -- UC09
+UC01 ..> UC02 : <<include>>
+UC01 <.. UC13 : <<extend>>\nprimi volumi
+UC06 <.. UC07 : <<extend>>
+UC01 -- Email
+UC04 -- Email
+UC12 -- Email
+UC09 -- Email
+@enduml

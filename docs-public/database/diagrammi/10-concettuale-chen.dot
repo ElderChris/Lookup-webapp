@@ -1,0 +1,86 @@
+// Schema concettuale di Lookup in notazione di Chen.
+// Rettangoli = entità, rombi = relazioni, ovali = attributi (sottolineato = chiave),
+// (min,max) = cardinalità di partecipazione dell'entità alla relazione.
+// Rigenerare con: dot -Tsvg 10-concettuale-chen.dot -o 10-concettuale-chen.svg
+graph lookup {
+  graph [layout=neato, overlap=false, sep="+14", splines=true, bgcolor="#fdfbf7", fontname="DejaVu Sans", fontsize=20, label="Lookup — schema concettuale (notazione di Chen)", labelloc=t, pad=0.4];
+  node [fontname="DejaVu Sans", fontsize=12, color="#3d342e"];
+  edge [fontname="DejaVu Sans", fontsize=10, color="#5f554c", fontcolor="#7a1e2b"];
+
+  // ---------------- Entità ----------------
+  node [shape=box, style="filled,rounded", fillcolor="#f4efe6", color="#7a1e2b", penwidth=1.6, fontsize=13];
+  Utente; Volume; Genere; Prestito; Messaggio [label="Messaggio\ndel prestito"]; Post; Notifica;
+  Caso [label="Caso di\nmoderazione"]; SegnLib [label="Segnalazione\ndi libreria"]; Avvertimento; Giurato;
+  ProfiloEnte [label="Profilo\ndell'ente"]; Preferenze [label="Preferenze\ne aspetto"]; SegnDSA [label="Segnalazione\nDSA"]; Comune; NomeComune [label="Nome del\ncomune"];
+
+  // Specializzazione di Utente (totale, esclusiva): persona o ente
+  node [shape=box, style="filled,rounded", fillcolor="#fbf6ec", color="#b08840", penwidth=1.2, fontsize=12];
+  Persona; Ente;
+  node [shape=triangle, style=filled, fillcolor="#ffffff", color="#7a1e2b", label="ISA\n(t, e)", fontsize=9, width=0.6, height=0.6];
+  isa;
+  Utente -- isa; isa -- Persona; isa -- Ente;
+
+  // ---------------- Relazioni ----------------
+  node [shape=diamond, style=filled, fillcolor="#ffffff", color="#7a1e2b", penwidth=1.2, fontsize=11, width=0, height=0, label=""];
+  possiede [label="possiede"]; classifica [label="classifica"]; sottogenere [label="sotto-\ngenere di"];
+  richiede [label="richiede"]; presta [label="presta"]; riguarda [label="riguarda"];
+  contiene [label="contiene"]; scrive [label="scrive"];
+  recensisce [label="recensisce"]; segue [label="segue"]; piace [label="mi piace"]; avvisami [label="avvisami"]; consiglia [label="consiglia"];
+  pubblica [label="pubblica"]; reagisce [label="reagisce"]; segnalapost [label="segnala\n(post)"];
+  riceve [label="riceve"];
+  segnalata [label="segnalata"]; fa [label="fa"]; confluisce [label="confluisce\nin"]; produce [label="produce"]; ammonisce [label="ammonisce"];
+  ruolo [label="è"]; vota [label="vota"];
+  haprofilo [label="ha"]; hapref [label="ha"]; nomi [label="si chiama"];
+
+  // ---------------- Collegamenti con cardinalità ----------------
+  Utente -- possiede [label="(0,N)"]; possiede -- Volume [label="(1,1)"];
+  Volume -- classifica [label="(1,5)"]; classifica -- Genere [label="(0,N)"];
+  Genere -- sottogenere [label="(0,1) figlio"]; sottogenere -- Genere [label="(0,N) padre"];
+  Utente -- richiede [label="(0,N)"]; richiede -- Prestito [label="(1,1)"];
+  Utente -- presta [label="(0,N)"]; presta -- Prestito [label="(1,1)"];
+  Volume -- riguarda [label="(0,N)"]; riguarda -- Prestito [label="(1,1)"];
+  Prestito -- contiene [label="(0,N)"]; contiene -- Messaggio [label="(1,1)"];
+  Utente -- scrive [label="(0,N)"]; scrive -- Messaggio [label="(1,1)"];
+  Utente -- recensisce [label="(0,N) autore"]; recensisce -- Utente [label="(0,N) destinatario"];
+  Utente -- segue [label="(0,N) chi segue"]; segue -- Utente [label="(0,N) seguito"];
+  Utente -- piace [label="(0,N)"]; piace -- Volume [label="(0,N)"];
+  Utente -- avvisami [label="(0,N)"]; avvisami -- Volume [label="(0,N)"];
+  Utente -- consiglia [label="(0,3)"]; consiglia -- Volume [label="(0,1)"];
+  Utente -- pubblica [label="(0,N)"]; pubblica -- Post [label="(1,1)"];
+  Utente -- reagisce [label="(0,N)"]; reagisce -- Post [label="(0,N)"];
+  Utente -- segnalapost [label="(0,N)"]; segnalapost -- Post [label="(0,N)"];
+  Utente -- riceve [label="(0,N)"]; riceve -- Notifica [label="(1,1)"];
+  Utente -- segnalata [label="(0,N)"]; segnalata -- Caso [label="(1,1)"];
+  Utente -- fa [label="(0,N)"]; fa -- SegnLib [label="(1,1)"];
+  SegnLib -- confluisce [label="(1,1)"]; confluisce -- Caso [label="(1,N)"];
+  Caso -- produce [label="(0,1)"]; produce -- Avvertimento [label="(1,1)"];
+  Avvertimento -- ammonisce [label="(1,1)"]; ammonisce -- Utente [label="(0,N)"];
+  Utente -- ruolo [label="(0,1)"]; ruolo -- Giurato [label="(1,1)"];
+  Giurato -- vota [label="(0,N)"]; vota -- Caso [label="(0,5)"];
+  Utente -- haprofilo [label="(0,1)"]; haprofilo -- ProfiloEnte [label="(1,1)"];
+  Utente -- hapref [label="(0,1)"]; hapref -- Preferenze [label="(1,1)"];
+  Comune -- nomi [label="(1,N)"]; nomi -- NomeComune [label="(1,1)"];
+
+  // ---------------- Attributi (principali) ----------------
+  node [shape=ellipse, style=filled, fillcolor="#ffffff", color="#b08840", penwidth=1, fontsize=10, width=0, height=0, label=""];
+  aU1 [label=<<u>id</u>>]; aU2 [label="username"]; aU3 [label="email"]; aU4 [label="posizione"]; aU5 [label="stato"];
+  Utente -- aU1; Utente -- aU2; Utente -- aU3; Utente -- aU4; Utente -- aU5;
+  aV1 [label=<<u>id</u>>]; aV2 [label="titolo"]; aV3 [label="autore"]; aV4 [label="ISBN"]; aV5 [label="disponibile"];
+  Volume -- aV1; Volume -- aV2; Volume -- aV3; Volume -- aV4; Volume -- aV5;
+  aG1 [label=<<u>id</u>>]; aG2 [label="slug"]; aG3 [label="nome"];
+  Genere -- aG1; Genere -- aG2; Genere -- aG3;
+  aP1 [label=<<u>id</u>>]; aP2 [label="stato"]; aP3 [label="giorni"]; aP4 [label="scadenza"];
+  Prestito -- aP1; Prestito -- aP2; Prestito -- aP3; Prestito -- aP4;
+  aR1 [label="voto (1–5)"]; aR2 [label="testo"]; recensisce -- aR1; recensisce -- aR2;
+  aRe [label="emoji"]; reagisce -- aRe;
+  aCo [label="nota, posizione"]; consiglia -- aCo;
+  aSp [label="motivo"]; segnalapost -- aSp;
+  aVo [label="voto"]; vota -- aVo;
+  aC1 [label=<<u>id</u>>]; aC2 [label="fase"]; Caso -- aC1; Caso -- aC2;
+  aA1 [label="scadenza (12 mesi)"]; aA2 [label="riesame"]; Avvertimento -- aA1; Avvertimento -- aA2;
+  aD1 [label=<<u>id</u>>]; aD2 [label="indirizzo"]; aD3 [label="motivo"]; aD4 [label="esito"];
+  SegnDSA -- aD1; SegnDSA -- aD2; SegnDSA -- aD3; SegnDSA -- aD4;
+  aCm1 [label=<<u>codice ISTAT</u>>]; aCm2 [label="nome"]; Comune -- aCm1; Comune -- aCm2;
+  aPo1 [label=<<u>id</u>>]; aPo2 [label="testo"]; Post -- aPo1; Post -- aPo2;
+  aN1 [label="tipo"]; aN2 [label="letta"]; Notifica -- aN1; Notifica -- aN2;
+}

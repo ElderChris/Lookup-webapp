@@ -1,0 +1,53 @@
+@startuml 04-prestiti
+!include _stile.iuml
+title Area 4 — Prestiti
+
+actor "Ospite" as Ospite
+actor "Richiedente" as Rich
+actor "Prestatore\n(proprietario)" as Prest
+actor "Utente\nregistrato" as Utente
+Rich -|> Utente
+Prest -|> Utente
+
+rectangle "Lookup" {
+  usecase "UC-27\nChiedere un volume\nin prestito" as UC27
+  usecase "UC-28\nAccettare o rifiutare\nuna richiesta" as UC28
+  usecase "UC-29\nAnnullare una richiesta" as UC29
+  usecase "UC-30\nRegistrare la consegna" as UC30
+  usecase "UC-31\nAvviare la restituzione" as UC31
+  usecase "UC-32\nConfermare la\nrestituzione" as UC32
+  usecase "UC-33\nScrivere nella chat\ndel prestito" as UC33
+  usecase "UC-34\nSeguire i propri prestiti\n(«Tocca a te»)" as UC34
+  usecase "UC-35\nChiudere un prestito con\nun account bloccato" as UC35
+  usecase "UC-36\nSimulare il passo\nsuccessivo (prova)" as UC36
+  usecase "UC-01\nIscriversi" as UC01
+  usecase "UC-43\nRecensire dopo\nun prestito" as UC43
+}
+
+Ospite -- UC27
+Rich -- UC27
+Rich -- UC29
+Rich -- UC31
+Prest -- UC28
+Prest -- UC29
+Prest -- UC30
+Prest -- UC32
+Utente -- UC33
+Utente -- UC34
+Utente -- UC35
+Utente -- UC36
+UC27 ..> UC01 : <<include>>\nse ospite
+UC32 <.. UC43 : <<extend>>
+
+note bottom of UC36
+  Solo nella fase di prova
+  (LOAN_DEBUG diverso da false).
+end note
+
+note bottom of UC34
+  Ogni passaggio di stato arriva all'altra
+  persona come notifica nell'app, in tempo
+  reale. Le email partono solo per scadenza
+  vicina e ritardo (UC-64, UC-65).
+end note
+@enduml

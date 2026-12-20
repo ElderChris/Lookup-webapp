@@ -1,0 +1,32 @@
+@startuml 04b-stati-prestito
+skinparam backgroundColor #fdfbf7
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam ArrowColor #3d342e
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #6b5f55
+skinparam StateBorderColor #7a1e2b
+skinparam StateBackgroundColor #ffffff
+skinparam StateFontColor #1a1512
+title Stati di un prestito
+left to right direction
+[*] --> Richiesto : UC-27\nrichiedente
+Richiesto --> Confermato : UC-28 accetta\nprestatore
+Richiesto --> Rifiutato : UC-28 rifiuta\nprestatore
+Richiesto --> Annullato : UC-29\nrichiedente
+Confermato --> Annullato : UC-29\nentrambi
+Confermato --> InPrestito : UC-30 consegna\nprestatore
+InPrestito --> InRestituzione : UC-31\nrichiedente
+InRestituzione --> Restituito : UC-32 conferma\nprestatore
+InPrestito --> Chiuso : UC-35\naccount bloccato
+InRestituzione --> Chiuso : UC-35
+InPrestito --> Restituito : UC-35
+state "In prestito" as InPrestito
+state "In restituzione" as InRestituzione
+state "Chiuso senza\nrestituzione" as Chiuso
+Restituito --> [*]
+Rifiutato --> [*]
+Annullato --> [*]
+Chiuso --> [*]
+@enduml

@@ -1,0 +1,125 @@
+@startuml 01-utenti-accesso
+skinparam backgroundColor #fdfbf7
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam linetype ortho
+skinparam ArrowColor #5f554c
+skinparam ClassBorderColor #7a1e2b
+skinparam ClassHeaderBackgroundColor #f4efe6
+skinparam ClassBackgroundColor #ffffff
+skinparam ClassFontStyle bold
+skinparam ClassAttributeFontSize 11
+skinparam ClassStereotypeFontSize 10
+hide circle
+hide methods
+hide stereotypes
+
+title Area — Utenti, profili e accesso
+
+entity "users" as users #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * username : varchar(30) <color:#7a1e2b>UQ</color>
+  * email : varchar(255) <color:#7a1e2b>UQ</color>
+  * display_name : varchar(100)
+    bio : text
+    avatar_url : varchar(500)
+    avatar_data_url : text
+    city : varchar(150)
+  * account_type : varchar(20)
+    lat : double
+    lng : double
+    location : geography(Point)
+  * role : varchar(20)
+  * status : varchar(20)
+  * email_verified : boolean
+  * public_profile : boolean
+  * welcome_index : integer
+  * created_at : timestamptz
+  * updated_at : timestamptz
+    last_login_at : timestamptz
+    location_precision : smallint
+    public_city : varchar(150)
+    public_lat : double
+    public_lng : double
+    public_location : geography(Point)
+    terms_accepted_at : timestamptz
+  * accepts_loans : boolean
+    banned_at : timestamptz
+    deletion_due_at : timestamptz
+    organization_since : timestamptz
+    avatar_icon : varchar(30)
+}
+entity "user_preferences" as user_preferences #f3e3e5 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  --
+  * view_mode : varchar(20)
+  * theme : varchar(20)
+  * sort_by : varchar(20)
+  * updated_at : timestamptz
+  * background : varchar(20)
+}
+entity "organization_profiles" as organization_profiles #f3e3e5 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  --
+  * legal_name : varchar(200)
+  * org_category : varchar(30)
+    contact_person : varchar(120)
+    website : varchar(300)
+    public_email : varchar(255)
+    public_phone : varchar(30)
+    public_address : varchar(200)
+    opening_hours : text
+  * created_at : timestamptz
+  * updated_at : timestamptz
+    representation_declared_at : timestamptz
+}
+entity "account" as account #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * user_id : text <color:#7a1e2b>FK</color>
+  * account_id : text
+  * provider_id : varchar(30)
+    access_token : text
+    refresh_token : text
+    id_token : text
+    access_token_expires_at : timestamptz
+    refresh_token_expires_at : timestamptz
+    scope : text
+    password : text
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity "session" as session #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * user_id : text <color:#7a1e2b>FK</color>
+  * token : text <color:#7a1e2b>UQ</color>
+  * expires_at : timestamptz
+    ip_address : varchar(45)
+    user_agent : text
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity "verification" as verification #f3e3e5 {
+  * id : text <color:#7a1e2b>PK</color>
+  --
+  * identifier : varchar(255)
+  * value : text
+  * expires_at : timestamptz
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity "user_active_months" as user_active_months #f3e3e5 {
+  * user_id : text <color:#7a1e2b>PK FK</color>
+  * month : date <color:#7a1e2b>PK</color>
+}
+
+users ||--o| user_preferences : user_id
+users ||--o| organization_profiles : user_id
+users ||--o{ session : user_id
+users ||--o{ account : user_id
+users ||--o{ user_active_months : user_id
+@enduml

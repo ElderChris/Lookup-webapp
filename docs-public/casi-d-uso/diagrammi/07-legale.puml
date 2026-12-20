@@ -1,0 +1,25 @@
+@startuml 07-legale
+!include _stile.iuml
+title Area 7 — Contenuti illegali (Reg. UE 2022/2065) e pagine legali
+
+actor "Ospite" as Ospite
+actor "Utente\nregistrato" as Utente
+actor "Amministratore" as Admin
+actor "Servizio email" as Email <<sistema esterno>>
+Utente -|> Ospite
+
+rectangle "Lookup" {
+  usecase "UC-53\nSegnalare un\ncontenuto illegale" as UC53
+  usecase "UC-54\nLeggere informativa\ne termini" as UC54
+  usecase "UC-61\nDecidere una segnalazione\ndi contenuto illegale" as UC61
+  usecase "UC-26\nConsultare le statistiche\n(destinatari attivi)" as UC26
+}
+
+Ospite -- UC53
+Ospite -- UC54
+Ospite -- UC26
+Admin -- UC61
+UC53 -- Email
+UC61 -- Email
+UC53 ..> UC61 : <<trigger>>
+@enduml

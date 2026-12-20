@@ -1,0 +1,41 @@
+@startuml 02-volumi
+!include _stile.iuml
+title Area 2 — Volumi
+
+actor "Ospite" as Ospite
+actor "Utente\nregistrato" as Utente
+actor "Fonti bibliografiche\n(Open Library,\nGoogle Books)" as Fonti <<sistema esterno>>
+Utente -|> Ospite
+
+rectangle "Lookup" {
+  usecase "UC-13\nPubblicare un volume" as UC13
+  usecase "UC-14\nRicavare i dati\ndall'ISBN" as UC14
+  usecase "UC-15\nLeggere il codice\na barre" as UC15
+  usecase "UC-16\nModificare o ritirare\nun volume" as UC16
+  usecase "UC-17\nCaricare o togliere la\nfoto della copertina" as UC17
+  usecase "UC-18\nConsultare un volume" as UC18
+  usecase "UC-19\nMettere «mi piace»" as UC19
+  usecase "UC-20\nChiedere l'avviso\n«Avvisami»" as UC20
+  usecase "UC-01\nIscriversi" as UC01
+}
+
+Ospite -- UC18
+Ospite -- UC19
+Utente -- UC13
+Utente -- UC16
+Utente -- UC17
+Ospite -- UC20
+UC13 <.. UC14 : <<extend>>
+UC16 <.. UC14 : <<extend>>
+UC14 <.. UC15 : <<extend>>
+UC16 <.. UC17 : <<extend>>
+UC19 ..> UC01 : <<include>>\nse ospite
+UC20 ..> UC01 : <<include>>\nse ospite
+UC14 -- Fonti
+
+note bottom of UC19
+  Il volume con il «mi piace» finisce
+  fra i preferiti e fa scattare gli avvisi
+  di disponibilità (UC-68).
+end note
+@enduml
