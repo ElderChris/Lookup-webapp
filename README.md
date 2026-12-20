@@ -65,8 +65,8 @@ Milano e Pisa, con volumi, prestiti, recensioni e aggiornamenti, e gli
 account dimostrativi (vedi «Account di prova»).
 
 > Il comando `db:seed` **azzera** i dati esistenti prima di ricaricare
-> quelli di prova. Va eseguito solo al primo avvio o dopo un reset, 
-crea account di prova con una password nota.
+> quelli di prova. Va eseguito solo al primo avvio o dopo un reset:
+> crea account di prova con una password nota.
 
 #### Script SQL del database
 

@@ -1,8 +1,8 @@
 // =============================================================================
 // src/routes/libraryCatalog.js — Catalogo scaricabile di una libreria
 // =============================================================================
-// I "download" delle statistiche richieste dal cliente (voce 7 del piano
-// delle migliorie): chiunque puo' scaricare il catalogo di una libreria.
+// I "download" previsti fra le statistiche dei requisiti di progetto:
+// chiunque puo' scaricare il catalogo di una libreria.
 //
 //   GET /api/users/:id/catalog.csv   file CSV per fogli di calcolo
 //   GET /api/users/:id/catalog       stessi dati in JSON; con ?print=1 e' la

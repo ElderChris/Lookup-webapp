@@ -134,7 +134,7 @@ services:
   #   docker compose --profile backend up -d
   # In sviluppo locale conviene NON usare il container ma `npm run dev` da
   # apps/api/ (hot-reload via node --watch, più rapido). Il container serve
-  # per la demo cliente self-contained dove "docker compose up" deve dare
+  # per la dimostrazione self-contained dove "docker compose up" deve dare
   # l'intero stack funzionante.
   api:
     build:
